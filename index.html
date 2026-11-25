@@ -96,14 +96,14 @@
             </div>
 
             <div class="filter-block">
-              <span class="filter-title">Časové okno</span>
-              <div class="filter-chips" id="window-buttons" role="group" aria-label="Časové okno tras">
-                <button type="button" data-window-ms="0" class="active">Live</button>
-                <button type="button" data-window-ms="300000">5 min</button>
-                <button type="button" data-window-ms="3600000">1 h</button>
-                <button type="button" data-window-ms="86400000">24 h</button>
+              <span class="filter-title">Podklad mapy</span>
+              <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
+                <button type="button" data-layer="osm">Základní</button>
+                <button type="button" data-layer="vector">OSM Vector</button>
+                <button type="button" data-layer="versatiles">VersaTiles</button>
+                <button type="button" data-layer="topo">OpenTopoMap</button>
+                <button type="button" data-layer="sat">Satelitní</button>
               </div>
-              <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
             </div>
 
             <fieldset class="filter-block">
@@ -800,14 +800,14 @@
       <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
         <header><h2 id="settings-title">Nastavení</h2></header>
         <div class="filter-block">
-          <span class="filter-title">Podklad mapy</span>
-          <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
-            <button type="button" data-layer="osm">Základní</button>
-            <button type="button" data-layer="vector">OSM Vector</button>
-            <button type="button" data-layer="versatiles">VersaTiles</button>
-            <button type="button" data-layer="topo">OpenTopoMap</button>
-            <button type="button" data-layer="sat">Satelitní</button>
+          <span class="filter-title">Časové okno</span>
+          <div class="filter-chips" id="window-buttons" role="group" aria-label="Časové okno tras">
+            <button type="button" data-window-ms="0" class="active">Live</button>
+            <button type="button" data-window-ms="300000">5 min</button>
+            <button type="button" data-window-ms="3600000">1 h</button>
+            <button type="button" data-window-ms="86400000">24 h</button>
           </div>
+          <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
         </div>
         <div class="filter-block">
           <label class="filter-title" for="route-retention">Zobrazení tras</label>
