@@ -6028,7 +6028,42 @@ function refreshAfterFilterChange() {
 }
 
 const mapSettingsDialog = document.querySelector("#settings-dialog");
-document.querySelector("#settings-toggle").addEventListener("click", () => mapSettingsDialog.showModal());
+const mapSettingsToggle = document.querySelector("#settings-toggle");
+const settingsNewItems = [...mapSettingsDialog.querySelectorAll("[data-settings-new]")];
+const settingsSeenPrefix = "meshcoreSettingsSeen:";
+const syncSettingsDots = () => {
+  let hasUnseen = false;
+  for (const item of settingsNewItems) {
+    const unseen = localStorage.getItem(settingsSeenPrefix + item.dataset.settingsNew) !== "1";
+    item.querySelector(".settings-new-dot").hidden = !unseen;
+    hasUnseen ||= unseen;
+  }
+  mapSettingsToggle.querySelector(".settings-new-dot").hidden = !hasUnseen;
+};
+for (const item of settingsNewItems) {
+  const markSeen = () => {
+    localStorage.setItem(settingsSeenPrefix + item.dataset.settingsNew, "1");
+    syncSettingsDots();
+  };
+  item.addEventListener("click", markSeen);
+  item.addEventListener("change", markSeen);
+}
+syncSettingsDots();
+let shownSettingsNews = [];
+mapSettingsToggle.addEventListener("click", () => {
+  mapSettingsDialog.showModal();
+  const dialogRect = mapSettingsDialog.getBoundingClientRect();
+  shownSettingsNews = settingsNewItems.filter((item) => {
+    const dot = item.querySelector(".settings-new-dot");
+    const rect = dot.getBoundingClientRect();
+    return !dot.hidden && rect.height > 0 && rect.top >= dialogRect.top && rect.bottom <= dialogRect.bottom;
+  });
+});
+mapSettingsDialog.addEventListener("close", () => {
+  for (const item of shownSettingsNews) localStorage.setItem(settingsSeenPrefix + item.dataset.settingsNew, "1");
+  shownSettingsNews = [];
+  syncSettingsDots();
+});
 
 elements.routeRetention.addEventListener("change", () => {
   const value = Number(elements.routeRetention.value);

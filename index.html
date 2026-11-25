@@ -47,6 +47,7 @@
               <small>live mapa</small>
             </div>
             <button id="settings-toggle" class="external-link settings-toggle" type="button" aria-label="Nastavení" title="Nastavení" aria-haspopup="dialog" aria-controls="settings-dialog">
+              <span class="settings-new-dot" aria-hidden="true" hidden></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
             </button>
             <a class="external-link" href="https://meshcore.cz/" target="_blank" rel="noreferrer" aria-label="Otevřít MeshCore.cz" title="Otevřít MeshCore.cz">↗</a>
@@ -795,8 +796,8 @@
 
       <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
         <header><h2 id="settings-title">Nastavení</h2></header>
-        <div class="filter-block">
-          <label class="filter-title" for="theme-select">Barevné téma</label>
+        <div class="filter-block" data-settings-new="color-theme-v1">
+          <label class="filter-title" for="theme-select">Barevné téma <span class="settings-new-dot" aria-hidden="true" hidden></span></label>
           <select id="theme-select" class="route-retention-select">
             <option value="light" selected>Klasické</option>
             <option value="muted">Světlé tlumené</option>

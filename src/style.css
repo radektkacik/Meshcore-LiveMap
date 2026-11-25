@@ -86,8 +86,10 @@ button { color: inherit; }
 .external-link:hover { color: var(--green); border-color: rgba(7, 142, 98, 0.4); }
 .theme-toggle { padding: 0; }
 .theme-toggle svg { width: 16px; height: 16px; }
-.settings-toggle { padding: 0; cursor: pointer; }
+.settings-toggle { position: relative; padding: 0; cursor: pointer; }
 .settings-toggle svg { width: 16px; height: 16px; }
+.settings-new-dot:not([hidden]) { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); vertical-align: middle; }
+.settings-toggle .settings-new-dot { position: absolute; top: 2px; right: 2px; pointer-events: none; }
 html[data-theme="muted"] .hud { background: #f4f5f3; }
 html[data-theme="muted"] .standard-basemap .leaflet-tile { filter: saturate(0.24) contrast(0.84) brightness(1.07); }
 .theme-toggle .theme-icon-moon { display: none; }
