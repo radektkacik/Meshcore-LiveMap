@@ -1350,6 +1350,7 @@ const en = {
 export const TRANSLATIONS = { cs, en };
 
 export const STATIC_EN = {
+  "Nastavení": "Settings",
   "Živá mapa paketových tras české sítě MeshCore": "Live map of packet routes on the Czech MeshCore network",
   "MeshCore CZ · živý provoz": "MeshCore CZ · live traffic",
   "Mapa živých tras": "Live route map",

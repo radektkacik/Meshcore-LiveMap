@@ -46,6 +46,7 @@
               <div><strong>MeshCore CZ</strong> <span id="beta-badge" class="beta-badge" hidden>BETA</span></div>
               <small>live mapa</small>
             </div>
+            <button id="settings-toggle" class="external-link" type="button" aria-label="Nastavení" title="Nastavení" aria-haspopup="dialog" aria-controls="settings-dialog">⚙</button>
             <button id="theme-toggle" class="external-link theme-toggle" type="button" aria-label="Přepnout světlé a tmavé téma" title="Přepnout světlé a tmavé téma">
               <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
               <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor" /></svg>
@@ -93,17 +94,6 @@
             </div>
 
             <div class="filter-block">
-              <span class="filter-title">Podklad mapy</span>
-              <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
-                <button type="button" data-layer="osm">Základní</button>
-                <button type="button" data-layer="vector">OSM Vector</button>
-                <button type="button" data-layer="versatiles">VersaTiles</button>
-                <button type="button" data-layer="topo">OpenTopoMap</button>
-                <button type="button" data-layer="sat">Satelitní</button>
-              </div>
-            </div>
-
-            <div class="filter-block">
               <span class="filter-title">Časové okno</span>
               <div class="filter-chips" id="window-buttons" role="group" aria-label="Časové okno tras">
                 <button type="button" data-window-ms="0" class="active">Live</button>
@@ -112,16 +102,6 @@
                 <button type="button" data-window-ms="86400000">24 h</button>
               </div>
               <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
-            </div>
-
-            <div class="filter-block">
-              <label class="filter-title" for="route-retention">Zobrazení tras</label>
-              <select id="route-retention" class="route-retention-select">
-                <option value="15000">15 s</option>
-                <option value="30000" selected>30 s</option>
-                <option value="60000">60 s</option>
-                <option value="120000">2 min</option>
-              </select>
             </div>
 
             <fieldset class="filter-block">
@@ -250,17 +230,6 @@
               <span class="legend-health" hidden><i class="node health-stale"></i> Stará data</span>
               <span><i class="line advert"></i> Advert</span>
               <span><i class="line trace"></i> TRACE (barvy podle SNR)</span>
-            </div>
-
-            <div class="filter-block" id="font-size-block">
-              <label class="filter-title" id="font-size-label" for="font-size-select">Velikost písma</label>
-              <select id="font-size-select" class="route-retention-select">
-                <option value="xsmall">Nejmenší</option>
-                <option value="small" selected>Menší</option>
-                <option value="normal">Normální</option>
-                <option value="large">Větší</option>
-                <option value="xlarge">Největší</option>
-              </select>
             </div>
 
             <div class="viewer-line" title="Kolik lidí má právě otevřenou mapu">
@@ -824,6 +793,40 @@
           <h3>Veřejné vzkazy</h3>
           <ul id="feedback-list" class="feedback-list"></ul>
         </section>
+      </dialog>
+
+      <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
+        <header><h2 id="settings-title">Nastavení</h2></header>
+        <div class="filter-block">
+          <span class="filter-title">Podklad mapy</span>
+          <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
+            <button type="button" data-layer="osm">Základní</button>
+            <button type="button" data-layer="vector">OSM Vector</button>
+            <button type="button" data-layer="versatiles">VersaTiles</button>
+            <button type="button" data-layer="topo">OpenTopoMap</button>
+            <button type="button" data-layer="sat">Satelitní</button>
+          </div>
+        </div>
+        <div class="filter-block">
+          <label class="filter-title" for="route-retention">Zobrazení tras</label>
+          <select id="route-retention" class="route-retention-select">
+            <option value="15000">15 s</option>
+            <option value="30000" selected>30 s</option>
+            <option value="60000">60 s</option>
+            <option value="120000">2 min</option>
+          </select>
+        </div>
+        <div class="filter-block" id="font-size-block">
+          <label class="filter-title" id="font-size-label" for="font-size-select">Velikost písma</label>
+          <select id="font-size-select" class="route-retention-select">
+            <option value="xsmall">Nejmenší</option>
+            <option value="small" selected>Menší</option>
+            <option value="normal">Normální</option>
+            <option value="large">Větší</option>
+            <option value="xlarge">Největší</option>
+          </select>
+        </div>
+        <form method="dialog"><button class="qr-dialog-close" type="submit" aria-label="Zavřít">×</button></form>
       </dialog>
 
       <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-title">

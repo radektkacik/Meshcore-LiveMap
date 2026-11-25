@@ -5999,6 +5999,9 @@ function refreshAfterFilterChange() {
   if (feedState.mode === "history") renderHistoryFeed();
 }
 
+const mapSettingsDialog = document.querySelector("#settings-dialog");
+document.querySelector("#settings-toggle").addEventListener("click", () => mapSettingsDialog.showModal());
+
 elements.routeRetention.addEventListener("change", () => {
   const value = Number(elements.routeRetention.value);
   if (!ROUTE_RETENTION_OPTIONS.includes(value)) return;
