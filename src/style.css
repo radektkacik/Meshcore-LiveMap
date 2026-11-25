@@ -86,6 +86,8 @@ button { color: inherit; }
 .external-link:hover { color: var(--green); border-color: rgba(7, 142, 98, 0.4); }
 .theme-toggle { padding: 0; }
 .theme-toggle svg { width: 16px; height: 16px; }
+.settings-toggle { padding: 0; cursor: pointer; }
+.settings-toggle svg { width: 16px; height: 16px; }
 .theme-toggle .theme-icon-moon { display: none; }
 html[data-theme="dark"] .theme-toggle .theme-icon-sun { display: none; }
 html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: block; }
