@@ -88,6 +88,8 @@ button { color: inherit; }
 .theme-toggle svg { width: 16px; height: 16px; }
 .settings-toggle { padding: 0; cursor: pointer; }
 .settings-toggle svg { width: 16px; height: 16px; }
+html[data-theme="muted"] .hud { background: #f4f5f3; }
+html[data-theme="muted"] .standard-basemap .leaflet-tile { filter: saturate(0.24) contrast(0.84) brightness(1.07); }
 .theme-toggle .theme-icon-moon { display: none; }
 html[data-theme="dark"] .theme-toggle .theme-icon-sun { display: none; }
 html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: block; }

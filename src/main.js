@@ -187,11 +187,14 @@ const INITIAL_PACKET_HASH = /^[0-9a-f]{4,64}$/i.test(INITIAL_PARAMS.get("packet"
 const INITIAL_ZOOM = Number(INITIAL_PARAMS.get("z"));
 
 const THEME_KEY = "meshcoreTheme";
+const themeSelect = document.querySelector("#theme-select");
+const storedTheme = localStorage.getItem(THEME_KEY);
+themeSelect.value = ["muted", "dark"].includes(storedTheme) ? storedTheme : "light";
 const FONT_SIZE_KEY = "meshcoreFontSize";
 const FONT_SIZE_VALUES = ["xsmall", "small", "normal", "large", "xlarge"];
 const storedFontSize = localStorage.getItem(FONT_SIZE_KEY);
 const initialFontSize = FONT_SIZE_VALUES.includes(storedFontSize) ? storedFontSize : "small";
-document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+document.documentElement.dataset.theme = themeSelect.value;
 document.documentElement.dataset.fontSize = initialFontSize;
 
 // Pinch over UI must not zoom the whole page; the map and photo lightbox handle their own gestures.
@@ -241,7 +244,7 @@ langButton.addEventListener("click", () => {
   url.searchParams.set("lang", next);
   location.replace(url);
 });
-elements.themeToggle.after(langButton);
+document.querySelector("#settings-toggle").after(langButton);
 if (elements.fontSizeLabel) elements.fontSizeLabel.textContent = t("fontSize.label");
 if (elements.fontSizeSelect) {
   elements.fontSizeSelect.value = initialFontSize;
@@ -393,6 +396,7 @@ if (Number.isFinite(initialLat) && Number.isFinite(initialLon)
 const rasterBaseLayers = {
   osm: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors",
+    className: "standard-basemap",
     maxZoom: 19,
   }),
   topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
@@ -6072,21 +6076,21 @@ void setBaseLayer(activeBaseLayerKey).catch((error) => {
 });
 
 function applyTheme(theme) {
-  const next = theme === "dark" ? "dark" : "light";
+  const next = ["muted", "dark"].includes(theme) ? theme : "light";
   document.documentElement.dataset.theme = next;
   localStorage.setItem(THEME_KEY, next);
   if (activeBaseLayerKey === "osm") {
     void setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
   } else if (isVectorBaseLayer(activeBaseLayerKey)) {
     void setBaseLayer(activeBaseLayerKey).catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
-  } else if (next === "light" && activeBaseLayerKey === "dark") {
+  } else if (next !== "dark" && activeBaseLayerKey === "dark") {
     void setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
   }
 }
 
-elements.themeToggle.addEventListener("click", () => {
+themeSelect.addEventListener("change", () => {
   try {
-    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    applyTheme(themeSelect.value);
   } catch (error) {
     console.error("Přepnutí tématu selhalo", error);
   }
