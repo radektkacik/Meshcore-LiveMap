@@ -189,12 +189,14 @@ const INITIAL_ZOOM = Number(INITIAL_PARAMS.get("z"));
 const THEME_KEY = "meshcoreTheme";
 const themeSelect = document.querySelector("#theme-select");
 const storedTheme = localStorage.getItem(THEME_KEY);
-themeSelect.value = ["muted", "dark"].includes(storedTheme) ? storedTheme : "light";
+const LIGHT_THEME_KEY = "meshcoreLightTheme";
+const storedLightTheme = localStorage.getItem(LIGHT_THEME_KEY);
+themeSelect.value = (storedLightTheme ?? storedTheme) === "muted" ? "muted" : "light";
 const FONT_SIZE_KEY = "meshcoreFontSize";
 const FONT_SIZE_VALUES = ["xsmall", "small", "normal", "large", "xlarge"];
 const storedFontSize = localStorage.getItem(FONT_SIZE_KEY);
 const initialFontSize = FONT_SIZE_VALUES.includes(storedFontSize) ? storedFontSize : "small";
-document.documentElement.dataset.theme = themeSelect.value;
+document.documentElement.dataset.theme = storedTheme === "dark" ? "dark" : themeSelect.value;
 document.documentElement.dataset.fontSize = initialFontSize;
 
 // Pinch over UI must not zoom the whole page; the map and photo lightbox handle their own gestures.
@@ -244,7 +246,7 @@ langButton.addEventListener("click", () => {
   url.searchParams.set("lang", next);
   location.replace(url);
 });
-document.querySelector("#settings-toggle").after(langButton);
+elements.themeToggle.after(langButton);
 if (elements.fontSizeLabel) elements.fontSizeLabel.textContent = t("fontSize.label");
 if (elements.fontSizeSelect) {
   elements.fontSizeSelect.value = initialFontSize;
@@ -6125,10 +6127,14 @@ function applyTheme(theme) {
 
 themeSelect.addEventListener("change", () => {
   try {
+    localStorage.setItem(LIGHT_THEME_KEY, themeSelect.value);
     applyTheme(themeSelect.value);
   } catch (error) {
     console.error("Přepnutí tématu selhalo", error);
   }
+});
+elements.themeToggle.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? themeSelect.value : "dark");
 });
 
 const LOS_SAMPLE_COUNT = 100;
