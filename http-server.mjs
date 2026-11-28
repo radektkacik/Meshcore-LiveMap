@@ -80,6 +80,7 @@ export function createHttpRequestHandler(runtime) {
   notifyNewReport,
   notifyNodeInfo,
   packetStore,
+  getNeighbors,
   packetStreams,
   photoAutoApprove,
   photoMaxBytes,
@@ -1631,8 +1632,12 @@ async function handleRequest(request, response) {
     if (!enforceReadRate(request, response, checkNodeHealth)) return;
     const key = (url.searchParams.get("key") || "").toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(key)) return sendJson(response, 400, { error: "Neplatný klíč uzlu." });
-    const now = Date.now();
-    sendJson(response, 200, { neighbors: packetStore.neighborsSince(key, now - 86_400_000, now) });
+    try {
+      const neighbors = await getNeighbors(key);
+      if (!response.destroyed) sendJson(response, 200, { neighbors });
+    } catch {
+      if (!response.destroyed) sendJson(response, 503, { error: "Přehled sousedů je dočasně nedostupný." });
+    }
     return;
   }
 

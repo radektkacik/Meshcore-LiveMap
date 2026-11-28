@@ -8,6 +8,7 @@ import { dirname, extname, join, normalize } from "node:path";
 import { TimeBoundRingBuffer } from "./backend-utils.mjs";
 import { createNodeMetricsStore } from "./node-metrics.mjs";
 import { createPacketStore } from "./packet-store.mjs";
+import { createNeighborsClient } from "./neighbors-client.mjs";
 import { createCzHealthStore } from "./cz-health-store.mjs";
 import { createCzHealthHubStore } from "./czhealth-hub-store.mjs";
 import { createCzHealthHubSync } from "./czhealth-hub-sync.mjs";
@@ -63,6 +64,7 @@ const metricsStore = createNodeMetricsStore(scoreDbPath, {
   statsHourlyRetentionDays,
 });
 const packetDbPath = process.env.PACKET_DB_PATH || join(process.cwd(), "data", "packets.sqlite");
+const getNeighbors = createNeighborsClient(packetDbPath);
 const packetStore = createPacketStore(packetDbPath, {
   retentionMs: Math.max(1, Number(process.env.PACKET_RETENTION_MS || 7 * 24 * 60 * 60 * 1000)),
   maxRows: Math.max(1, Number(process.env.PACKET_MAX_ROWS || 500_000)),
@@ -1542,6 +1544,7 @@ const handleRequest = createHttpRequestHandler({
   notifyNewFeedback,
   notifyNewReport,
   notifyNodeInfo,
+  getNeighbors,
   packetStore,
   packetStreams,
   photoAutoApprove,
