@@ -33,6 +33,8 @@ node --check mqtt-ingest.mjs
 node --check ingest.mjs
 node --check packet-row.mjs
 node --check metrics-worker.mjs
+node --check neighbors-client.mjs
+node --check neighbors-worker.mjs
 node --check collectors.mjs
 node --check elevation-terrain.mjs
 node --check backend-utils.mjs
@@ -138,6 +140,11 @@ fi
 if [[ -f "$APP_DIR/metrics-worker.mjs" ]]; then
   backup_paths+=(metrics-worker.mjs)
 fi
+for file in neighbors-client.mjs neighbors-worker.mjs; do
+  if [[ -f "$APP_DIR/$file" ]]; then
+    backup_paths+=("$file")
+  fi
+done
 if [[ -f "$APP_DIR/packet-row.mjs" ]]; then
   backup_paths+=(packet-row.mjs)
 fi
@@ -237,6 +244,8 @@ install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/http-server.mjs" "$APP_DIR
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/ingest.mjs" "$APP_DIR/ingest.mjs"
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/packet-row.mjs" "$APP_DIR/packet-row.mjs"
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/metrics-worker.mjs" "$APP_DIR/metrics-worker.mjs"
+install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/neighbors-client.mjs" "$APP_DIR/neighbors-client.mjs"
+install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/neighbors-worker.mjs" "$APP_DIR/neighbors-worker.mjs"
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/admin-auth.mjs" "$APP_DIR/admin-auth.mjs"
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/monitor.mjs" "$APP_DIR/monitor.mjs"
 install -o "$APP_USER" -g "$APP_GROUP" -m 644 "$STAGE/mqtt-ingest.mjs" "$APP_DIR/mqtt-ingest.mjs"
