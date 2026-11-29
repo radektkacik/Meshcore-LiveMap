@@ -4843,7 +4843,8 @@ function snrColor(snr) {
 }
 
 function scheduleSnrLabels(delay = 250) {
-  clearTimeout(snrLabelTimer);
+  // Continuous live traffic must not postpone an already scheduled redraw.
+  if (snrLabelTimer != null) return;
   snrLabelTimer = setTimeout(() => {
     snrLabelTimer = null;
     rebuildSnrLabels();
