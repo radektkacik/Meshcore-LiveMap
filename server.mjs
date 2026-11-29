@@ -221,6 +221,7 @@ const nodeDetailCache = new Map();
 let nodesCache = null;
 let nodesCacheWrittenAt = 0;
 let advert24hCache = { at: 0, counts: new Map() };
+let workerAdvertCounts = new Map();
 let statsCache = null;
 let statsCacheWrittenAt = 0;
 const workerDistinct = { at: 0, day: null, hour: null };
@@ -335,7 +336,7 @@ function advertCounts24h(now = Date.now()) {
 function buildNodesPayload(data) {
   const startedAt = performance.now();
   const payload = { ...data };
-  const advertCounts = advertCounts24h();
+  const advertCounts = metricsWorkerEnabled ? workerAdvertCounts : advertCounts24h();
   const advertsAt = performance.now();
   const nodes = metricsStore.decorateNodes(Array.isArray(payload.nodes) ? payload.nodes : [])
     .map((node) => ({
@@ -1314,6 +1315,7 @@ function startMetricsWorker() {
   metricsWorker.on("message", (message) => {
     if (message?.type === "nodes") storeNodesCache(message.data);
     else if (message?.type === "stats") storeStatsCache(Buffer.from(message.body), message.contentType);
+    else if (message?.type === "advert-counts") workerAdvertCounts = message.counts;
     else if (message?.type === "distinct") {
       workerDistinct.at = message.at;
       workerDistinct.day = Number(message.dayTotal);
