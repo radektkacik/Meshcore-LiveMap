@@ -333,14 +333,21 @@ function advertCounts24h(now = Date.now()) {
 }
 
 function buildNodesPayload(data) {
+  const startedAt = performance.now();
   const payload = { ...data };
   const advertCounts = advertCounts24h();
+  const advertsAt = performance.now();
   const nodes = metricsStore.decorateNodes(Array.isArray(payload.nodes) ? payload.nodes : [])
     .map((node) => ({
       ...node,
       advert_count_24h: advertCounts.get(String(node.public_key || "").toLowerCase()) || 0,
     }));
+  const metricsAt = performance.now();
   payload.nodes = healthStore.decorateNodes(nodes);
+  const healthAt = performance.now();
+  if (healthAt - startedAt >= 250) {
+    console.warn(`Slow nodes enrichment: total=${Math.round(healthAt - startedAt)} ms, adverts=${Math.round(advertsAt - startedAt)} ms, metrics=${Math.round(metricsAt - advertsAt)} ms, health=${Math.round(healthAt - metricsAt)} ms, nodes=${nodes.length}`);
+  }
   payload.scoreHistory = { collectionMinutes: 15, historyDays: 30, windowDays: 7 };
   return payload;
 }

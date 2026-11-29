@@ -1831,7 +1831,16 @@ async function handleRequest(request, response) {
         });
         response.end(nodesPayloadCache.body);
       } else {
-        const body = JSON.stringify(buildNodesPayload(JSON.parse(nodesCache.body)));
+        const startedAt = performance.now();
+        const source = JSON.parse(nodesCache.body);
+        const parsedAt = performance.now();
+        const payload = buildNodesPayload(source);
+        const builtAt = performance.now();
+        const body = JSON.stringify(payload);
+        const serializedAt = performance.now();
+        if (serializedAt - startedAt >= 250) {
+          console.warn(`Slow nodes cache rebuild: total=${Math.round(serializedAt - startedAt)} ms, parse=${Math.round(parsedAt - startedAt)} ms, build=${Math.round(builtAt - parsedAt)} ms, stringify=${Math.round(serializedAt - builtAt)} ms, stale=${stale}`);
+        }
         nodesPayloadCache = { at: Date.now(), sourceAt, stale, body };
         response.writeHead(200, {
           "Content-Type": "application/json; charset=utf-8",
