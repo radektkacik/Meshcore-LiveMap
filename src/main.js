@@ -4,7 +4,7 @@ import { createState } from "./app-state.js";
 import { elements } from "./elements.js";
 import { createExportController } from "./export-controller.js";
 import { createFeedbackController } from "./feedback-controller.js";
-import { healthChartReferences, smoothHealthDips } from "./health-chart-utils.js";
+import { healthChartReferences, nearestHealthPoint, smoothHealthDips } from "./health-chart-utils.js";
 import { createCompanionTraceController } from "./companion-trace-controller.js";
 import { writeHeaders } from "./turnstile-client.js";
 import { escapeHtml } from "../html.mjs";
@@ -2267,6 +2267,7 @@ function nodeHealthHistory(node, expanded = false) {
         </div>
       </div>
       ${expanded ? '<p class="node-health-selected-range" role="status"></p>' : ""}
+      ${expanded ? `<p class="node-health-chart-note">${t("node.healthChartSamplesNote")}</p>` : ""}
       <div class="node-health-series node-health-series-battery" data-health-metric="battery">
         <div class="node-health-series-head"><span>${t("node.battery")}</span><small>${t("node.healthHistoryLoading")}</small></div>
         <div class="node-health-chart node-health-chart-battery"></div>
@@ -2651,7 +2652,9 @@ function openNodeHealthChart(node, days) {
   void loadNodeHealthHistory(dialog, node, days);
 }
 
-function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
+let healthChartId = 0;
+
+function renderNodeHealthSeries(container, rawPoints, metric, health = null, shared = null) {
   if (!container) return;
   const chart = container.querySelector(".node-health-chart");
   const summary = container.querySelector(".node-health-series-head small");
@@ -2662,6 +2665,7 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
     .filter((sample) => sample.value != null)
     .map((sample) => ({ time: Date.parse(sample.at), value: Number(sample.value) }))
     .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value))
+    .filter((point) => !shared || (point.time >= shared.from && point.time <= shared.to))
     .sort((a, b) => a.time - b.time);
   const points = expanded ? input : smoothHealthDips(input, metric, gapMs);
   if (points.length < (expanded ? 1 : 2)) {
@@ -2674,8 +2678,8 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
   const width = expanded ? 720 : 300;
   const height = expanded ? 280 : 58;
   const pad = expanded ? 10 : 5;
-  const firstTime = points[0].time - (points.length === 1 ? 1_800_000 : 0);
-  const lastTime = points.at(-1).time + (points.length === 1 ? 1_800_000 : 0);
+  const firstTime = shared?.from ?? points[0].time - (points.length === 1 ? 1_800_000 : 0);
+  const lastTime = shared?.to ?? points.at(-1).time + (points.length === 1 ? 1_800_000 : 0);
   const timeSpan = Math.max(1, lastTime - firstTime);
   const values = points.map((point) => point.value);
   const valueMin = Math.min(...values);
@@ -2689,11 +2693,16 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
   const x = (time) => pad + (width - 2 * pad) * ((time - firstTime) / timeSpan);
   const y = (value) => height - pad - (height - 2 * pad) * ((value - yMin) / valueSpan);
   const segments = splitHealthSegments(points, gapMs);
-  const gaps = expanded ? segments.slice(1).map((segment, index) => {
-    const start = x(segments[index].at(-1).time);
-    const end = x(segment[0].time);
+  const missingRanges = segments.slice(1).map((segment, index) => [segments[index].at(-1).time, segment[0].time]);
+  if (firstTime < points[0].time - gapMs) missingRanges.unshift([firstTime, points[0].time]);
+  if (lastTime > points.at(-1).time + gapMs) missingRanges.push([points.at(-1).time, lastTime]);
+  const gaps = expanded ? missingRanges.map(([from, to]) => {
+    const start = x(from);
+    const end = x(to);
     return `<rect class="node-health-gap" x="${start}" y="${pad}" width="${end - start}" height="${height - 2 * pad}"><title>${escapeHtml(t("node.healthChartGap"))}</title></rect>`;
   }).join("") : "";
+  const temperatureGradient = expanded && metric === "temperature" ? `health-temperature-${++healthChartId}` : null;
+  const zero = y(0) / height;
   const shapes = segments.map((segment) => {
     if (segment.length === 1) {
       return `<circle cx="${x(segment[0].time).toFixed(1)}" cy="${y(segment[0].value).toFixed(1)}" r="2.5" class="node-health-dot"></circle>`;
@@ -2701,18 +2710,19 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
     const line = segment.map((point) => `${x(point.time).toFixed(1)},${y(point.value).toFixed(1)}`).join(" ");
     const first = segment[0];
     const last = segment.at(-1);
-    return `<polygon points="${x(first.time).toFixed(1)},${height - pad} ${line} ${x(last.time).toFixed(1)},${height - pad}" class="node-health-area"></polygon><polyline points="${line}" class="node-health-line"></polyline>`;
+    return `<polygon points="${x(first.time).toFixed(1)},${height - pad} ${line} ${x(last.time).toFixed(1)},${height - pad}" class="node-health-area"></polygon><polyline points="${line}" class="node-health-line"${temperatureGradient ? ` style="stroke:url(#${temperatureGradient})"` : ""}></polyline>`;
   }).join("");
   const tickCount = expanded ? 5 : 3;
   const yTicks = Array.from({ length: tickCount }, (_, index) => yMax - (yMax - yMin) * index / (tickCount - 1));
   const yAxis = `<div class="node-health-yaxis" aria-hidden="true">${yTicks
-    .map((value) => `<span style="top:${y(value).toFixed(1)}px">${escapeHtml(healthValueText(metric, value))}</span>`)
+    .map((value) => `<span style="top:${(y(value) / height * 100).toFixed(2)}%">${escapeHtml(healthValueText(metric, value))}</span>`)
     .join("")}</div>`;
   const xTicks = Array.from({ length: tickCount }, (_, index) => firstTime + timeSpan * index / (tickCount - 1));
   const xAxis = `<div class="node-health-xaxis" aria-hidden="true">${xTicks
     .map((time) => `<span>${escapeHtml(healthAxisTime(time, timeSpan))}</span>`)
     .join("")}</div>`;
   chart.innerHTML = `${yAxis}<div class="node-health-chart-plot"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(t("node.healthHistoryTitle"))}">
+    ${temperatureGradient ? `<defs><linearGradient id="${temperatureGradient}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${height}"><stop offset="${zero}" class="node-health-temperature-warm"/><stop offset="${zero}" class="node-health-temperature-cold"/></linearGradient></defs>` : ""}
     ${gaps}
     ${expanded ? yTicks.map((value) => `<line class="node-health-gridline" x1="${pad}" x2="${width - pad}" y1="${y(value)}" y2="${y(value)}"/>`).join("") : ""}
     ${shapes}
@@ -2745,31 +2755,39 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
   tip.className = "node-health-tip";
   tip.hidden = true;
   plot.append(cursor, tip);
-  const showPoint = (clientX) => {
+  const showTime = (time) => {
+    if (time == null) {
+      cursor.hidden = true;
+      tip.hidden = true;
+      return;
+    }
     const rect = plot.getBoundingClientRect();
     if (!rect.width) return;
-    const chartX = Math.max(pad, Math.min(width - pad, ((clientX - rect.left) / rect.width) * width));
-    let nearest = points[0];
-    let best = Infinity;
-    for (const point of points) {
-      const distance = Math.abs(x(point.time) - chartX);
-      if (distance < best) {
-        best = distance;
-        nearest = point;
-      }
-    }
-    const left = (x(nearest.time) / width) * rect.width;
-    cursor.style.left = `${(x(nearest.time) / width) * 100}%`;
+    const nearest = nearestHealthPoint(points, time);
+    const missing = expanded && missingRanges.some(([from, to]) => time > from && time < to);
+    const displayTime = shared ? time : nearest.time;
+    const left = x(displayTime) / width;
+    cursor.style.left = `${left * 100}%`;
     cursor.hidden = false;
-    tip.textContent = `${formatDateTimeShort(nearest.time)} · ${healthValueText(metric, nearest.value)}`;
-    tip.style.left = `${Math.max(58, Math.min(rect.width - 58, left))}px`;
+    tip.textContent = `${formatDateTimeShort(missing ? time : nearest.time)} · ${missing ? t("node.healthChartGap") : healthValueText(metric, nearest.value)}`;
+    tip.style.left = `${Math.max(70, Math.min(rect.width - 70, left * rect.width))}px`;
     tip.hidden = false;
   };
-  chart.onpointermove = (event) => showPoint(event.clientX);
-  chart.onpointerdown = (event) => showPoint(event.clientX);
-  chart.onpointerleave = () => {
-    cursor.hidden = true;
-    tip.hidden = true;
+  if (shared) shared.cursors.push(showTime);
+  const updateCursor = (time) => {
+    if (shared) shared.cursors.forEach((render) => render(time));
+    else showTime(time);
+  };
+  const onPointer = (event) => {
+    const rect = plot.getBoundingClientRect();
+    if (!rect.width) return;
+    const chartX = Math.max(pad, Math.min(width - pad, ((event.clientX - rect.left) / rect.width) * width));
+    updateCursor(firstTime + (chartX - pad) / (width - 2 * pad) * timeSpan);
+  };
+  plot.onpointermove = onPointer;
+  plot.onpointerdown = onPointer;
+  plot.onpointerleave = (event) => {
+    if (event.pointerType !== "touch") updateCursor(null);
   };
   if (summary) {
     summary.textContent = t("node.healthHistoryRange", {
@@ -2780,15 +2798,16 @@ function renderNodeHealthSeries(container, rawPoints, metric, health = null) {
   }
 }
 
-function renderNodeHealthHistory(section, data) {
+function renderNodeHealthHistory(section, data, range = null) {
   if (!section) return;
   const samples = data?.samples || {};
   const hasSamples = ["battery", "temperature", "current", "humidity"].some((metric) => (samples[metric] || []).length);
   if (section.closest(".node-health-expanded")) {
+    const shared = range ? { ...range, cursors: [] } : null;
     for (const metric of ["battery", "temperature", "current", "humidity"]) {
       const series = section.querySelector(`[data-health-metric="${metric}"]`);
       series.hidden = !(samples[metric] || []).length;
-      if (!series.hidden) renderNodeHealthSeries(series, samples[metric], metric, data?.latest);
+      if (!series.hidden) renderNodeHealthSeries(series, samples[metric], metric, data?.latest, shared);
     }
     const empty = section.querySelector(".node-health-history-empty");
     empty.hidden = hasSamples;
@@ -2859,7 +2878,7 @@ async function loadNodeHealthHistory(root, node, days = 1, bounds = null) {
     if (!section.isConnected || nodeHealthHistoryRequests.get(section) !== request) return;
     const empty = section.querySelector(".node-health-history-empty");
     if (empty) empty.hidden = true;
-    renderNodeHealthHistory(section, data);
+    renderNodeHealthHistory(section, data, bounds ?? { from: requestedAt - days * 86_400_000, to: Math.max(Date.now(), requestedAt + 1) });
     if (rangeStatus) {
       let first = Infinity;
       let last = -Infinity;
@@ -4380,7 +4399,15 @@ async function loadNodes() {
     try {
       const { data, response } = await getJsonWithResponse("/api/nodes?limit=2000");
       setDataFreshness(response.headers.get("X-Data-Stale") === "1");
-      syncNodes(data.nodes || []);
+      const nodes = data.nodes || [];
+      syncNodes(nodes);
+      if (elements.healthOnlyCount) {
+        const catalog = new Map(nodes.filter((node) => node.public_key)
+          .map((node) => [node.public_key.toUpperCase(), node]));
+        const withTelemetry = [...catalog.values()].filter((node) => node.health).length;
+        elements.healthOnlyCount.textContent = `${formatNumber(withTelemetry)} / ${formatNumber(catalog.size)}`;
+        elements.healthOnlyCount.hidden = false;
+      }
       applyInitialNode();
       applyInitialDetail();
       if (!state.routeHistoryLoaded && packetHandlingReady) void loadRouteHistory();

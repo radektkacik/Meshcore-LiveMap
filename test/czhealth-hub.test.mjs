@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCzHealthHubStore } from "../czhealth-hub-store.mjs";
 import { createCzHealthHubSync, retryAfterMs } from "../czhealth-hub-sync.mjs";
-import { healthChartReferences, smoothHealthDips } from "../src/health-chart-utils.js";
+import { healthChartReferences, nearestHealthPoint, smoothHealthDips } from "../src/health-chart-utils.js";
 
 test("chart references use pack voltage and omit unknown chemistry", () => {
   assert.deepEqual(healthChartReferences("battery", { batteryType: "lifepo4", batteryCells: 4 }), [
@@ -14,6 +14,16 @@ test("chart references use pack voltage and omit unknown chemistry", () => {
   assert.deepEqual(healthChartReferences("battery", { batteryType: "lto-vlastik", batteryCells: 4 }), []);
   assert.deepEqual(healthChartReferences("battery", { batteryType: "liion", batteryCells: 1, voltageSource: "none" }), []);
   assert.deepEqual(healthChartReferences("current"), [{ kind: "zero", value: 0 }]);
+  assert.deepEqual(healthChartReferences("temperature"), [{ kind: "zero", value: 0 }]);
+});
+
+test("health chart cursor finds the nearest stored sample", () => {
+  const points = [{ time: 10 }, { time: 20 }, { time: 40 }];
+  assert.equal(nearestHealthPoint(points, 0), points[0]);
+  assert.equal(nearestHealthPoint(points, 20), points[1]);
+  assert.equal(nearestHealthPoint(points, 31), points[2]);
+  assert.equal(nearestHealthPoint(points, 50), points[2]);
+  assert.equal(nearestHealthPoint([], 20), undefined);
 });
 
 function withStore(callback) {
