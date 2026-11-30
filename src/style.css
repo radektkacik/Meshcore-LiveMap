@@ -90,6 +90,7 @@ button { color: inherit; }
 .settings-toggle svg { width: 16px; height: 16px; }
 .telemetry-filter-with-info { position: relative; }
 .telemetry-filter-with-info > .packet-filter { padding-inline-end: 38px; }
+#health-only-count { margin-inline-start: 0.45em; color: var(--muted); font-size: 0.82em; font-weight: normal; white-space: nowrap; }
 .telemetry-filter-with-info > a { position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 30px; height: 30px; color: var(--green); font-size: 1rem; text-decoration: none; border-radius: 5px; }
 .telemetry-filter-with-info > a:hover { background: var(--line); }
 .settings-new-dot:not([hidden]) { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); vertical-align: middle; }

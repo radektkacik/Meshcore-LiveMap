@@ -4159,7 +4159,15 @@ async function loadNodes() {
     try {
       const { data, response } = await getJsonWithResponse("/api/nodes?limit=2000");
       setDataFreshness(response.headers.get("X-Data-Stale") === "1");
-      syncNodes(data.nodes || []);
+      const nodes = data.nodes || [];
+      syncNodes(nodes);
+      if (elements.healthOnlyCount) {
+        const catalog = new Map(nodes.filter((node) => node.public_key)
+          .map((node) => [node.public_key.toUpperCase(), node]));
+        const withTelemetry = [...catalog.values()].filter((node) => node.health).length;
+        elements.healthOnlyCount.textContent = `${formatNumber(withTelemetry)}/${formatNumber(catalog.size)}`;
+        elements.healthOnlyCount.hidden = false;
+      }
       applyInitialNode();
       applyInitialDetail();
       if (!state.routeHistoryLoaded && packetHandlingReady) void loadRouteHistory();
