@@ -529,6 +529,37 @@ const storeHops = (entries, at) => {
 const resolveInflight = new Map();
 const resolveQueue = [];
 let activeResolveFetches = 0;
+let resolveDiagnostics = null;
+
+function recordResolveDiagnostics({ requested, missing, jobs = [], results = [], totalMs }) {
+  resolveDiagnostics ??= {
+    requests: 0, fullCacheHits: 0, prefixHits: 0, prefixMisses: 0,
+    chunks: 0, sharedChunks: 0, failedChunks: 0, slowRequests: 0,
+    maxQueueDepth: 0, maxQueueMs: 0, maxUpstreamMs: 0, maxTotalMs: 0,
+  };
+  const stats = resolveDiagnostics;
+  stats.requests += 1;
+  stats.fullCacheHits += Number(missing === 0);
+  stats.prefixHits += requested - missing;
+  stats.prefixMisses += missing;
+  stats.chunks += jobs.length;
+  stats.sharedChunks += jobs.filter((job) => job.shared).length;
+  stats.failedChunks += results.filter((result) => result.status === "rejected" || !result.value.ok).length;
+  stats.slowRequests += Number(totalMs >= 1000);
+  stats.maxTotalMs = Math.max(stats.maxTotalMs, Math.round(totalMs));
+  for (const { timing } of jobs) {
+    stats.maxQueueDepth = Math.max(stats.maxQueueDepth, timing.queueDepth);
+    stats.maxQueueMs = Math.max(stats.maxQueueMs, Math.round(timing.queueMs));
+    stats.maxUpstreamMs = Math.max(stats.maxUpstreamMs, Math.round(timing.upstreamMs));
+  }
+}
+
+setInterval(() => {
+  if (!resolveDiagnostics) return;
+  console.info(`Resolve hops diagnostics: ${JSON.stringify(resolveDiagnostics)}`);
+  resolveDiagnostics = null;
+}, 60_000).unref();
+
 const runResolveFetch = (task) => new Promise((resolve, reject) => {
   const run = () => {
     activeResolveFetches += 1;
@@ -543,18 +574,29 @@ const runResolveFetch = (task) => new Promise((resolve, reject) => {
 });
 const fetchResolveShared = (cacheKey, target) => {
   const existing = resolveInflight.get(cacheKey);
-  if (existing) return existing;
-  const pending = runResolveFetch(() => fetch(target, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(upstreamTimeoutMs),
-  })).then(async (response) => ({
+  if (existing) return { ...existing, shared: true };
+  const timing = { queueDepth: resolveQueue.length, queueMs: 0, upstreamMs: 0 };
+  const queuedAt = performance.now();
+  let startedAt = queuedAt;
+  const pending = runResolveFetch(() => {
+    startedAt = performance.now();
+    timing.queueMs = startedAt - queuedAt;
+    return fetch(target, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(upstreamTimeoutMs),
+    });
+  }).then(async (response) => ({
     ok: response.ok,
     status: response.status,
     contentType: response.headers.get("content-type"),
     body: Buffer.from(await response.arrayBuffer()),
-  })).finally(() => resolveInflight.delete(cacheKey));
-  resolveInflight.set(cacheKey, pending);
-  return pending;
+  })).finally(() => {
+    timing.upstreamMs = performance.now() - startedAt;
+    resolveInflight.delete(cacheKey);
+  });
+  const job = { pending, timing, shared: false };
+  resolveInflight.set(cacheKey, job);
+  return job;
 };
 
 async function handleRequest(request, response) {
@@ -1889,6 +1931,7 @@ async function handleRequest(request, response) {
     }
     try {
       if (isResolve) {
+        const startedAt = performance.now();
         const now = Date.now();
         const requested = [...new Set(String(url.searchParams.get("hops") || "")
           .toUpperCase()
@@ -1904,6 +1947,7 @@ async function handleRequest(request, response) {
             else missing.push(hop);
           }
           if (!missing.length) {
+            recordResolveDiagnostics({ requested: requested.length, missing: 0, totalMs: performance.now() - startedAt });
             clearTimeout(timeout);
             response.writeHead(200, {
               "Content-Type": "application/json; charset=utf-8",
@@ -1917,10 +1961,15 @@ async function handleRequest(request, response) {
           for (let index = 0; index < missing.length; index += chunkSize) {
             chunks.push(missing.slice(index, index + chunkSize));
           }
-          const results = await Promise.allSettled(chunks.map((chunk) => fetchResolveShared(
+          const jobs = chunks.map((chunk) => fetchResolveShared(
             `prefixes:${chunk.join(",")}`,
             `${upstream}/api/resolve-hops?hops=${encodeURIComponent(chunk.join(","))}`,
-          )));
+          ));
+          const results = await Promise.allSettled(jobs.map(({ pending }) => pending));
+          recordResolveDiagnostics({
+            requested: requested.length, missing: missing.length, jobs, results,
+            totalMs: performance.now() - startedAt,
+          });
           if (clientDisconnected || response.destroyed) return;
           let okCount = 0;
           let lastStatus = 502;
