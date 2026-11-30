@@ -7,7 +7,7 @@ const batteryLimits = new Map([
 ]);
 
 export function healthChartReferences(metric, health) {
-  if (metric === "current") return [{ kind: "zero", value: 0 }];
+  if (metric === "current" || metric === "temperature") return [{ kind: "zero", value: 0 }];
   if (metric !== "battery" || !health || health.voltageSource === "none") return [];
   const { batteryType, batteryCells, voltageSource } = health;
   const type = batteryType === "auto" ? "liion"
@@ -18,6 +18,21 @@ export function healthChartReferences(metric, health) {
     { kind: "warn", value: limits[0] * batteryCells },
     { kind: "critical", value: limits[1] * batteryCells },
   ];
+}
+
+export function nearestHealthPoint(points, time) {
+  let low = 0;
+  let high = points.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (points[mid].time < time) low = mid + 1;
+    else high = mid;
+  }
+  const before = points[low - 1];
+  const after = points[low];
+  if (!before) return after;
+  if (!after) return before;
+  return time - before.time <= after.time - time ? before : after;
 }
 
 export function smoothHealthDips(points, metric, gapMs) {

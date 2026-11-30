@@ -585,8 +585,24 @@ html[data-theme="dark"] .node-health-config-warning { color: #f0a044; }
 .node-health-custom-range input { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 5px; padding: 4px; }
 .node-health-custom-range small { color: var(--muted); }
 .node-health-selected-range { margin: 8px 0; color: var(--muted); font-size: .8125rem; }
-.node-health-expanded .node-health-chart:not(.empty) { grid-template-columns: 4rem minmax(0, 1fr); grid-template-rows: 280px 1.4em; font-size: .75rem; }
-.node-health-expanded .node-health-chart-plot, .node-health-expanded .node-health-chart svg { height: 280px; }
+.node-health-expanded .node-health-series { --health-plot-height: clamp(170px, 32dvh, 280px); margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.node-health-expanded .node-health-series-head span { color: inherit; font: 600 1rem/1.25 system-ui, sans-serif; }
+.node-health-expanded .node-health-chart:not(.empty) { grid-template-columns: 4rem minmax(0, 1fr); grid-template-rows: var(--health-plot-height) 1.4em; margin-top: 8px; font-size: .75rem; }
+.node-health-expanded :is(.node-health-chart-plot, .node-health-chart svg, .node-health-yaxis) { height: var(--health-plot-height); }
+.node-health-expanded :is(.node-health-xaxis, .node-health-yaxis) { color: var(--muted); }
+.node-health-expanded .node-health-chart-plot { touch-action: pan-y; }
+.node-health-expanded .node-health-windows button { min-height: 34px; padding-inline: 9px; }
+.node-health-chart-note { margin: 5px 0; color: var(--muted); font-size: .75rem; }
+.node-health-expanded .node-health-chart-temperature { --health-cold: #087eac; }
+html[data-theme="dark"] .node-health-expanded .node-health-chart-temperature { --health-cold: #65d4f3; }
+.node-health-temperature-warm { stop-color: var(--health-color); }
+.node-health-temperature-cold { stop-color: var(--health-cold); }
+.node-health-chart-temperature .node-health-reference.zero { color: var(--health-cold); }
+@media (max-width: 520px) {
+  .node-health-expanded .node-health-series { padding: 8px; }
+  .node-health-expanded .node-health-chart:not(.empty) { grid-template-columns: 3rem minmax(0, 1fr); }
+  .node-health-expanded .node-health-xaxis span:nth-child(even) { display: none; }
+}
 .node-health-expanded .node-health-gridline { stroke: var(--line); vector-effect: non-scaling-stroke; }
 .node-health-gap { fill: currentColor; opacity: .13; }
 .node-health-reference { stroke: currentColor; stroke-width: 1.5px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }

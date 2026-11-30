@@ -4,7 +4,8 @@ const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
   "node.healthExpand": "Zvětšit graf",
-  "node.healthChartGap": "Výpadek měření",
+  "node.healthChartGap": "Bez dat",
+  "node.healthChartSamplesNote": "Grafy ukazují uložené vzorky. Šedý pás značí mezeru v měření, ne nutně restart.",
   "node.healthChartReference.warn": "Hranice varování",
   "node.healthChartReference.critical": "Kritická hranice",
   "node.healthChartReference.zero": "Nulový proud",
@@ -684,6 +685,7 @@ const cs = {
 const en = {
   "node.healthExpand": "Expand chart",
   "node.healthChartGap": "Missing data",
+  "node.healthChartSamplesNote": "Charts show stored samples. A gray band indicates missing measurements, not necessarily a restart.",
   "node.healthChartReference.warn": "Warning threshold",
   "node.healthChartReference.critical": "Critical threshold",
   "node.healthChartReference.zero": "Zero current",
