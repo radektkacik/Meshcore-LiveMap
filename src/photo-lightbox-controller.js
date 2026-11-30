@@ -5,6 +5,7 @@ export function createPhotoLightboxController({
   appPath,
   elements,
   formatDateTime,
+  getJson,
   onManage = () => {},
   onOpenNode = () => {},
   onVote = () => {},
@@ -28,6 +29,102 @@ export function createPhotoLightboxController({
   let voteBusy = false;
   let zoom = 1;
   let zoomFit = 1;
+  const commentToggle = elements.photoLightbox.querySelector("[data-photo-comments-toggle]");
+  const commentPanel = elements.photoLightbox.querySelector("#photo-comments");
+  const commentForm = commentPanel?.querySelector("form");
+  const commentList = commentPanel?.querySelector("[data-photo-comments-list]");
+  const commentStatus = commentPanel?.querySelector("[data-photo-comments-status]");
+  const commentSubmit = commentPanel?.querySelector("[data-photo-comment-submit]");
+  let commentGeneration = 0;
+
+  function resetComments() {
+    commentGeneration += 1;
+    if (!commentPanel) return;
+    commentPanel.hidden = true;
+    commentToggle.setAttribute("aria-expanded", "false");
+    commentToggle.textContent = t("photos.comments");
+    commentForm.reset();
+    commentSubmit.disabled = false;
+    commentStatus.textContent = "";
+    commentList.replaceChildren();
+  }
+
+  function commentPath(id) {
+    return `/api/photos/comments?id=${encodeURIComponent(id)}`;
+  }
+
+  async function loadComments(id, generation) {
+    try {
+      const data = await getJson(commentPath(id));
+      if (generation !== commentGeneration) return;
+      const total = Number(data.total) || 0;
+      commentToggle.textContent = `${t("photos.comments")} (${total})`;
+      commentStatus.textContent = total ? "" : t("photos.commentsEmpty");
+      commentList.replaceChildren(...(data.comments || []).map((comment) => {
+        const item = document.createElement("li");
+        const meta = document.createElement("small");
+        meta.textContent = `${comment.author || t("photos.commentAnonymous")} · ${formatDateTime(comment.createdAt)}`;
+        const text = document.createElement("p");
+        text.textContent = comment.text;
+        const report = document.createElement("button");
+        report.type = "button";
+        report.textContent = t("photos.commentReport");
+        report.onclick = async () => {
+          report.disabled = true;
+          try {
+            await postJson(commentPath(id), { reportId: comment.id });
+            if (generation === commentGeneration) report.textContent = t("photos.commentReported");
+          } catch {
+            if (generation === commentGeneration) {
+              report.disabled = false;
+              commentStatus.textContent = t("photos.commentsError");
+            }
+          }
+        };
+        item.append(meta, text, report);
+        return item;
+      }));
+    } catch {
+      if (generation === commentGeneration) commentStatus.textContent = t("photos.commentsError");
+    }
+  }
+
+  commentToggle?.addEventListener("click", () => {
+    if (!current) return;
+    const opening = commentPanel.hidden;
+    commentPanel.hidden = !opening;
+    commentToggle.setAttribute("aria-expanded", String(opening));
+    scheduleZoomReset();
+    if (opening) {
+      commentPanel.querySelector("[data-photo-comment-author]").textContent = t("photos.commentNickname");
+      commentPanel.querySelector("[data-photo-comment-text]").textContent = t("photos.commentText");
+      commentSubmit.textContent = t("photos.commentAdd");
+      if (!commentSubmit.disabled) void loadComments(current.photo.id, commentGeneration);
+    }
+  });
+
+  commentForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!current || commentSubmit.disabled) return;
+    const id = current.photo.id;
+    const generation = commentGeneration;
+    const { author, text } = commentForm.elements;
+    if (text.value.trim().length < 2) {
+      commentStatus.textContent = t("photos.commentLength");
+      return;
+    }
+    commentSubmit.disabled = true;
+    try {
+      await postJson(commentPath(id), { author: author.value, text: text.value });
+      if (generation !== commentGeneration) return;
+      text.value = "";
+      await loadComments(id, generation);
+    } catch {
+      if (generation === commentGeneration) commentStatus.textContent = t("photos.commentsError");
+    } finally {
+      if (generation === commentGeneration) commentSubmit.disabled = false;
+    }
+  });
 
   function resolvedNode(photoValue) {
     const key = String(photoValue?.nodeKey || "").toLowerCase();
@@ -200,6 +297,7 @@ export function createPhotoLightboxController({
     if (!active) return;
     const activeNode = resolvedNode(active);
     current = { node: activeNode, photo: active };
+    resetComments();
     elements.photoLightboxImg.style.transform = "";
     elements.photoLightboxImg.src = appPath(`/api/photos/${encodeURIComponent(active.id)}`);
     elements.photoLightboxImg.alt = t("photos.alt", { name: activeNode.name || t("common.unknownNode") });
@@ -473,6 +571,7 @@ export function createPhotoLightboxController({
       if (elements.photoLightbox.open) resetZoom();
     });
     elements.photoLightbox.addEventListener("keydown", (event) => {
+      if (commentPanel?.contains(event.target)) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         step(-1);
@@ -491,6 +590,7 @@ export function createPhotoLightboxController({
       if (event.target === elements.photoLightbox) close();
     });
     elements.photoLightbox.addEventListener("close", () => {
+      resetComments();
       elements.photoLightboxImg.style.transform = "";
       elements.photoLightboxImg.removeAttribute("src");
       elements.photoLightboxNode.textContent = "";

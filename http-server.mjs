@@ -1236,6 +1236,43 @@ async function handleRequest(request, response) {
     return;
   }
 
+  if (url.pathname === "/api/photos/comments") {
+    if (request.method !== "GET" && request.method !== "POST") return methodNotAllowed(response, "GET, POST");
+    const photoId = (url.searchParams.get("id") || "").toLowerCase();
+    const photo = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(photoId) ? photoStore.get(photoId) : null;
+    if (photo?.status !== "approved") return sendJson(response, 404, { error: "Fotka nebyla nalezena." });
+    if (request.method === "GET") return sendJson(response, 200, commentStore.listForPhoto(photoId));
+
+    const ip = clientIp(request);
+    const rate = checkComment(ip);
+    if (!rate.ok) return sendJson(response, 429, { error: rate.message }, { "Retry-After": String(rate.retryAfter) });
+    let payload;
+    try {
+      payload = JSON.parse(await readBody(request, 8192));
+    } catch {
+      return sendJson(response, 400, { error: "Neplatný požadavek." });
+    }
+    if (photoStore.get(photoId)?.status !== "approved") return sendJson(response, 404, { error: "Fotka nebyla nalezena." });
+    if (typeof payload?.reportId === "string") {
+      if (!commentStore.reportPhotoComment(photoId, payload.reportId)) {
+        return sendJson(response, 404, { error: "Komentář nebyl nalezen." });
+      }
+      return sendJson(response, 200, { ok: true });
+    }
+    if (typeof payload?.text !== "string" || (payload.author != null && typeof payload.author !== "string")) {
+      return sendJson(response, 400, { error: "Neplatný komentář." });
+    }
+    const now = Date.now();
+    if (commentStore.countSince(startOfUtcDay(now)) >= commentDailyLimit) {
+      return sendJson(response, 429, { error: "Denní limit komentářů vyčerpán." }, { "Retry-After": "3600" });
+    }
+    const comment = commentStore.create({ photoId, nodeKey: photo.nodeKey, author: payload.author, text: payload.text, ipHash: hashIp(ip) }, now);
+    if (!comment) return sendJson(response, 400, { error: "Komentář musí mít 2 až 500 znaků." });
+    commentStore.pruneTo(commentMaxRows);
+    notifyNewComment(comment);
+    return sendJson(response, 201, { ok: true, comment });
+  }
+
   if (url.pathname.startsWith("/api/photos/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/photos/".length)).toLowerCase();
     if (!/^[0-9a-f-]{36}$/.test(id)) {

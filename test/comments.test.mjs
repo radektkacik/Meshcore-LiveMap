@@ -42,6 +42,31 @@ test("comment store validates node key and text length", () => {
   }
 });
 
+test("photo comments stay separate from node comments and can be reported only on their photo", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-comments-"));
+  const store = createCommentStore(join(directory, "comments.sqlite"));
+  const nodeKey = "a".repeat(64);
+  const photoId = "12345678-1234-1234-1234-123456789012";
+  const otherPhotoId = "22345678-1234-1234-1234-123456789012";
+  try {
+    const node = store.create({ nodeKey, text: "Nod" }, 1000);
+    const photo = store.create({ nodeKey, photoId, text: "Fotka" }, 2000);
+    store.create({ photoId: otherPhotoId, text: "Jiná fotka" }, 3000);
+    assert.deepEqual(store.list(nodeKey), [node]);
+    assert.equal(store.countForNode(nodeKey), 1);
+    assert.deepEqual(store.listForPhoto(photoId), { comments: [photo], total: 1 });
+    assert.equal(store.reportPhotoComment(otherPhotoId, photo.id, 4000), false);
+    assert.equal(store.reportPhotoComment(photoId, photo.id, 4000), true);
+    assert.equal(store.listAdmin()[0].reportedAt, 4000);
+    assert.equal(store.listForPhoto(photoId).comments[0].reportedAt, undefined);
+    assert.equal(store.remove(photo.id), true);
+    assert.equal(store.listForPhoto(photoId).total, 0);
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("comment store prunes old rows over the limit", () => {
   const directory = mkdtempSync(join(tmpdir(), "meshcore-comments-"));
   const store = createCommentStore(join(directory, "comments.sqlite"));

@@ -3074,6 +3074,7 @@ const photoGallery = createPhotoGalleryController({
 photoGallery.bind();
 
 const photoLightbox = createPhotoLightboxController({
+  getJson,
   appPath,
   elements,
   formatDateTime,
