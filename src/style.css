@@ -1196,6 +1196,13 @@ html[data-theme="dark"] .packet-history-cursor { stroke: rgba(230, 236, 239, 0.3
 .photo-comments form { display: grid; gap: 5px; }
 .photo-comments label { display: grid; gap: 3px; }
 .photo-comments :is(input, textarea) { width: 100%; box-sizing: border-box; background: #0e151a; color: inherit; border: 1px solid #647681; border-radius: 4px; padding: 5px; font: inherit; }
+.photo-lightbox .photo-comments textarea { background-color: #0e151a !important; }
+.photo-lightbox :is([data-photo-comments-toggle], .photo-comments button) { min-height: 28px; padding: 5px 10px; border: 1px solid #526679; border-radius: 6px; background: #233442; color: #edf6ff; font: 700 calc(10px * var(--font-scale)) "DM Mono", monospace; cursor: pointer; }
+.photo-lightbox :is([data-photo-comments-toggle]:hover, [data-photo-comments-toggle][aria-expanded="true"], .photo-comments button:enabled:hover) { background: #304a5e; border-color: #7fa7c1; }
+.photo-lightbox .photo-comments button[type="submit"] { background: #135541; border-color: #418e74; color: #e3fff3; }
+.photo-lightbox .photo-comments button[type="submit"]:enabled:hover { background: #196c52; }
+.photo-lightbox .photo-comments button:disabled { opacity: .65; cursor: default; }
+.photo-lightbox :is([data-photo-comments-toggle], .photo-comments button, .photo-comments input, .photo-comments textarea):focus-visible { outline: 2px solid #92cffe; outline-offset: 2px; }
 .photo-comments form button { justify-self: start; }
 .photo-lightbox-votes { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: flex; gap: 8px; margin: 0; }
 .photo-lightbox-votes button { min-width: 72px; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 6px; color: #d7e3e8; background: rgba(10, 16, 20, 0.72); font: 700 calc(10px * var(--font-scale)) "DM Mono", monospace; cursor: pointer; }
