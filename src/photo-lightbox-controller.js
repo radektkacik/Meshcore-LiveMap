@@ -36,13 +36,15 @@ export function createPhotoLightboxController({
   const commentStatus = commentPanel?.querySelector("[data-photo-comments-status]");
   const commentSubmit = commentPanel?.querySelector("[data-photo-comment-submit]");
   let commentGeneration = 0;
+  let commentLoad = 0;
 
   function resetComments() {
     commentGeneration += 1;
     if (!commentPanel) return;
     commentPanel.hidden = true;
+    commentForm.hidden = true;
     commentToggle.setAttribute("aria-expanded", "false");
-    commentToggle.textContent = t("photos.comments");
+    commentToggle.textContent = t("photos.commentAdd");
     commentForm.reset();
     commentSubmit.disabled = false;
     commentStatus.textContent = "";
@@ -54,12 +56,11 @@ export function createPhotoLightboxController({
   }
 
   async function loadComments(id, generation) {
+    const load = ++commentLoad;
     try {
       const data = await getJson(commentPath(id));
-      if (generation !== commentGeneration) return;
-      const total = Number(data.total) || 0;
-      commentToggle.textContent = `${t("photos.comments")} (${total})`;
-      commentStatus.textContent = total ? "" : t("photos.commentsEmpty");
+      if (generation !== commentGeneration || load !== commentLoad) return;
+      commentStatus.textContent = "";
       commentList.replaceChildren(...(data.comments || []).map((comment) => {
         const item = document.createElement("li");
         const meta = document.createElement("small");
@@ -84,22 +85,26 @@ export function createPhotoLightboxController({
         item.append(meta, text, report);
         return item;
       }));
+      commentPanel.hidden = !commentList.childElementCount && commentForm.hidden;
+      if (!commentPanel.hidden) scheduleZoomReset();
     } catch {
-      if (generation === commentGeneration) commentStatus.textContent = t("photos.commentsError");
+      if (generation === commentGeneration && load === commentLoad) commentStatus.textContent = t("photos.commentsError");
     }
   }
 
   commentToggle?.addEventListener("click", () => {
     if (!current) return;
-    const opening = commentPanel.hidden;
-    commentPanel.hidden = !opening;
+    const opening = commentForm.hidden;
+    commentForm.hidden = !opening;
+    commentPanel.hidden = !opening && !commentList.childElementCount;
     commentToggle.setAttribute("aria-expanded", String(opening));
     scheduleZoomReset();
     if (opening) {
       commentPanel.querySelector("[data-photo-comment-author]").textContent = t("photos.commentNickname");
       commentPanel.querySelector("[data-photo-comment-text]").textContent = t("photos.commentText");
       commentSubmit.textContent = t("photos.commentAdd");
-      if (!commentSubmit.disabled) void loadComments(current.photo.id, commentGeneration);
+      commentForm.elements.text.focus({ preventScroll: true });
+      if (commentStatus.textContent && !commentSubmit.disabled) void loadComments(current.photo.id, commentGeneration);
     }
   });
 
@@ -298,6 +303,7 @@ export function createPhotoLightboxController({
     const activeNode = resolvedNode(active);
     current = { node: activeNode, photo: active };
     resetComments();
+    if (commentPanel) void loadComments(active.id, commentGeneration);
     elements.photoLightboxImg.style.transform = "";
     elements.photoLightboxImg.src = appPath(`/api/photos/${encodeURIComponent(active.id)}`);
     elements.photoLightboxImg.alt = t("photos.alt", { name: activeNode.name || t("common.unknownNode") });
