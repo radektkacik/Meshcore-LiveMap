@@ -1130,6 +1130,16 @@ html[data-theme="dark"] .packet-history-cursor { stroke: rgba(230, 236, 239, 0.3
 .photo-lightbox .photo-lightbox-meta #photo-lightbox-caption { flex: 0 1 100%; }
 .photo-lightbox-actions { display: flex; flex: 0 0 auto; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding-bottom: env(safe-area-inset-bottom); }
 .photo-lightbox .photo-lightbox-actions button { margin: 0; min-height: 32px; }
+.photo-comments { flex: 0 0 auto; width: min(100%, 36rem); max-height: min(40dvh, 22rem); overflow: auto; overscroll-behavior: contain; margin: 6px auto 0; padding: 8px; border: 1px solid #44515a; border-radius: 8px; background: #182127; color: #edf2f5; box-sizing: border-box; }
+.photo-comments ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.photo-comments li { padding: 6px 0; border-bottom: 1px solid #44515a; }
+.photo-comments li p { margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.photo-comments p[role="status"] { margin: 0 0 4px; }
+.photo-comments p[role="status"]:empty { display: none; }
+.photo-comments form { display: grid; gap: 5px; }
+.photo-comments label { display: grid; gap: 3px; }
+.photo-comments :is(input, textarea) { width: 100%; box-sizing: border-box; background: #0e151a; color: inherit; border: 1px solid #647681; border-radius: 4px; padding: 5px; font: inherit; }
+.photo-comments form button { justify-self: start; }
 .photo-lightbox-votes { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: flex; gap: 8px; margin: 0; }
 .photo-lightbox-votes button { min-width: 72px; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 6px; color: #d7e3e8; background: rgba(10, 16, 20, 0.72); font: 700 calc(10px * var(--font-scale)) "DM Mono", monospace; cursor: pointer; }
 .photo-lightbox-votes button:hover { border-color: var(--green); }

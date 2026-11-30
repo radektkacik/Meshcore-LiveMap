@@ -586,8 +586,18 @@
         <div class="photo-lightbox-actions">
           <button id="photo-node-open" class="photo-node-open" type="button" hidden></button>
           <button id="photo-manage-open" class="photo-manage-open" type="button"></button>
+          <button type="button" data-photo-comments-toggle aria-controls="photo-comments" aria-expanded="false"></button>
           <button id="photo-report-open" class="photo-report-open" type="button"></button>
         </div>
+        <section id="photo-comments" class="photo-comments" hidden>
+          <p data-photo-comments-status role="status"></p>
+          <ul data-photo-comments-list></ul>
+          <form>
+            <label><span data-photo-comment-author></span><input name="author" maxlength="60" autocomplete="nickname"></label>
+            <label><span data-photo-comment-text></span><textarea name="text" minlength="2" maxlength="500" rows="2" required></textarea></label>
+            <button type="submit" data-photo-comment-submit></button>
+          </form>
+        </section>
       </dialog>
 
       <dialog id="photo-manage-dialog" class="photo-dialog" aria-labelledby="photo-manage-title">

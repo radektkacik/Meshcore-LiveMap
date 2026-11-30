@@ -353,7 +353,10 @@ function adminCommentsPage() {
     return `
     <li class="admin-comment">
       <div class="meta">${escapeHtml(formatCsDate(comment.createdAt))}${comment.author ? ` · ${escapeHtml(comment.author)}` : ""}</div>
-      <div class="node"><a href="${sitePath("/")}?node=${encodeURIComponent(comment.nodeKey)}" target="_blank" rel="noreferrer">${escapeHtml(name)}</a></div>
+      <div class="node">${comment.photoId
+        ? `<a href="${sitePath(`/api/photos/${encodeURIComponent(comment.photoId)}`)}" target="_blank" rel="noreferrer">Fotka ${escapeHtml(comment.photoId.slice(0, 8))}</a>${name ? ` · ${escapeHtml(name)}` : ""}`
+        : `<a href="${sitePath("/")}?node=${encodeURIComponent(comment.nodeKey)}" target="_blank" rel="noreferrer">${escapeHtml(name)}</a>`}
+      ${comment.reportedAt ? " · <strong>Nahlášeno</strong>" : ""}</div>
       <p>${escapeHtml(comment.text)}</p>
       <form class="actions" method="post" action="${adminPath("/comments/delete")}">
         <input type="hidden" name="id" value="${escapeHtml(comment.id)}" />

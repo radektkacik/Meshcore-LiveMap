@@ -3,6 +3,16 @@ const LOCALES = ["cs", "en"];
 const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
+  "photos.comments": "Komentáře",
+  "photos.commentsEmpty": "Zatím bez komentářů.",
+  "photos.commentsError": "Akce se nezdařila. Zkus to prosím znovu za chvíli.",
+  "photos.commentNickname": "Přezdívka (nepovinná)",
+  "photos.commentAnonymous": "Anonym",
+  "photos.commentText": "Komentář",
+  "photos.commentAdd": "Přidat komentář",
+  "photos.commentLength": "Komentář musí mít alespoň 2 znaky.",
+  "photos.commentReport": "Nahlásit komentář",
+  "photos.commentReported": "Nahlášeno",
   "node.healthExpand": "Zvětšit graf",
   "node.healthChartGap": "Bez dat",
   "node.healthChartSamplesNote": "Grafy ukazují uložené vzorky. Šedý pás značí mezeru v měření, ne nutně restart.",
@@ -683,6 +693,16 @@ const cs = {
 };
 
 const en = {
+  "photos.comments": "Comments",
+  "photos.commentsEmpty": "No comments yet.",
+  "photos.commentsError": "Something went wrong. Please try again shortly.",
+  "photos.commentNickname": "Nickname (optional)",
+  "photos.commentAnonymous": "Anonymous",
+  "photos.commentText": "Comment",
+  "photos.commentAdd": "Add comment",
+  "photos.commentLength": "The comment must be at least 2 characters long.",
+  "photos.commentReport": "Report comment",
+  "photos.commentReported": "Reported",
   "node.healthExpand": "Expand chart",
   "node.healthChartGap": "Missing data",
   "node.healthChartSamplesNote": "Charts show stored samples. A gray band indicates missing measurements, not necessarily a restart.",

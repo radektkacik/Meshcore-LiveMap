@@ -908,12 +908,12 @@ function notifyNodeInfo(info, status = "published") {
   notifyTelegram(lines.join("\n"), { replyMarkup });
 }
 
-function notifyNewComment({ author, nodeKey, text }) {
+function notifyNewComment({ author, nodeKey, photoId, text }) {
   if (!telegramNotifier.enabled || !telegramNotifyComments) return;
   const name = photoNodeNames().get(nodeKey) || nodeKey.slice(0, 8);
   const lines = [
-    "💬 Nový komentář k nodu",
-    `Nod: ${name}`,
+    photoId ? "💬 Nový komentář k fotce" : "💬 Nový komentář k nodu",
+    photoId ? `Fotka: ${photoId}${name ? ` · ${name}` : ""}` : `Nod: ${name}`,
   ];
   if (author) lines.push(`Autor: ${author}`);
   lines.push(text.length > 500 ? `${text.slice(0, 500)}…` : text);
