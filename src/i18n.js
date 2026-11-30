@@ -1351,6 +1351,7 @@ export const TRANSLATIONS = { cs, en };
 
 export const STATIC_EN = {
   "Popis telemetrie a firmware": "Telemetry documentation and firmware",
+  "Dokumentace telemetrie na GitHubu (nová karta)": "Telemetry documentation on GitHub (new tab)",
   "Nastavení": "Settings",
   "Světlé téma": "Light theme",
   "Klasické": "Classic",
