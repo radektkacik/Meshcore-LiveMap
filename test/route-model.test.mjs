@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildNeighborIndex, groupTraceObservations, RouteStore, RouteVersionState, routeTimestamp } from "../src/route-model.js";
+import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "../src/route-model.js";
+import { liveMapStatus } from "../src/app-state.js";
 
 const allRoutes = { showOneByteRoutes: true, showOtherPacketTypes: true };
 const primaryTwoByte = { showOneByteRoutes: false, showOtherPacketTypes: false };
@@ -19,6 +20,50 @@ function route(overrides = {}) {
     ...overrides,
   };
 }
+
+test("route detail shows an unlocated hop in its packet position before the observer", () => {
+  const origin = { name: "Origin", pathIndex: null };
+  const repeater = { name: "Repeater", pathIndex: 0 };
+  const observer = { name: "Observer", endpoint: "observer", breakBefore: true };
+  const missing = { pathIndex: 1, prefix: "5C50", name: "EBOLA_150", reason: "hopNoCoordinates" };
+  assert.deepEqual(routeDetailSteps({ points: [origin, repeater, observer], missingHops: [missing] }), [
+    { point: origin, index: 0 },
+    { point: repeater, index: 1 },
+    { missing },
+    { point: observer, index: 2 },
+  ]);
+  assert.deepEqual(routeDetailSteps({ points: [origin, observer] }), [
+    { point: origin, index: 0 }, { gap: true }, { point: observer, index: 1 },
+  ]);
+});
+
+test("archive link summary combines directions without counting gaps or unmeasured TRACE hops", () => {
+  const a = { publicKey: "AAAA", lat: 50, lon: 14 };
+  const b = { publicKey: "BBBB", lat: 50.1, lon: 14 };
+  const c = { publicKey: "CCCC", lat: 50.2, lon: 14 };
+  const reverseTrace = {
+    packetType: 9, timestamp: 200, snrValues: [null, 0],
+    points: [b, { ...a, pathIndex: 1 }, { ...c, pathIndex: 2 }],
+  };
+  const links = summarizeArchiveLinks([
+    route({ points: [a, b, a, { ...c, breakBefore: true }], timestamp: 100 }),
+    { traceRoutes: [reverseTrace] },
+    route({ points: [b, c], timestamp: 300 }),
+  ], "AAAA");
+  assert.deepEqual(links, [{
+    id: "link:AAAA:BBBB", from: a, to: b, count: 2, lastAt: 200,
+    measurement: { at: 200, from: b, to: { ...a, pathIndex: 1 }, snr: 0 },
+  }]);
+});
+
+test("live map status distinguishes an empty view, pending hops and an interrupted stream", () => {
+  const live = { stream: "open", mqtt: true, recentPacket: true };
+  assert.equal(liveMapStatus(live), "map.noVisibleRoutes");
+  assert.equal(liveMapStatus({ ...live, resolving: true }), "map.resolvingHops");
+  assert.equal(liveMapStatus({ ...live, stream: "interrupted", hasRoutes: true }), "map.streamInterrupted");
+  assert.equal(liveMapStatus({ ...live, mqtt: false }), "map.streamInterrupted");
+  assert.equal(liveMapStatus({ ...live, hidden: true }), null);
+});
 
 test("route filters are non-destructive and restore live routes, feed and last routes", () => {
   const store = new RouteStore({ retentionMs: 60_000, feedLimit: 8 });

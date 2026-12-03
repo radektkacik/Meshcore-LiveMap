@@ -1,4 +1,5 @@
 import { isRouteVisible } from "./route-utils.js";
+import { routeSegmentSnr } from "./route-snr.js";
 
 function parseTimestamp(value) {
   if (value instanceof Date) return value.getTime();
@@ -29,7 +30,7 @@ function newestFirst(a, b) {
 
 function traceObservationScore(route) {
   const points = Array.isArray(route.points) ? route.points.length : 0;
-  const snr = Array.isArray(route.snrValues) ? route.snrValues.length : 0;
+  const snr = Array.isArray(route.snrValues) ? route.snrValues.filter(Number.isFinite).length : 0;
   return snr * 1000 + points;
 }
 
@@ -75,6 +76,65 @@ export function groupTraceObservations(routes) {
     }
   }
   return result;
+}
+
+export function routeDetailSteps({ points, missingHops = [] }) {
+  const steps = [];
+  let nextMissing = 0;
+  for (const [index, point] of points.entries()) {
+    const pathIndex = point.endpoint === "observer" ? Infinity : point.pathIndex;
+    const firstMissing = nextMissing;
+    while (nextMissing < missingHops.length && pathIndex != null && missingHops[nextMissing].pathIndex < pathIndex) {
+      steps.push({ missing: missingHops[nextMissing++] });
+    }
+    if (point.breakBefore && firstMissing === nextMissing) steps.push({ gap: true });
+    steps.push({ point, index });
+  }
+  for (const missing of missingHops.slice(nextMissing)) steps.push({ missing });
+  return steps;
+}
+
+export function summarizeArchiveLinks(routes, nodeKey) {
+  const links = new Map();
+  for (const group of routes) {
+    for (const route of group.traceRoutes ?? [group]) {
+      const observed = new Set();
+      for (let index = 1; index < route.points.length; index += 1) {
+        const from = route.points[index - 1];
+        const to = route.points[index];
+        if (to.breakBefore || (from.lat === to.lat && from.lon === to.lon)) continue;
+        const fromKey = from.publicKey?.toUpperCase();
+        const toKey = to.publicKey?.toUpperCase();
+        if (!fromKey || !toKey || fromKey === toKey || (fromKey !== nodeKey && toKey !== nodeKey)) continue;
+        const trace = Number(route.packetType) === 9;
+        const snr = trace && Number.isInteger(to.pathIndex) ? routeSegmentSnr(route, to) : null;
+        if (trace && snr == null) continue;
+
+        const key = fromKey === nodeKey ? toKey : fromKey;
+        let link = links.get(key);
+        if (!link) {
+          link = {
+            id: `link:${nodeKey}:${key}`,
+            from: fromKey === nodeKey ? from : to,
+            to: fromKey === nodeKey ? to : from,
+            count: 0,
+            lastAt: route.timestamp,
+            measurement: null,
+          };
+          links.set(key, link);
+        }
+        if (!observed.has(key)) {
+          link.count += 1;
+          observed.add(key);
+        }
+        link.lastAt = Math.max(link.lastAt, route.timestamp);
+        if (snr != null && (!link.measurement || route.timestamp >= link.measurement.at)) {
+          link.measurement = { at: route.timestamp, from, to, snr };
+        }
+      }
+    }
+  }
+  return [...links.values()].sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
 }
 
 export class RouteStore {
