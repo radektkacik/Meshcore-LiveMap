@@ -10,7 +10,16 @@ import {
   parsePath,
   pathHashBytes,
   resolveCandidateChain,
+  resolveRetryDelay,
 } from "../src/route-utils.js";
+
+test("resolver backoff honors Retry-After seconds and HTTP dates", () => {
+  const now = Date.parse("2026-12-03T19:00:00Z");
+  assert.equal(resolveRetryDelay("42", now), 42_000);
+  assert.equal(resolveRetryDelay("Thu, 03 Dec 2026 19:00:20 GMT", now), 20_000);
+  assert.equal(resolveRetryDelay(null, now), 5000);
+  assert.equal(resolveRetryDelay("invalid", now), 5000);
+});
 
 test("parses and normalizes packet paths", () => {
   assert.deepEqual(parsePath({ path_json: '["a1","b2c3",42]' }), ["A1", "B2C3", "42"]);
