@@ -1,3 +1,12 @@
+export function liveMapStatus({ stream, mqtt, recentPacket, resolving, hasRoutes, hidden, cached }) {
+  if (stream === "interrupted" || mqtt === false) return "map.streamInterrupted";
+  if (hidden) return null;
+  if (hasRoutes) return null;
+  if (resolving) return "map.resolvingHops";
+  if (recentPacket) return "map.noVisibleRoutes";
+  return cached ? "map.waitingCache" : "map.waiting";
+}
+
 export function createState({ elements, initialRetentionMs, allowedRoles }) {
   return {
     activeRoutes: new Map(),
@@ -6,13 +15,19 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     allowedHashBytes: new Set([2, 3]),
     allowedRoles: new Set(allowedRoles),
     archiveNodeFilterKey: null,
+    archiveLinks: [],
+    archiveLinkMode: false,
     archiveRendered: new Map(),
     archiveRoutes: new Map(),
     cachedRendered: [],
     cachedRoutes: [],
     lastPacketAt: 0,
+    packetStreamStartedAt: 0,
+    packetStreamState: "connecting",
     lastRouteByNodeKey: new Map(),
     liveRouteCount: 0,
+    liveRouteResolutions: 0,
+    liveRoutesInView: false,
     losAbortController: null,
     losChartScale: null,
     losComputeId: 0,
@@ -80,7 +95,7 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     selectedRouteId: null,
     selectedRoutePacketType: null,
     selectedRouteTimeout: null,
-    mqttConnected: false,
+    mqttConnected: null,
     packetSource: null,
     showNodeLabels: localStorage.getItem("meshcoreShowNodeLabels") === "true",
     showOtherPacketTypes: elements.otherTypesToggle.checked,

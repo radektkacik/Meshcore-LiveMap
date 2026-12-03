@@ -1,6 +1,6 @@
 import L from "leaflet";
 import QRCode from "qrcode";
-import { createState } from "./app-state.js";
+import { createState, liveMapStatus } from "./app-state.js";
 import { elements } from "./elements.js";
 import { createExportController } from "./export-controller.js";
 import { createFeedbackController } from "./feedback-controller.js";
@@ -60,7 +60,7 @@ import {
   resolveStatsField,
   validCoords,
 } from "./node-model.js";
-import { buildNeighborIndex, groupTraceObservations, RouteStore, RouteVersionState, routeTimestamp } from "./route-model.js";
+import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "./route-model.js";
 import { searchEntities } from "./search-model.js";
 import {
   applyStaticTranslations,
@@ -776,12 +776,22 @@ function routeDetailHtml(route) {
   const points = route.points || [];
   const analyzerUrl = analyzerPacketUrl(route.packetHash);
   let totalMeters = 0;
-  const rows = points.map((point, index) => {
+  const steps = routeDetailSteps(route);
+  const incomplete = steps.some(({ missing, gap }) => missing || gap);
+  let position = 0;
+  const rows = steps.map(({ point, index, missing, gap }) => {
+    if (gap) return `<li class="route-hop-missing"><i>…</i><span>${t("route.unresolved")}</span></li>`;
+    position += 1;
+    if (missing) {
+      const snr = routeHopSnr(route, missing);
+      const status = [t(`route.${missing.reason}`), snr == null ? null : `SNR ${formatDecimal(snr, 1)} dB`]
+        .filter(Boolean).join(" · ");
+      const name = missing.name && missing.prefix ? `${missing.name} (${missing.prefix})` : missing.name || missing.prefix;
+      return `<li class="route-hop-missing"><i>${position}</i><span title="${escapeHtml(name)}">${escapeHtml(name)}</span><small>${escapeHtml(status)}</small></li>`;
+    }
     const previous = points[index - 1];
     let distance = "—";
-    if (previous && point.breakBefore) {
-      distance = t("route.unresolved");
-    } else if (previous) {
+    if (previous && !point.breakBefore) {
       const meters = map.distance([previous.lat, previous.lon], [point.lat, point.lon]);
       totalMeters += meters;
       distance = `${formatDecimal(meters / 1000, 1)} km`;
@@ -789,13 +799,13 @@ function routeDetailHtml(route) {
     const hopSnr = routeHopSnr(route, point, index);
     const detail = [distance, hopSnr != null ? `SNR ${formatDecimal(hopSnr, 1)} dB` : null]
       .filter(Boolean).map((value) => escapeHtml(value)).join(" · ");
-    return `<li><i>${index + 1}</i><span>${escapeHtml(point.name || t("common.unknownShort"))}</span><small>${detail}</small></li>`;
+    return `<li><i>${position}</i><span>${escapeHtml(point.name || t("common.unknownShort"))}</span><small>${detail}</small></li>`;
   }).join("");
   const snr = route.snrValues?.length
-    ? `${t("route.snr")} ${route.snrValues.map((value) => formatDecimal(value, 1)).join(" / ")} dB`
+    ? `${t("route.snr")} ${route.snrValues.map((value) => value == null ? "—" : formatDecimal(value, 1)).join(" / ")} dB`
     : null;
   const meta = [
-    formatHops(Math.max(1, points.length - 1)),
+    formatHops(Math.max(1, position - 1)),
     formatObservers(route.observerCount),
     `${route.hashBytes}B`,
     route.scope?.trim(),
@@ -811,7 +821,7 @@ function routeDetailHtml(route) {
       <div class="route-popup-summary">
         <p><strong>${escapeHtml(route.from)}</strong> <span>→</span> <strong>${escapeHtml(route.to)}</strong></p>
         <small>${meta}</small>
-        <small>${t("route.distanceTotal", { distance: formatDecimal(totalMeters / 1000, 1) })}</small>
+        <small>${t(incomplete ? "route.distanceKnown" : "route.distanceTotal", { distance: formatDecimal(totalMeters / 1000, 1) })}</small>
         ${anomalies.length ? `<small class="route-anomaly-line">⚠ ${anomalies.map((value) => escapeHtml(value)).join(" · ")}</small>` : ""}
       </div>
       <h4>${t("route.steps")}</h4>
@@ -845,7 +855,7 @@ function packetDetailHtml(occurrences) {
     const snr = Number.isFinite(route.snr) ? `SNR ${formatDecimal(route.snr, 1)} dB` : null;
     const hopSnr = Number(route.packetType) === 9
       ? t(route.snrValues?.length ? "packet.hopSnr" : "packet.hopSnrEmpty", {
-        values: route.snrValues?.map((value) => formatDecimal(value, 1)).join(" / "),
+        values: route.snrValues?.map((value) => value == null ? "—" : formatDecimal(value, 1)).join(" / "),
       })
       : null;
     const anomalies = routeAnomalies(route);
@@ -3485,7 +3495,6 @@ function nowMs() {
 function setConnection(connected, label) {
   elements.connectionDot.classList.toggle("online", connected);
   elements.connectionLabel.textContent = label;
-  if (connected) elements.lastUpdate.textContent = formatTime(Date.now());
 }
 
 function setDataFreshness(stale) {
@@ -4791,7 +4800,7 @@ function updateAdvertNode(packet) {
 
 let resolveBackoffUntil = 0;
 
-async function resolvePrefixes(prefixes) {
+async function resolvePrefixes(prefixes, { live = false } = {}) {
   const now = Date.now();
   const unique = [...new Set(prefixes)];
   const missing = now < resolveBackoffUntil ? [] : unique.filter((prefix) => {
@@ -4835,7 +4844,13 @@ async function resolvePrefixes(prefixes) {
     for (const prefix of batch) state.prefixRequests.set(prefix, request);
   }
   const requests = unique.map((prefix) => state.prefixRequests.get(prefix)).filter(Boolean);
-  await Promise.all(new Set(requests));
+  const pendingLive = live && requests.length > 0;
+  if (pendingLive) state.liveRouteResolutions += 1;
+  try {
+    await Promise.all(new Set(requests));
+  } finally {
+    if (pendingLive) state.liveRouteResolutions -= 1;
+  }
 }
 
 function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path)) {
@@ -4843,8 +4858,8 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
   const decoded = parseDecoded(packet);
   const points = [];
   let breakNext = false;
-  const pushPoint = (lat, lon, name, publicKey, pathIndex = null) => {
-    points.push({ lat, lon, name, publicKey, pathIndex, breakBefore: breakNext && points.length > 0 });
+  const pushPoint = (lat, lon, name, publicKey, pathIndex = null, endpoint = null) => {
+    points.push({ lat, lon, name, publicKey, pathIndex, endpoint, breakBefore: breakNext && points.length > 0 });
     breakNext = false;
   };
 
@@ -4901,8 +4916,6 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
       continue;
     }
     for (const [offset, candidate] of chain.entries()) {
-      const previous = points.at(-1);
-      if (previous && previous.lat === candidate.lat && previous.lon === candidate.lon) continue;
       pushPoint(
         candidate.lat,
         candidate.lon,
@@ -4918,11 +4931,9 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
     const last = points.at(-1);
     const plausibleDistance = !last
       || haversineKm(last, observerNode) <= maxHopKm;
-    const distinct = !last || last.lat !== observerNode.lat || last.lon !== observerNode.lon;
+    const distinct = !last || last.lat !== observerNode.lat || last.lon !== observerNode.lon || breakNext;
     if (plausibleDistance && distinct) {
-      pushPoint(observerNode.lat, observerNode.lon, observerNode.name || packet.observer_name || "Observer", observerNode.public_key);
-    } else if (!plausibleDistance) {
-      breakNext = true;
+      pushPoint(observerNode.lat, observerNode.lon, observerNode.name || packet.observer_name || "Observer", observerNode.public_key, null, "observer");
     }
   }
 
@@ -4937,7 +4948,8 @@ function routeSegments(points) {
       segments.push(current);
       current = [];
     }
-    current.push([point.lat, point.lon]);
+    const last = current.at(-1);
+    if (!last || last[0] !== point.lat || last[1] !== point.lon) current.push([point.lat, point.lon]);
   }
   if (current.length) segments.push(current);
   return segments.filter((segment) => segment.length >= 2);
@@ -4975,7 +4987,6 @@ function historyRoutePoints(packet, hashBytes = packetPathHashBytes(packet)) {
   const maxHopKm = maxRouteHopKm(hashBytes);
   const resolved = packet.resolved_path || packet._resolvedPath || [];
   const points = [];
-  const seen = new Set();
   let breakNext = false;
   for (let pathIndex = 0; pathIndex < resolved.length; pathIndex += 1) {
     const hop = resolved[pathIndex];
@@ -4989,13 +5000,11 @@ function historyRoutePoints(packet, hashBytes = packetPathHashBytes(packet)) {
       breakNext = true;
       continue;
     }
-    if (seen.has(key)) continue;
     const previous = points.at(-1);
-    if (previous && haversineKm(previous, node) > maxHopKm) {
+    if (previous && !breakNext && haversineKm(previous, node) > maxHopKm) {
       breakNext = true;
       continue;
     }
-    seen.add(key);
     points.push({
       lat: node.lat,
       lon: node.lon,
@@ -5013,10 +5022,32 @@ function packetSnrValues(packet) {
   if (Number(packet.payload_type) !== 9) return [];
   const decoded = parseDecoded(packet);
   if (!Array.isArray(decoded.snrValues)) return [];
-  return decoded.snrValues.map(Number).filter(Number.isFinite);
+  const values = decoded.snrValues.map((value) => value != null && Number.isFinite(Number(value)) ? Number(value) : null);
+  return values.some((value) => value != null) ? values : [];
 }
 
-function routeRecord(packet, points, hashBytes, id, versionId, createdAt, timestamp = createdAt) {
+function missingRouteHops(packet, path, points) {
+  const present = new Set(points.map((point) => point.pathIndex));
+  const archived = packet.resolved_path || packet._resolvedPath || [];
+  return path.flatMap((prefix, pathIndex) => {
+    if (present.has(pathIndex)) return [];
+    const resolved = state.prefixCache.get(prefix);
+    const key = String(archived[pathIndex] || "").toUpperCase();
+    const archivedKey = key.startsWith(prefix) ? key : "";
+    const candidate = archivedKey
+      ? resolved?.candidates?.find((entry) => (entry.pubkey || entry.public_key)?.toUpperCase() === archivedKey)
+      : resolved?.candidates?.length === 1 ? resolved.candidates[0] : null;
+    const known = state.nodeByKey.get(archivedKey) || candidate;
+    return [{
+      pathIndex,
+      prefix,
+      name: known?.name,
+      reason: known && validCoords(known.lat, known.lon) ? "unresolved" : known || archivedKey ? "hopNoCoordinates" : "hopUnknown",
+    }];
+  });
+}
+
+function routeRecord(packet, path, points, hashBytes, id, versionId, createdAt, timestamp = createdAt) {
   const typeLabel = TYPE_LABELS[packet.payload_type] || `TYPE ${packet.payload_type}`;
   const color = routeColor(packet.payload_type);
   const snr = Number(packet.snr);
@@ -5030,19 +5061,21 @@ function routeRecord(packet, points, hashBytes, id, versionId, createdAt, timest
     from: points[0].name || t("common.unknownShort"),
     hashBytes,
     id,
+    missingHops: missingRouteHops(packet, path, points),
     nodeCount: points.length,
     observerCount: Number(packet.observer_count || 1),
     observerId: String(packet.observer_id || "").toUpperCase(),
     observerName: String(packet.observer_name || "").trim() || null,
     packetHash: String(packet.hash || "").toUpperCase(),
     packetType: packet.payload_type,
-    points: points.map(({ lat, lon, name, publicKey, pathIndex, breakBefore }) => ({
+    points: points.map(({ lat, lon, name, publicKey, pathIndex, breakBefore, endpoint }) => ({
       lat,
       lon,
       name,
       publicKey,
       pathIndex: Number.isInteger(pathIndex) ? pathIndex : null,
       breakBefore: Boolean(breakBefore),
+      ...(endpoint ? { endpoint } : {}),
     })),
     rssi: Number.isFinite(rssi) ? rssi : null,
     scope: String(packet.scope_name || "").trim() || null,
@@ -5071,11 +5104,13 @@ async function historyRoutesFromPackets(packets) {
     const hashBytes = packetPathHashBytes(packet, path);
     if (!path.length) continue;
     const resolved = Array.isArray(packet.resolved_path) ? packet.resolved_path : [];
-    const points = resolved.some(Boolean) ? historyRoutePoints(packet, hashBytes) : packetPoints(packet, path, hashBytes);
+    let points = resolved.some(Boolean) ? historyRoutePoints(packet, hashBytes) : [];
+    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
     if (!routeSegments(points).length) continue;
     const id = `${packet.hash || packet.id}:${packet.observer_id || "history"}`;
     routes.push(routeRecord(
       packet,
+      path,
       points,
       hashBytes,
       id,
@@ -5118,7 +5153,7 @@ function scheduleSnrLabels(delay = 250) {
 }
 
 function rebuildSnrLabels() {
-  if (routesSuppressed() || map.getZoom() < LABEL_MIN_ZOOM) {
+  if (routesSuppressed() || state.archiveLinkMode || map.getZoom() < LABEL_MIN_ZOOM) {
     snrLabelLayer.clearLayers();
     snrLabelSignature = "";
     return;
@@ -5277,7 +5312,7 @@ function renderRoute(route, { archive = false } = {}) {
     weight: 2,
   }).addTo(group);
 
-  const snrText = snrValues.length ? ` · SNR ${snrValues.map((value) => value.toFixed(1)).join(" / ")} dB` : "";
+  const snrText = snrValues.length ? ` · SNR ${snrValues.map((value) => value == null ? "—" : value.toFixed(1)).join(" / ")} dB` : "";
   const scopeText = route.scope?.trim() ? ` · ${escapeHtml(route.scope.trim())}` : "";
   lines[0].bindTooltip(`${escapeHtml(route.typeLabel)} · ${formatHops(route.points.length - 1)} · ${route.hashBytes}B${scopeText}${snrText}`, {
     sticky: true,
@@ -5312,6 +5347,7 @@ function saveRouteCache(routes) {
       from: route.from,
       hashBytes: route.hashBytes,
       id: route.id,
+      missingHops: route.missingHops,
       nodeCount: route.nodeCount,
       observerCount: route.observerCount,
       observerId: route.observerId,
@@ -5764,6 +5800,8 @@ function resumeFeedAfterInteraction(delay = FEED_AUTO_RESUME_MS) {
 elements.packetFocusClose.addEventListener("click", exitPacketFocus);
 elements.neighborFocusClose.addEventListener("click", clearNeighborFocus);
 elements.archiveFocusClose.addEventListener("click", () => clearArchiveNodeFilter());
+elements.archiveFocusRoutes.addEventListener("click", () => setArchiveLinkMode(false));
+elements.archiveFocusLinks.addEventListener("click", () => setArchiveLinkMode(true));
 elements.activityHistory.addEventListener("click", () => {
   setFeedMode(feedState.mode === "history" ? "live" : "history");
 });
@@ -5823,22 +5861,31 @@ elements.feed.addEventListener("scroll", () => {
 setFeedPauseButton();
 
 function updateMapStatus() {
-  if (state.archiveLoading) {
-    elements.mapStatus.textContent = t("map.preparingArchive");
-    elements.mapStatus.hidden = false;
-    return;
-  }
-  const show = state.routeWindowMs === 0 && state.liveRouteCount === 0;
-  if (!show) {
-    elements.mapStatus.hidden = true;
-    return;
-  }
-  elements.mapStatus.textContent = state.cachedRoutes.length
-    ? t("map.waitingCache")
-    : state.mqttConnected
-      ? t("map.waiting")
-      : t("map.waitingMqtt");
-  elements.mapStatus.hidden = false;
+  const key = state.archiveLoading ? "map.preparingArchive" : state.routeWindowMs !== 0 ? null : liveMapStatus({
+    stream: state.packetStreamState,
+    mqtt: state.mqttConnected,
+    recentPacket: state.lastPacketAt > 0 && Date.now() - state.lastPacketAt < 30_000,
+    resolving: state.liveRouteResolutions > 0,
+    hasRoutes: state.liveRoutesInView,
+    hidden: routesSuppressed() || Boolean(state.packetFocus || state.neighborFocusKey),
+    cached: state.cachedRoutes.length > 0,
+  });
+  const message = key ? t(key) : "";
+  if (elements.mapStatus.textContent !== message) elements.mapStatus.textContent = message;
+  elements.mapStatus.hidden = !key;
+}
+
+function updatePacketAge() {
+  const age = elements.lastPacketAge;
+  if (!state.lastPacketAt) return;
+  const seconds = Math.max(0, Math.floor((Date.now() - state.lastPacketAt) / 1000));
+  const [value, unit] = seconds < 60 ? [seconds, "s"]
+    : seconds < 3600 ? [Math.floor(seconds / 60), "min"]
+      : seconds < 86_400 ? [Math.floor(seconds / 3600), "h"] : [Math.floor(seconds / 86_400), t("map.ageDays")];
+  const text = t("map.lastPacket", { age: `${formatNumber(value)} ${unit}` });
+  if (age.textContent !== text) age.textContent = text;
+  age.dateTime = new Date(state.lastPacketAt).toISOString();
+  age.hidden = false;
 }
 
 function routeVisibleIn(viewport, route) {
@@ -5878,6 +5925,7 @@ function rebuildNeighborIndex() {
 function clearLivePresentation() {
   for (const rendered of state.activeRoutes.values()) routeLayer.removeLayer(rendered.group);
   state.activeRoutes.clear();
+  state.liveRoutesInView = false;
   updateRouteAnimation();
 }
 
@@ -5885,6 +5933,7 @@ function clearArchivePresentation() {
   for (const rendered of state.archiveRendered.values()) routeLayer.removeLayer(rendered.group);
   state.archiveRendered.clear();
   state.archiveRoutes.clear();
+  state.archiveLinks = [];
 }
 
 async function loadArchiveWindow(windowMs) {
@@ -5919,14 +5968,41 @@ async function loadArchiveWindow(windowMs) {
     if (!routeSegments(points).length) continue;
     const observedAt = routeTimestamp(packet, 0);
     const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
-    routes.set(id, routeRecord(packet, points, hashBytes, id, `archive:${id}`, observedAt));
+    routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
   }
   state.archiveRoutes.clear();
   for (const route of groupTraceObservations([...routes.values()])) {
     state.archiveRoutes.set(route.id, route);
   }
   renderArchive();
-  scheduleSnrLabels(150);
+}
+
+function renderArchiveLink(link) {
+  const { from, to, measurement } = link;
+  const name = (point) => point.name || point.publicKey;
+  const title = `${name(from)} ↔ ${name(to)}`;
+  const count = tCount("archive.observations", link.count);
+  const last = t("archive.lastPass", { date: formatDateTime(link.lastAt) });
+  const trace = measurement
+    ? t("archive.traceSnr", {
+      value: formatDecimal(measurement.snr, 1),
+      from: name(measurement.from),
+      to: name(measurement.to),
+      date: formatDateTime(measurement.at),
+    })
+    : t("archive.noTraceSnr");
+  const line = L.polyline([[from.lat, from.lon], [to.lat, to.lon]], {
+    renderer: routeRenderer,
+    color: "#078e62",
+    opacity: 0.8,
+    weight: link.weight,
+    bubblingMouseEvents: false,
+  }).bindTooltip(`${escapeHtml(title)} · ${escapeHtml(count)}`, { sticky: true, className: "node-tooltip" })
+    .bindPopup(`<section class="route-popup-card"><header><div><small>${t("archive.linkSummary")}</small><h3>${escapeHtml(title)}</h3></div></header>
+      <div class="route-popup-summary"><p>${escapeHtml(count)}</p><small>${escapeHtml(last)}</small><small>${escapeHtml(trace)}</small></div></section>`,
+    { className: "route-popup", maxWidth: 340 });
+  line.addTo(routeLayer);
+  return { group: line, versionId: link.versionId };
 }
 
 function updateArchiveLayers(routes) {
@@ -5940,7 +6016,7 @@ function updateArchiveLayers(routes) {
   }
   for (const route of routes) {
     if (!state.archiveRendered.has(route.id)) {
-      const rendered = renderRoute(route, { archive: true });
+      const rendered = state.archiveLinkMode ? renderArchiveLink(route) : renderRoute(route, { archive: true });
       if (rendered) state.archiveRendered.set(route.id, rendered);
     }
   }
@@ -5985,7 +6061,13 @@ function updateArchiveFocusBar() {
   }
   elements.archiveFocusTitle.textContent = t("archive.focusTitle");
   elements.archiveFocusName.textContent = node.name || t("common.unknownNode");
-  elements.archiveFocusCount.textContent = tCount("packet.focusRoutes", archiveRoutesSorted().length);
+  elements.archiveFocusCount.textContent = state.archiveLinkMode
+    ? tCount("archive.linkCount", state.archiveLinks.length)
+    : tCount("packet.focusRoutes", archiveRoutesSorted().length);
+  elements.archiveFocusRoutes.textContent = t("archive.allRoutes");
+  elements.archiveFocusLinks.textContent = t("archive.linkSummary");
+  elements.archiveFocusRoutes.setAttribute("aria-pressed", String(!state.archiveLinkMode));
+  elements.archiveFocusLinks.setAttribute("aria-pressed", String(state.archiveLinkMode));
   elements.archiveFocusClose.textContent = t("archive.clearFilter");
   elements.archiveFocusBar.hidden = false;
 }
@@ -5996,6 +6078,7 @@ function clearArchiveNodeFilter({ render = true } = {}) {
     return;
   }
   state.archiveNodeFilterKey = null;
+  state.archiveLinkMode = false;
   updateArchiveFocusBar();
   if (render && state.routeWindowMs !== 0) renderArchive();
 }
@@ -6026,10 +6109,24 @@ function focusArchiveNode(key) {
   renderArchive();
 }
 
+function setArchiveLinkMode(enabled) {
+  if (!state.archiveNodeFilterKey || state.routeWindowMs === 0 || state.archiveLinkMode === enabled) return;
+  if (state.packetFocus) exitPacketFocus();
+  clearSelectedRoute();
+  state.archiveLinkMode = enabled;
+  renderArchive();
+}
+
 function renderArchive() {
   const routes = archiveRoutesSorted();
-  const viewport = map.getBounds().pad(0.25);
-  updateArchiveLayers(routes.filter((route) => routeVisibleIn(viewport, route)).slice(0, ARCHIVE_MAX_ROUTES));
+  state.archiveLinks = state.archiveLinkMode ? summarizeArchiveLinks(state.archiveRoutes.values(), state.archiveNodeFilterKey) : [];
+  const maxCount = state.archiveLinks[0]?.count || 1;
+  for (const link of state.archiveLinks) {
+    link.bounds = L.latLngBounds([link.from, link.to].map(({ lat, lon }) => [lat, lon]));
+    link.weight = 2 + 5 * Math.sqrt(link.count / maxCount);
+    link.versionId = JSON.stringify([link.count, link.weight, link.lastAt, link.from, link.to, link.measurement]);
+  }
+  renderArchiveViewport(routes);
   updateRouteCount();
   updateArchiveFocusBar();
   scheduleSnrLabels();
@@ -6039,12 +6136,12 @@ function renderArchive() {
   updatePerfGauges();
 }
 
-function renderArchiveViewport() {
+function renderArchiveViewport(routes) {
   const viewport = map.getBounds().pad(0.25);
-  const routes = archiveRoutesSorted()
+  const visible = (state.archiveLinkMode ? state.archiveLinks : routes ?? archiveRoutesSorted())
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, ARCHIVE_MAX_ROUTES);
-  updateArchiveLayers(routes);
+  updateArchiveLayers(visible);
 }
 
 async function setRouteWindow(windowMs) {
@@ -6054,6 +6151,7 @@ async function setRouteWindow(windowMs) {
   state.routeWindowMs = requestedWindowMs;
   if (previousWindowMs !== requestedWindowMs) {
     state.archiveNodeFilterKey = null;
+    state.archiveLinkMode = false;
     updateArchiveFocusBar();
   }
   for (const button of elements.windowButtons) {
@@ -6115,6 +6213,8 @@ function syncRoutePresentationCore(now = nowMs()) {
   const renderedRoutes = visibleRoutes
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
+  const screen = map.getBounds();
+  state.liveRoutesInView = renderedRoutes.some((route) => routeVisibleIn(screen, route));
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
@@ -6210,10 +6310,10 @@ async function handlePacket(packet) {
     const routeId = `${packet.hash}:${observerId}`;
     const versionId = `${routeId}:${JSON.stringify(path)}`;
     await routeVersions.run(versionId, async () => {
-      await resolvePrefixes(path);
+      await resolvePrefixes(path, { live: true });
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
-      routeStore.addLive(routeRecord(packet, points, hashBytes, routeId, versionId, createdAt));
+      routeStore.addLive(routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt));
       if (!suppressRoutePresentation) syncRoutePresentation();
       return true;
     });
@@ -6229,9 +6329,11 @@ function connectPacketStream() {
   }
   const source = new EventSource(appPath("/events/packets?replay=0"));
   state.packetSource = source;
+  state.packetStreamStartedAt = Date.now();
   source.addEventListener("status", (event) => {
     const status = JSON.parse(event.data);
     reloadForServerBuild(status.build);
+    state.packetStreamState = "open";
     state.mqttConnected = Boolean(status.connected);
     setConnection(status.connected, status.connected ? t("connection.mqttOnline") : t("connection.mqttOffline"));
     updateMapStatus();
@@ -6241,10 +6343,21 @@ function connectPacketStream() {
     }
   });
   source.addEventListener("packet", (event) => {
+    const packet = JSON.parse(event.data);
+    state.packetStreamState = "open";
+    const first = !state.lastPacketAt;
     state.lastPacketAt = Date.now();
-    dispatchPacket(JSON.parse(event.data));
+    if (first) {
+      updatePacketAge();
+      updateMapStatus();
+    }
+    dispatchPacket(packet);
   });
-  source.onerror = () => setConnection(false, "MQTT stream odpojen");
+  source.onerror = () => {
+    state.packetStreamState = "interrupted";
+    setConnection(false, t("map.streamInterrupted"));
+    updateMapStatus();
+  };
 }
 
 const STREAM_STALL_MS = 300_000;
@@ -6259,9 +6372,12 @@ async function refreshRecentSnapshot() {
 
 function watchPacketStream() {
   if (!state.mqttConnected) return;
-  if (state.lastPacketAt && Date.now() - state.lastPacketAt < STREAM_STALL_MS) return;
+  const lastActivity = Math.max(state.lastPacketAt, state.packetStreamStartedAt);
+  if (Date.now() - lastActivity < STREAM_STALL_MS) return;
   console.warn("SSE stream se zasekl, obnovuji připojení");
-  state.lastPacketAt = Date.now();
+  state.packetStreamState = "interrupted";
+  setConnection(false, t("map.streamInterrupted"));
+  updateMapStatus();
   connectPacketStream();
   void refreshRecentSnapshot();
 }
@@ -6283,7 +6399,7 @@ async function processPacketBatch(packets) {
   if (!packets.length) return;
   suppressRoutePresentation = true;
   try {
-    await resolvePrefixes(packets.flatMap((packet) => parsePath(packet)));
+    await resolvePrefixes(packets.flatMap((packet) => parsePath(packet)), { live: true });
   } catch (error) {
     console.error("Cache tras se nepodařilo připravit", error);
   }
@@ -8242,6 +8358,7 @@ async function start() {
   setInterval(checkServerBuild, BUILD_CHECK_MS);
   setInterval(refreshNodeState, 60_000);
   setInterval(syncRoutePresentation, 1_000);
+  setInterval(updatePacketAge, 1_000);
   setInterval(watchPacketStream, 30_000);
   setInterval(rebuildNeighborIndex, 5_000);
   setInterval(() => {
@@ -8255,7 +8372,10 @@ async function start() {
   const snapshot = await snapshotPromise;
   await releasePendingPackets(snapshot?.packets || []);
   void loadRouteHistory();
-  if (!nodesLoaded) setConnection(false, t("connection.nodesFailed"));
+  if (!nodesLoaded) {
+    setDataFreshness(true);
+    elements.dataStale.title = t("connection.nodesFailed");
+  }
   if (initialLosLink) initSharedLos(initialLosLink);
   if (INITIAL_PARAMS.get("gallery") === "1") {
     const galleryNode = String(INITIAL_PARAMS.get("galleryNode") || "").toLowerCase();

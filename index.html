@@ -14,7 +14,7 @@
         <div id="map"></div>
         <div class="map-vignette"></div>
 
-        <div class="map-status" id="map-status" hidden></div>
+        <div class="map-status" id="map-status" role="status" hidden></div>
 
         <div class="packet-focus-bar" id="packet-focus-bar" hidden>
           <span><b>Vybraný paket</b> <code id="packet-focus-hash"></code> · <span id="packet-focus-count"></span></span>
@@ -29,6 +29,8 @@
 
   <div class="packet-focus-bar archive-focus-bar" id="archive-focus-bar" hidden>
     <span><b id="archive-focus-title"></b> <span id="archive-focus-name"></span> · <span id="archive-focus-count"></span></span>
+    <button id="archive-focus-routes" type="button" aria-pressed="true"></button>
+    <button id="archive-focus-links" type="button" aria-pressed="false"></button>
     <button id="archive-focus-close" type="button"></button>
   </div>
 
@@ -73,7 +75,7 @@
               <span id="connection-label">Připojuji API</span>
               <span id="data-stale" class="data-stale" hidden></span>
               <span id="route-cache-badge" class="cache-badge" hidden></span>
-              <time id="last-update">--:--:--</time>
+              <time id="last-packet-age" hidden></time>
             </div>
 
             <div class="metrics">

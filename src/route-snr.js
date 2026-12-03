@@ -3,6 +3,7 @@ export function routeHopSnr(route, point, fallbackIndex) {
   if (!values) return null;
   const index = Number.isInteger(point?.pathIndex) ? point.pathIndex : fallbackIndex;
   if (!Number.isInteger(index) || index < 0) return null;
+  if (values[index] == null) return null;
   const value = Number(values[index]);
   return Number.isFinite(value) ? value : null;
 }
