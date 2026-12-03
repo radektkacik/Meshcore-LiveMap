@@ -4,6 +4,12 @@ export const PRIMARY_PACKET_TYPES = new Set([2, 4, 5, 9]);
 export const DEFAULT_MAX_HOP_KM = 170;
 export const MULTI_BYTE_MAX_HOP_KM = 300;
 
+export function resolveRetryDelay(retryAfter, now = Date.now()) {
+  const value = String(retryAfter ?? "").trim();
+  const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(delay) && delay > 0 ? Math.max(1000, delay) : 5000;
+}
+
 export function maxRouteHopKm(hashBytes) {
   return Number(hashBytes) >= 2 ? MULTI_BYTE_MAX_HOP_KM : DEFAULT_MAX_HOP_KM;
 }

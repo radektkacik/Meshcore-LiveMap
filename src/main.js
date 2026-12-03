@@ -19,6 +19,7 @@ import {
   packetPathHashBytes,
   parsePath,
   resolveCandidateChain,
+  resolveRetryDelay,
 } from "./route-utils.js";
 import { analyzePath, interpolatePath, nearestOnPath, profilePointAt, haversineKm } from "./los.js";
 import { clampActivitySize } from "./activity-size.js";
@@ -4788,10 +4789,12 @@ function updateAdvertNode(packet) {
   scheduleNodeRefresh();
 }
 
+let resolveBackoffUntil = 0;
+
 async function resolvePrefixes(prefixes) {
   const now = Date.now();
   const unique = [...new Set(prefixes)];
-  const missing = unique.filter((prefix) => {
+  const missing = now < resolveBackoffUntil ? [] : unique.filter((prefix) => {
     if (state.prefixRequests.has(prefix)) return false;
     if (!state.prefixCache.has(prefix)) return true;
     const cachedAt = state.prefixCacheAt.get(prefix) || 0;
@@ -4802,7 +4805,16 @@ async function resolvePrefixes(prefixes) {
     let request;
     request = (async () => {
       try {
-        const data = await getJson(`/api/resolve-hops?hops=${encodeURIComponent(batch.join(","))}`);
+        const response = await fetch(appPath(`/api/resolve-hops?hops=${encodeURIComponent(batch.join(","))}`), {
+          cache: "no-store",
+          signal: AbortSignal.timeout(API_TIMEOUT_MS),
+        });
+        if (!response.ok) {
+          resolveBackoffUntil = Math.max(resolveBackoffUntil, Date.now() + resolveRetryDelay(response.headers.get("Retry-After")));
+          void response.body?.cancel().catch(() => {});
+          return;
+        }
+        const data = await response.json();
         for (const prefix of batch) {
           state.prefixCache.set(prefix, data.resolved?.[prefix] || null);
           state.prefixCacheAt.set(prefix, Date.now());
@@ -4812,6 +4824,8 @@ async function resolvePrefixes(prefixes) {
             state.prefixCacheAt.delete(oldest);
           }
         }
+      } catch {
+        resolveBackoffUntil = Math.max(resolveBackoffUntil, Date.now() + resolveRetryDelay());
       } finally {
         for (const prefix of batch) {
           if (state.prefixRequests.get(prefix) === request) state.prefixRequests.delete(prefix);
@@ -4854,9 +4868,8 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
     : observerAnchor(packet.observer_iata);
   const end = observerPoint;
 
-  let block = [];
+  let block = null;
   const blocks = [];
-  const pathIndexByCandidate = new Map();
   for (let pathIndex = 0; pathIndex < path.length; pathIndex += 1) {
     const prefix = path[pathIndex];
     const resolved = state.prefixCache.get(prefix);
@@ -4864,26 +4877,30 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
       validCoords(candidate.lat, candidate.lon)
     ));
     if (!candidates.length) {
-      if (block.length) blocks.push(block);
-      block = [];
-      breakNext = true;
+      block = null;
       continue;
     }
-    for (const candidate of candidates) pathIndexByCandidate.set(candidate, pathIndex);
-    block.push(candidates);
+    if (!block) {
+      block = { startIndex: pathIndex, candidateSets: [] };
+      blocks.push(block);
+    }
+    block.candidateSets.push(candidates);
   }
-  if (block.length) blocks.push(block);
 
-  for (const candidateSets of blocks) {
+  let nextPathIndex = 0;
+  for (const { startIndex, candidateSets } of blocks) {
+    breakNext ||= startIndex !== nextPathIndex;
+    nextPathIndex = startIndex + candidateSets.length;
     const last = points.at(-1);
-    const start = last ? { lat: last.lat, lon: last.lon } : null;
-    let chain = resolveCandidateChain(candidateSets, { maxHopKm, start, end });
-    if (!chain && end) chain = resolveCandidateChain(candidateSets, { maxHopKm, start });
+    const start = last && !breakNext ? { lat: last.lat, lon: last.lon } : null;
+    const blockEnd = nextPathIndex === path.length ? end : null;
+    let chain = resolveCandidateChain(candidateSets, { maxHopKm, start, end: blockEnd });
+    if (!chain && blockEnd) chain = resolveCandidateChain(candidateSets, { maxHopKm, start });
     if (!chain) {
       breakNext = true;
       continue;
     }
-    for (const candidate of chain) {
+    for (const [offset, candidate] of chain.entries()) {
       const previous = points.at(-1);
       if (previous && previous.lat === candidate.lat && previous.lon === candidate.lon) continue;
       pushPoint(
@@ -4891,10 +4908,11 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
         candidate.lon,
         candidate.name || candidate.pubkey || t("common.unknownShort"),
         candidate.pubkey || candidate.public_key,
-        pathIndexByCandidate.get(candidate),
+        startIndex + offset,
       );
     }
   }
+  breakNext ||= nextPathIndex !== path.length;
 
   if (!isDirectRoute && observerKey.length >= 4 && observerNode && validCoords(observerNode.lat, observerNode.lon)) {
     const last = points.at(-1);
