@@ -3660,7 +3660,7 @@ function openNodeStack(entries, latlng) {
       event.stopPropagation();
       setTimeout(() => {
         map.closePopup();
-        openNodeEntry(entry);
+        openNodeFromMap(entry);
       }, 0);
     });
     list.appendChild(button);
@@ -4033,7 +4033,7 @@ function addNodeMarker(node) {
       }
       const stack = nodeStackEntries(entry);
       if (stack.length > 1) openNodeStack(stack, marker.getLatLng());
-      else openNodeEntry(entry);
+      else openNodeFromMap(entry);
     });
   marker.off("click", marker._openPopup, marker);
   const key = node.public_key?.toUpperCase();
@@ -5108,7 +5108,7 @@ function rebuildSnrLabels() {
   const viewport = map.getBounds().pad(0.05);
   const source = state.routeWindowMs === 0
     ? routeStore.visibleLive(state, nowMs())
-    : [...state.archiveRoutes.values()];
+    : archiveRoutesSorted();
   const routes = source
     .filter((route) => Number(route.packetType) === 9 && route.snrValues?.length >= 1)
     .filter((route) => routeVisibleIn(viewport, route));
@@ -5989,8 +5989,21 @@ function toggleArchiveNodeFilter(node) {
     clearArchiveNodeFilter();
     return;
   }
+  focusArchiveNode(key);
+}
+
+function openNodeFromMap(entry) {
+  const key = String(entry.node.public_key || "").toUpperCase();
+  if (state.routeWindowMs !== 0 && entry.node.role === "repeater" && key && key !== state.archiveNodeFilterKey) {
+    focusArchiveNode(key);
+  }
+  openNodeEntry(entry);
+}
+
+function focusArchiveNode(key) {
   if (state.packetFocus) exitPacketFocus();
   if (state.neighborFocusKey) clearNeighborFocus();
+  clearSelectedRoute();
   state.archiveNodeFilterKey = key;
   renderArchive();
 }
@@ -6001,6 +6014,7 @@ function renderArchive() {
   updateArchiveLayers(routes.filter((route) => routeVisibleIn(viewport, route)).slice(0, ARCHIVE_MAX_ROUTES));
   updateRouteCount();
   updateArchiveFocusBar();
+  scheduleSnrLabels();
   refreshOpenNodePopupActions();
   rebuildNeighborIndex();
   updateFeed(routes.slice(0, FEED_SOURCE_LIMIT));
