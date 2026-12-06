@@ -1,10 +1,9 @@
-export function liveMapStatus({ stream, mqtt, recentPacket, resolving, hasRoutes, hidden, cached }) {
-  if (stream === "interrupted" || mqtt === false) return "map.streamInterrupted";
-  if (hidden) return null;
-  if (hasRoutes) return null;
-  if (resolving) return "map.resolvingHops";
-  if (recentPacket) return "map.noVisibleRoutes";
-  return cached ? "map.waitingCache" : "map.waiting";
+export function mapStatusKey({ archiveLoading, routeWindowMs, packetStreamState, mqttConnected }) {
+  if (archiveLoading) return "map.preparingArchive";
+  if (routeWindowMs === 0 && (packetStreamState === "interrupted" || mqttConnected === false)) {
+    return "map.streamInterrupted";
+  }
+  return null;
 }
 
 export function createState({ elements, initialRetentionMs, allowedRoles }) {
@@ -26,8 +25,6 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     packetStreamState: "connecting",
     lastRouteByNodeKey: new Map(),
     liveRouteCount: 0,
-    liveRouteResolutions: 0,
-    liveRoutesInView: false,
     losAbortController: null,
     losChartScale: null,
     losComputeId: 0,

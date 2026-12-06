@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "../src/route-model.js";
-import { liveMapStatus } from "../src/app-state.js";
+import { mapStatusKey } from "../src/app-state.js";
 
 const allRoutes = { showOneByteRoutes: true, showOtherPacketTypes: true };
 const primaryTwoByte = { showOneByteRoutes: false, showOtherPacketTypes: false };
@@ -56,13 +56,13 @@ test("archive link summary combines directions without counting gaps or unmeasur
   }]);
 });
 
-test("live map status distinguishes an empty view, pending hops and an interrupted stream", () => {
-  const live = { stream: "open", mqtt: true, recentPacket: true };
-  assert.equal(liveMapStatus(live), "map.noVisibleRoutes");
-  assert.equal(liveMapStatus({ ...live, resolving: true }), "map.resolvingHops");
-  assert.equal(liveMapStatus({ ...live, stream: "interrupted", hasRoutes: true }), "map.streamInterrupted");
-  assert.equal(liveMapStatus({ ...live, mqtt: false }), "map.streamInterrupted");
-  assert.equal(liveMapStatus({ ...live, hidden: true }), null);
+test("map status stays quiet in normal operation and reports only interruptions or archive loading", () => {
+  const live = { routeWindowMs: 0, packetStreamState: "open", mqttConnected: true };
+  assert.equal(mapStatusKey(live), null);
+  assert.equal(mapStatusKey({ ...live, packetStreamState: "interrupted" }), "map.streamInterrupted");
+  assert.equal(mapStatusKey({ ...live, mqttConnected: false }), "map.streamInterrupted");
+  assert.equal(mapStatusKey({ ...live, routeWindowMs: 300_000, mqttConnected: false }), null);
+  assert.equal(mapStatusKey({ ...live, routeWindowMs: 300_000, archiveLoading: true }), "map.preparingArchive");
 });
 
 test("route filters are non-destructive and restore live routes, feed and last routes", () => {
