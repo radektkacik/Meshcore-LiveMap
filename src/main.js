@@ -1,6 +1,6 @@
 import L from "leaflet";
 import QRCode from "qrcode";
-import { createState, liveMapStatus } from "./app-state.js";
+import { createState, mapStatusKey } from "./app-state.js";
 import { elements } from "./elements.js";
 import { createExportController } from "./export-controller.js";
 import { createFeedbackController } from "./feedback-controller.js";
@@ -4606,7 +4606,7 @@ function updateAdvertNode(packet) {
 
 let resolveBackoffUntil = 0;
 
-async function resolvePrefixes(prefixes, { live = false } = {}) {
+async function resolvePrefixes(prefixes) {
   const now = Date.now();
   const unique = [...new Set(prefixes)];
   const missing = now < resolveBackoffUntil ? [] : unique.filter((prefix) => {
@@ -4650,13 +4650,7 @@ async function resolvePrefixes(prefixes, { live = false } = {}) {
     for (const prefix of batch) state.prefixRequests.set(prefix, request);
   }
   const requests = unique.map((prefix) => state.prefixRequests.get(prefix)).filter(Boolean);
-  const pendingLive = live && requests.length > 0;
-  if (pendingLive) state.liveRouteResolutions += 1;
-  try {
-    await Promise.all(new Set(requests));
-  } finally {
-    if (pendingLive) state.liveRouteResolutions -= 1;
-  }
+  await Promise.all(new Set(requests));
 }
 
 function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path)) {
@@ -5668,15 +5662,7 @@ elements.feed.addEventListener("scroll", () => {
 setFeedPauseButton();
 
 function updateMapStatus() {
-  const key = state.archiveLoading ? "map.preparingArchive" : state.routeWindowMs !== 0 ? null : liveMapStatus({
-    stream: state.packetStreamState,
-    mqtt: state.mqttConnected,
-    recentPacket: state.lastPacketAt > 0 && Date.now() - state.lastPacketAt < 30_000,
-    resolving: state.liveRouteResolutions > 0,
-    hasRoutes: state.liveRoutesInView,
-    hidden: routesSuppressed() || Boolean(state.packetFocus || state.neighborFocusKey),
-    cached: state.cachedRoutes.length > 0,
-  });
+  const key = mapStatusKey(state);
   const message = key ? t(key) : "";
   if (elements.mapStatus.textContent !== message) elements.mapStatus.textContent = message;
   elements.mapStatus.hidden = !key;
@@ -5732,7 +5718,6 @@ function rebuildNeighborIndex() {
 function clearLivePresentation() {
   for (const rendered of state.activeRoutes.values()) routeLayer.removeLayer(rendered.group);
   state.activeRoutes.clear();
-  state.liveRoutesInView = false;
   updateRouteAnimation();
 }
 
@@ -6020,8 +6005,6 @@ function syncRoutePresentationCore(now = nowMs()) {
   const renderedRoutes = visibleRoutes
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
-  const screen = map.getBounds();
-  state.liveRoutesInView = renderedRoutes.some((route) => routeVisibleIn(screen, route));
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
@@ -6117,7 +6100,7 @@ async function handlePacket(packet) {
     const routeId = `${packet.hash}:${observerId}`;
     const versionId = `${routeId}:${JSON.stringify(path)}`;
     await routeVersions.run(versionId, async () => {
-      await resolvePrefixes(path, { live: true });
+      await resolvePrefixes(path);
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
       routeStore.addLive(routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt));
@@ -6206,7 +6189,7 @@ async function processPacketBatch(packets) {
   if (!packets.length) return;
   suppressRoutePresentation = true;
   try {
-    await resolvePrefixes(packets.flatMap((packet) => parsePath(packet)), { live: true });
+    await resolvePrefixes(packets.flatMap((packet) => parsePath(packet)));
   } catch (error) {
     console.error("Cache tras se nepodařilo připravit", error);
   }
