@@ -40,10 +40,10 @@ import { createPerfMonitor } from "./perf.js";
 import {
   createRouteErasePlan,
   LIVE_ROUTE_DRAW_MS,
-  remainingRouteSegment,
   routeAnimationFps,
   routeEraseProgress,
 } from "./route-animation.js";
+import { createRouteFadeMask } from "./route-fade-mask.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
 import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
@@ -5230,7 +5230,8 @@ function renderRoute(route, { archive = false } = {}) {
   const segments = routeSegments(route.points);
   if (!segments.length) return null;
   const group = L.layerGroup().addTo(routeLayer);
-  const useSvg = state.animationMode === "svg";
+  const fades = !archive && liveRouteErasureEnabled();
+  const useSvg = state.animationMode === "svg" || fades;
   const layerRenderer = useSvg ? routeSvgRenderer : routeRenderer;
   const lineClass = useSvg && !archive ? "route-svg-path" : undefined;
   const weight = archive ? 2.5 : 4;
@@ -5319,7 +5320,8 @@ function renderRoute(route, { archive = false } = {}) {
       const element = typeof line.getElement === "function" ? line.getElement() : null;
       if (!element) continue;
       element.style.strokeDasharray = dashArray;
-      element.style.animation = state.animationEnabled ? "route-dash 1s linear infinite" : "none";
+      element.style.animation = "1s linear infinite";
+      element.style.animationName = state.animationEnabled ? "route-dash" : "none";
     }
   }
 
@@ -5350,11 +5352,13 @@ function renderRoute(route, { archive = false } = {}) {
   endpoint.on("click", openDetail);
 
   const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
-  if (!archive && liveRouteErasureEnabled()) {
+  if (fades) {
+    const { distance, segments: drawableSegments } = createRouteErasePlan(
+      lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng])),
+    );
     rendered.erasure = {
-      ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
       shownAt: route.shownAt,
-      firstVisible: 0,
+      masks: lines.map((line, index) => createRouteFadeMask(line, drawableSegments[index], map, distance)),
     };
     updateRouteErasure(rendered, performance.now());
   }
@@ -6285,17 +6289,9 @@ function routeAnimationEnabled() {
 
 function updateRouteErasure(rendered, timestamp) {
   const erasure = rendered.erasure;
-  const erasedDistance = erasure.distance * routeEraseProgress(timestamp - erasure.shownAt);
-  if (erasedDistance <= 0) return;
-  while (erasure.firstVisible < erasure.segments.length
-    && erasedDistance >= erasure.segments[erasure.firstVisible].end) {
-    rendered.lines[erasure.firstVisible].setLatLngs([]);
-    erasure.firstVisible += 1;
-  }
-  const segment = erasure.segments[erasure.firstVisible];
-  if (segment && erasedDistance > segment.start) {
-    rendered.lines[erasure.firstVisible].setLatLngs(remainingRouteSegment(segment, erasedDistance));
-  }
+  const progress = routeEraseProgress(timestamp - erasure.shownAt);
+  if (progress === 0) return;
+  for (const applyMask of erasure.masks) applyMask(progress);
 }
 
 function animateRoutes(timestamp) {
@@ -6303,7 +6299,7 @@ function animateRoutes(timestamp) {
   if (!routeAnimationEnabled()) return;
   const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
   if (timestamp - lastRouteAnimationAt >= targetInterval) {
-    const canvas = state.animationMode !== "svg";
+    const canvas = state.animationMode !== "svg" && !liveRouteErasureEnabled();
     if (canvas) routeRenderer._dashOffset = -((timestamp / 75) % 16);
     for (const [id, rendered] of state.activeRoutes) {
       if (!rendered.erasure) continue;
@@ -6324,13 +6320,16 @@ function animateRoutes(timestamp) {
 function applyLineAnimation(lines, animated) {
   for (const line of lines || []) {
     const element = typeof line.getElement === "function" ? line.getElement() : null;
-    if (element) element.style.animation = animated ? "route-dash 1s linear infinite" : "none";
+    if (element) {
+      if (!element.style.animationDuration) element.style.animation = "1s linear infinite";
+      element.style.animationName = animated ? "route-dash" : "none";
+    }
   }
 }
 
 function updateRouteAnimation() {
   const animated = routeAnimationEnabled();
-  if (state.animationMode === "svg") {
+  if (state.animationMode === "svg" || liveRouteErasureEnabled()) {
     for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
   }
   if (!animated || (state.animationMode === "svg" && !state.routeEraseEnabled)) {

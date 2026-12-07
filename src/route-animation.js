@@ -34,16 +34,14 @@ export function createRouteErasePlan(paths) {
   return { segments, distance };
 }
 
-export function remainingRouteSegment(segment, erasedDistance) {
-  if (erasedDistance <= segment.start) return segment.points;
-  if (erasedDistance >= segment.end) return [];
-  const next = segment.stations.findIndex((station) => station > erasedDistance);
-  const [lat, lon] = segment.points[next - 1];
-  const [nextLat, nextLon] = segment.points[next];
-  const from = segment.stations[next - 1];
-  const fraction = (erasedDistance - from) / (segment.stations[next] - from);
-  return [
-    [lat + (nextLat - lat) * fraction, lon + (nextLon - lon) * fraction],
-    ...segment.points.slice(next),
-  ];
+export function routeFadeStops(distance, progress, start, end) {
+  const width = distance * 0.3;
+  const clearThrough = progress * distance - (1 - progress) * width;
+  const opaqueFrom = clearThrough + width;
+  const clamp = (value) => Math.max(0, Math.min(1, value));
+  const offsets = [0, clamp((clearThrough - start) / (end - start)), clamp((opaqueFrom - start) / (end - start)), 1];
+  return offsets.map((offset) => ({
+    offset,
+    opacity: clamp((start + offset * (end - start) - clearThrough) / width),
+  }));
 }
