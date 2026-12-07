@@ -36,7 +36,7 @@ import { HEALTH_EXPORT_COLUMNS, healthExportRows } from "./health-export.js";
 import { FIRMWARE_NONE, firmwareGroups, firmwareKey, firmwareMatches, firmwareShortLabel } from "./firmware-filter.js";
 import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
-import { routeAnimationFps, routeFlashFrame, routeFlashTiming } from "./route-animation.js";
+import { createRouteLaserPlanner, routeAnimationFps, routeLaserFrame } from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
 import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
@@ -5310,19 +5310,27 @@ function renderRoute(route, { archive = false } = {}) {
 
 function renderRouteFlash(route) {
   const group = L.layerGroup().addTo(routeLayer);
-  const line = L.polyline([], {
-    renderer: state.animationMode === "svg" ? routeSvgRenderer : routeRenderer,
-    className: "live-route-flash",
-    color: route.color,
+  const renderer = state.animationMode === "svg" ? routeSvgRenderer : routeRenderer;
+  const beamLayers = [
+    { color: route.color, weight: 12, strength: 0.19 },
+    { color: route.color, weight: 6, strength: 0.84 },
+    { color: "#f8ffff", weight: 2, strength: 0.98 },
+  ];
+  const lines = beamLayers.map(({ color, weight }, index) => L.polyline([], {
+    renderer,
+    className: index === 2 ? "live-route-flash" : undefined,
+    color,
     lineCap: "round",
-    weight: 5,
-  }).addTo(group);
-  line.on("click", (event) => {
+    lineJoin: "round",
+    interactive: index === 2,
+    weight,
+  }).addTo(group));
+  lines.at(-1).on("click", (event) => {
     if (state.losMode) return;
     L.DomEvent.stopPropagation(event);
     openRouteDetail(route, event.latlng);
   });
-  return { group, lines: [line], versionId: route.versionId, flash: route, flashHop: null };
+  return { group, lines, versionId: route.versionId, flash: route.flash, beamLayers, beamVisible: false };
 }
 
 let routeCacheSavedAt = 0;
@@ -6246,33 +6254,30 @@ function animateRoutes(timestamp) {
   routeAnimationFrame = null;
   if (!routeAnimationEnabled()) return;
   const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
-  if (timestamp - lastRouteAnimationAt >= targetInterval) {
+  const elapsed = timestamp - lastRouteAnimationAt;
+  if (elapsed >= targetInterval) {
     perf.measure("canvas", () => {
       for (const [id, rendered] of state.activeRoutes) {
-        const route = rendered.flash;
-        if (!route) continue;
-        if (timestamp >= route.flash.endsAt) {
+        const laser = rendered.flash;
+        if (!laser) continue;
+        if (timestamp >= laser.endsAt) {
           routeLayer.removeLayer(rendered.group);
           state.activeRoutes.delete(id);
           continue;
         }
-        const frame = routeFlashFrame(route.points, route.flash, timestamp);
-        const [line] = rendered.lines;
+        const frame = routeLaserFrame(laser, timestamp);
         if (frame) {
-          const style = { opacity: frame.opacity };
-          if (frame.index !== rendered.flashHop) {
-            const snr = routeSegmentSnr(route, route.points[frame.index], frame.index);
-            style.color = snr == null ? route.color : snrColor(snr);
+          for (const [index, line] of rendered.lines.entries()) {
+            line.setLatLngs(frame.locations).setStyle({ opacity: frame.opacity * rendered.beamLayers[index].strength });
           }
-          line.setLatLngs(frame.locations).setStyle(style);
-        } else if (rendered.flashHop != null) {
-          line.setLatLngs([]);
+        } else if (rendered.beamVisible) {
+          for (const line of rendered.lines) line.setLatLngs([]);
         }
-        rendered.flashHop = frame?.index ?? null;
+        rendered.beamVisible = Boolean(frame);
       }
     });
     perf.hit("kresba");
-    lastRouteAnimationAt = timestamp;
+    lastRouteAnimationAt = timestamp - elapsed % targetInterval;
   }
   if (routeAnimationEnabled()) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
@@ -6285,6 +6290,8 @@ function updateRouteAnimation() {
   }
   if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
+
+const planRouteLaser = createRouteLaserPlanner();
 
 async function handlePacket(packet, { live = false } = {}) {
   try {
@@ -6307,7 +6314,10 @@ async function handlePacket(packet, { live = false } = {}) {
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
       const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
-      if (live) route.flash = routeFlashTiming(points, performance.now());
+      if (live && state.animationEnabled && state.routeWindowMs === 0 && !routesSuppressed()
+        && isRouteVisible(route.packetType, route.hashBytes, state)) {
+        route.flash = planRouteLaser(route, performance.now());
+      }
       routeStore.addLive(route);
       if (!suppressRoutePresentation) syncRoutePresentation();
       return true;
