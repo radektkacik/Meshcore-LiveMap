@@ -29,7 +29,13 @@ import { buildCsv, exportFileName } from "./export-model.js";
 import { HEALTH_EXPORT_COLUMNS, healthExportRows } from "./health-export.js";
 import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
-import { routeAnimationFps } from "./route-animation.js";
+import {
+  createRouteErasePlan,
+  LIVE_ROUTE_DRAW_MS,
+  remainingRouteSegment,
+  routeAnimationFps,
+  routeEraseProgress,
+} from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
 import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
@@ -5035,7 +5041,16 @@ function renderRoute(route, { archive = false } = {}) {
   for (const marker of breakMarkers) marker.on("click", openDetail);
   endpoint.on("click", openDetail);
 
-  return { endpoint, group, line: lines[0], lines, versionId: route.versionId };
+  const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
+  if (!archive && state.animationEnabled) {
+    rendered.erasure = {
+      ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
+      shownAt: route.shownAt,
+      firstVisible: 0,
+    };
+    updateRouteErasure(rendered, performance.now());
+  }
+  return rendered;
 }
 
 let routeCacheSavedAt = 0;
@@ -5891,13 +5906,15 @@ function syncRoutePresentationCore(now = nowMs()) {
   if (state.cachedRoutes.length && visibleRoutes.length) clearCachedRoutes();
   saveRouteCache(visibleRoutes);
   const viewport = map.getBounds().pad(0.25);
+  const frameTime = performance.now();
   const renderedRoutes = visibleRoutes
+    .filter((route) => !state.animationEnabled || frameTime - route.shownAt < LIVE_ROUTE_DRAW_MS)
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
-    if (!desired || desired.versionId !== rendered.versionId) {
+    if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.erasure) !== state.animationEnabled) {
       routeLayer.removeLayer(rendered.group);
       state.activeRoutes.delete(routeId);
     }
@@ -5931,9 +5948,24 @@ let routeAnimationFrame = null;
 let lastRouteAnimationAt = 0;
 function routeAnimationEnabled() {
   return state.animationEnabled
-    && !routesSuppressed()
+    && map.hasLayer(routeLayer)
     && state.activeRoutes.size > 0
     && !document.hidden;
+}
+
+function updateRouteErasure(rendered, timestamp) {
+  const erasure = rendered.erasure;
+  const erasedDistance = erasure.distance * routeEraseProgress(timestamp - erasure.shownAt);
+  if (erasedDistance <= 0) return;
+  while (erasure.firstVisible < erasure.segments.length
+    && erasedDistance >= erasure.segments[erasure.firstVisible].end) {
+    rendered.lines[erasure.firstVisible].setLatLngs([]);
+    erasure.firstVisible += 1;
+  }
+  const segment = erasure.segments[erasure.firstVisible];
+  if (segment && erasedDistance > segment.start) {
+    rendered.lines[erasure.firstVisible].setLatLngs(remainingRouteSegment(segment, erasedDistance));
+  }
 }
 
 function animateRoutes(timestamp) {
@@ -5941,12 +5973,22 @@ function animateRoutes(timestamp) {
   if (!routeAnimationEnabled()) return;
   const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
   if (timestamp - lastRouteAnimationAt >= targetInterval) {
-    routeRenderer._dashOffset = -((timestamp / 75) % 16);
-    perf.measure("canvas", () => routeRenderer._redraw());
+    const canvas = state.animationMode !== "svg";
+    if (canvas) routeRenderer._dashOffset = -((timestamp / 75) % 16);
+    for (const [id, rendered] of state.activeRoutes) {
+      if (!rendered.erasure) continue;
+      if (timestamp - rendered.erasure.shownAt >= LIVE_ROUTE_DRAW_MS) {
+        routeLayer.removeLayer(rendered.group);
+        state.activeRoutes.delete(id);
+      } else {
+        updateRouteErasure(rendered, timestamp);
+      }
+    }
+    if (canvas) perf.measure("canvas", () => routeRenderer._redraw());
     perf.hit("kresba");
     lastRouteAnimationAt = timestamp;
   }
-  routeAnimationFrame = requestAnimationFrame(animateRoutes);
+  if (routeAnimationEnabled()) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
 
 function applyLineAnimation(lines, animated) {
@@ -5957,14 +5999,11 @@ function applyLineAnimation(lines, animated) {
 }
 
 function updateRouteAnimation() {
+  const animated = routeAnimationEnabled();
   if (state.animationMode === "svg") {
-    if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
-    routeAnimationFrame = null;
-    const animated = routeAnimationEnabled();
     for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
-    return;
   }
-  if (!routeAnimationEnabled()) {
+  if (!animated) {
     if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
     routeAnimationFrame = null;
     return;
@@ -5972,7 +6011,7 @@ function updateRouteAnimation() {
   if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
 
-async function handlePacket(packet) {
+async function handlePacket(packet, { live = false } = {}) {
   try {
     companionTraceController?.observePacket(packet);
     updateAdvertNode(packet);
@@ -5992,7 +6031,9 @@ async function handlePacket(packet) {
       await resolvePrefixes(path);
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
-      routeStore.addLive(routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt));
+      const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
+      route.shownAt = performance.now() - (live ? 0 : Math.max(0, nowMs() - createdAt));
+      routeStore.addLive(route);
       if (!suppressRoutePresentation) syncRoutePresentation();
       return true;
     });
@@ -6067,7 +6108,7 @@ const pendingPackets = [];
 
 function dispatchPacket(packet) {
   if (packetHandlingReady) {
-    void handlePacket(packet);
+    void handlePacket(packet, { live: true });
     return;
   }
   if (pendingPackets.length >= MAX_PENDING_PACKETS) pendingPackets.shift();
@@ -6094,7 +6135,7 @@ async function releasePendingPackets(snapshotPackets = []) {
   const packets = [...snapshotPackets, ...pendingPackets.splice(0)];
   await processPacketBatch(packets);
   packetHandlingReady = true;
-  for (const packet of pendingPackets.splice(0)) void handlePacket(packet);
+  for (const packet of pendingPackets.splice(0)) void handlePacket(packet, { live: true });
 }
 
 function refreshAfterFilterChange() {
@@ -7082,7 +7123,7 @@ elements.otherTypesToggle.addEventListener("change", () => {
 elements.animationToggle.addEventListener("change", () => {
   state.animationEnabled = elements.animationToggle.checked;
   localStorage.setItem("meshcoreAnimateRoutes", String(state.animationEnabled));
-  updateRouteAnimation();
+  syncRoutePresentation();
 });
 
 elements.nodeLabelsToggle.checked = state.showNodeLabels;
