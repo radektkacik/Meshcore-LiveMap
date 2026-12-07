@@ -5,9 +5,8 @@ export const HEAVY_ROUTE_ANIMATION_FPS = 15;
 export const HEAVY_ROUTE_COUNT = 120;
 const LASER_FADE_MS = 210;
 const LASER_GAP_MS = 160;
-const PACKET_QUIET_MS = 900;
-const PACKET_MAX_WAIT_MS = 2_500;
-const PACKET_REPLAY_MS = 60_000;
+const ROUTE_REPEAT_MS = 2_500;
+const PACKET_REPEAT_MS = 8_000;
 
 export function routeAnimationFps(routeCount) {
   const count = Number(routeCount);
@@ -26,97 +25,50 @@ function laserRun(points, startedAt) {
   return { points, distances, length, startedAt, travelMs, endsAt: startedAt + travelMs + LASER_FADE_MS };
 }
 
-function connectedRuns(points) {
-  const runs = [];
-  let connected = [];
-  for (let i = 1; i < points.length; i += 1) {
-    const from = points[i - 1];
-    const to = points[i];
-    if (to.breakBefore) {
-      if (connected.length) runs.push(connected);
-      connected = [];
-    } else if (from.lat !== to.lat || from.lon !== to.lon) {
-      if (!connected.length) connected.push(from);
-      connected.push(to);
+export function createRouteLaserPlanner() {
+  const repeatUntil = new Map();
+  const coordinates = ({ lat, lon }) => `${lat},${lon}`;
+  return (route, now) => {
+    for (const [key, until] of repeatUntil) {
+      if (until <= now) repeatUntil.delete(key);
     }
-  }
-  if (connected.length) runs.push(connected);
-  return runs;
-}
+    const points = route.points;
+    const hops = points.filter(({ endpoint }) => endpoint !== "observer");
+    const path = hops.some((point, index) => index > 0 && !point.breakBefore && coordinates(point) !== coordinates(hops[index - 1]))
+      ? hops : points;
+    const routeKey = JSON.stringify(path.map((point) => [coordinates(point), Boolean(point.breakBefore)]));
+    if (repeatUntil.has(routeKey)) return null;
 
-export function planRouteLaser(points, now) {
-  let startedAt = now;
-  const runs = connectedRuns(points).map((runPoints) => {
-    const run = laserRun(runPoints, startedAt);
-    startedAt = run.endsAt + LASER_GAP_MS;
-    return run;
-  });
-  return runs.length ? { runs, endsAt: runs.at(-1).endsAt } : null;
-}
-
-function laserRouteScore(route) {
-  const lengths = connectedRuns(route.points).map((run) => run.length - 1);
-  return [
-    lengths.reduce((total, length) => total + length, 0),
-    Math.max(0, ...lengths),
-    -(route.missingHops?.length ?? 0),
-  ];
-}
-
-export function createPacketLaserBuffer(onReady, {
-  now = () => performance.now(),
-  setTimer = setTimeout,
-  clearTimer = clearTimeout,
-} = {}) {
-  const pending = new Map();
-  const playedUntil = new Map();
-
-  function schedule(group) {
-    clearTimer(group.timer);
-    const readyAt = group.resolving ? group.deadline : Math.min(group.deadline, group.lastAt + PACKET_QUIET_MS);
-    group.timer = setTimer(() => {
-      if (pending.get(group.hash) !== group) return;
-      pending.delete(group.hash);
-      if (group.best) {
-        const time = now();
-        playedUntil.set(group.hash, time + PACKET_REPLAY_MS);
-        onReady(group.best, time);
+    const connectedRuns = [];
+    const packetLinks = new Set();
+    let connected = [];
+    for (let i = 1; i < points.length; i += 1) {
+      const from = points[i - 1];
+      const to = points[i];
+      const start = coordinates(from);
+      const end = coordinates(to);
+      const linkKey = `${route.packetHash}:${start}>${end}`;
+      if (to.breakBefore || repeatUntil.has(linkKey)) {
+        if (connected.length) connectedRuns.push(connected);
+        connected = [];
+      } else if (start !== end) {
+        if (!connected.length) connected.push(from);
+        connected.push(to);
+        packetLinks.add(linkKey);
       }
-    }, Math.max(0, readyAt - now()));
-  }
-
-  return {
-    observe(packetHash) {
-      const time = now();
-      const hash = String(packetHash ?? "").toUpperCase();
-      for (const [key, until] of playedUntil) {
-        if (until > time) break;
-        playedUntil.delete(key);
-      }
-      if (!hash || playedUntil.has(hash)) return null;
-      const group = pending.get(hash) ?? { hash, deadline: time + PACKET_MAX_WAIT_MS, resolving: 0 };
-      pending.set(hash, group);
-      group.lastAt = time;
-      group.resolving += 1;
-      schedule(group);
-      return (route) => {
-        if (pending.get(hash) !== group) return;
-        group.resolving -= 1;
-        if (route) {
-          const score = laserRouteScore(route);
-          const difference = group.score ? score.findIndex((value, index) => value !== group.score[index]) : -1;
-          if (score[0] > 0 && (!group.best || (difference >= 0 && score[difference] > group.score[difference]))) {
-            group.best = route;
-            group.score = score;
-          }
-        }
-        schedule(group);
-      };
-    },
-    clear() {
-      for (const group of pending.values()) clearTimer(group.timer);
-      pending.clear();
-    },
+    }
+    if (connected.length) connectedRuns.push(connected);
+    if (!connectedRuns.length) return null;
+    let startedAt = now;
+    const runs = connectedRuns.map((runPoints) => {
+      const run = laserRun(runPoints, startedAt);
+      startedAt = run.endsAt + LASER_GAP_MS;
+      return run;
+    });
+    const endsAt = runs.at(-1).endsAt;
+    repeatUntil.set(routeKey, endsAt + ROUTE_REPEAT_MS);
+    for (const linkKey of packetLinks) repeatUntil.set(linkKey, endsAt + PACKET_REPEAT_MS);
+    return { runs, endsAt };
   };
 }
 
