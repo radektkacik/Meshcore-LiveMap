@@ -3,8 +3,7 @@ import { haversineKm } from "./los.js";
 export const NORMAL_ROUTE_ANIMATION_FPS = 30;
 export const HEAVY_ROUTE_ANIMATION_FPS = 15;
 export const HEAVY_ROUTE_COUNT = 120;
-const LASER_TAIL_MS = 620;
-const LASER_TRAVEL_SCALE = 1.4;
+const LASER_TAIL_MS = 1_550;
 const LASER_FADE_MS = 800;
 const LASER_GAP_MS = 160;
 const ROUTE_REPEAT_MS = 2_500;
@@ -23,7 +22,8 @@ function laserRun(points, startedAt) {
     distances.push(distances.at(-1) + haversineKm(points[i - 1], points[i]));
   }
   const length = distances.at(-1);
-  const travelMs = Math.min(3_600, Math.max(380, length * 6)) * LASER_TRAVEL_SCALE;
+  const hopCount = points.length - 1;
+  const travelMs = Math.min(9_000, Math.max(1_500, length * 15, hopCount * 450));
   return { points, distances, length, startedAt, travelMs, endsAt: startedAt + travelMs + LASER_FADE_MS };
 }
 
@@ -87,7 +87,7 @@ export function routeLaserFrame(plan, now) {
   const time = now - run.startedAt;
   const fade = Math.max(0, (time - run.travelMs) / LASER_FADE_MS);
   const headDistance = run.length * Math.min(1, time / run.travelMs);
-  const tailLength = run.length * Math.min(0.65, LASER_TAIL_MS * LASER_TRAVEL_SCALE / run.travelMs) * (1 - fade);
+  const tailLength = run.length * Math.min(0.65, LASER_TAIL_MS / run.travelMs) * (1 - fade);
   const tailDistance = Math.max(0, headDistance - tailLength);
   const head = run.distances.findIndex((distance, index) => index > 0 && distance >= headDistance);
   const tail = run.distances.findIndex((distance, index) => index > 0 && distance > tailDistance);

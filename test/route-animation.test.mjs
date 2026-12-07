@@ -60,6 +60,12 @@ test("laser leaves gaps dark and resumes at the next known hop", () => {
   assert.deepEqual(next.locations[0], [50.2, 14]);
 });
 
+test("the laser gives closely spaced hops time to be seen", () => {
+  const points = Array.from({ length: 6 }, (_, index) => ({ lat: 50 + index * 0.005, lon: 14 }));
+  const [run] = createRouteLaserPlanner()({ points, packetHash: "local" }, 0).runs;
+  assert.ok(run.travelMs >= 2_250);
+});
+
 test("laser ignores repeat observations of a route, including a different observer endpoint", () => {
   const planRoute = createRouteLaserPlanner();
   const a = { lat: 50, lon: 14 };
