@@ -11,6 +11,7 @@ import { escapeHtml } from "../html.mjs";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
+import "./christmas.css";
 import {
   archiveQuery,
   isRouteVisible,
@@ -182,6 +183,7 @@ function appPath(path) {
 }
 
 const INITIAL_PARAMS = new URLSearchParams(location.search);
+const IS_CHRISTMAS_PREVIEW = IS_BETA && INITIAL_PARAMS.get("vanoce") === "1";
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
 const ALL_HEALTH_STATUSES = ["full", "ok", "warn", "critical", "stale"];
@@ -231,6 +233,16 @@ if (IS_BETA) {
   elements.betaNoticeLink.href = getLocale() === "en"
     ? "https://mapa.meshcore.cz/?lang=en"
     : "https://mapa.meshcore.cz/";
+  if (IS_CHRISTMAS_PREVIEW) {
+    document.documentElement.dataset.season = "christmas";
+    document.title = `MeshCore CZ · ${t("lang.christmasTitle")}`;
+    elements.betaNoticeTitle.textContent = t("lang.christmasTitle");
+    elements.betaNoticeText.textContent = t("lang.christmasGreeting");
+    const regularBeta = new URL(location.href);
+    regularBeta.searchParams.delete("vanoce");
+    elements.betaNoticeLink.href = regularBeta.href;
+    elements.betaNoticeLink.textContent = t("lang.christmasExit");
+  }
 }
 elements.exportToggle.hidden = true;
 
@@ -4121,6 +4133,7 @@ function buildShareUrl(node = null) {
   const url = new URL(location.href);
   url.search = "";
   url.hash = "";
+  if (IS_CHRISTMAS_PREVIEW) url.searchParams.set("vanoce", "1");
   url.searchParams.set("lat", map.getCenter().lat.toFixed(5));
   url.searchParams.set("lon", map.getCenter().lng.toFixed(5));
   url.searchParams.set("z", String(map.getZoom()));

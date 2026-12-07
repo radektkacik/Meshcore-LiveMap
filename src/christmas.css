@@ -1,0 +1,35 @@
+html[data-season="christmas"] .hud-header {
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(110deg, #fcf4e3, #f8faf2 80%);
+  box-shadow: inset 0 2px #c99a52;
+}
+
+html[data-season="christmas"][data-theme="dark"] .hud-header {
+  background: linear-gradient(110deg, #303325, #1d3129 80%);
+}
+
+html[data-season="christmas"] .beta-badge {
+  background: #9f3543;
+}
+
+html[data-season="christmas"] .beta-notice {
+  padding-inline-end: 91px;
+  border-color: #b98f54;
+  color: #fff3da;
+  background:
+    url("./christmas-mesh.svg") right 5px center / 82px auto no-repeat,
+    linear-gradient(118deg, #14392e, #245544);
+}
+
+html[data-season="christmas"] .beta-notice strong {
+  color: #fff8e9;
+}
+
+html[data-season="christmas"] .beta-notice a {
+  color: #fff7ea;
+  background: #943844;
+}
+
+html[data-season="christmas"] .beta-notice a:hover {
+  background: #ad4350;
+}
