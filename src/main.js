@@ -35,6 +35,7 @@ import {
   remainingRouteSegment,
   routeAnimationFps,
   routeEraseProgress,
+  routeTrimDashOffset,
 } from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
@@ -560,7 +561,7 @@ const routeRenderer = L.canvas({ padding: 0.3, tolerance: 8 });
 const routeSvgRenderer = L.svg({ padding: 0.3 });
 routeRenderer._dashOffset = 0;
 routeRenderer._fillStroke = function fillStroke(ctx, layer) {
-  ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset : 0;
+  ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset + (layer.options.routeTrimOffset ?? 0) : 0;
   L.Canvas.prototype._fillStroke.call(this, ctx, layer);
 };
 
@@ -4936,6 +4937,9 @@ function renderRoute(route, { archive = false } = {}) {
   const weight = archive ? 2.5 : 4;
   const opacity = archive ? 0.42 : 1;
   const dashArray = archive ? "4 8" : "6 10";
+  const erases = !archive && liveRouteErasureEnabled();
+  // Keep the dash origin independent of viewport clipping and path simplification.
+  const trimOptions = erases ? { noClip: true, smoothFactor: 0 } : {};
   const snrValues = route.snrValues || [];
   const lines = [];
   const breakMarkers = [];
@@ -4967,6 +4971,7 @@ function renderRoute(route, { archive = false } = {}) {
       }
       const snr = routeSegmentSnr(route, point, index);
       lines.push(L.polyline([[previous.lat, previous.lon], [point.lat, point.lon]], {
+        ...trimOptions,
         renderer: layerRenderer,
         color: snr != null ? snrColor(snr) : route.color,
         className: lineClass,
@@ -4980,6 +4985,7 @@ function renderRoute(route, { archive = false } = {}) {
   } else {
     for (const segment of segments) {
       lines.push(L.polyline(segment, {
+        ...trimOptions,
         renderer: layerRenderer,
         color: route.color,
         className: lineClass,
@@ -5050,7 +5056,7 @@ function renderRoute(route, { archive = false } = {}) {
   endpoint.on("click", openDetail);
 
   const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
-  if (!archive && liveRouteErasureEnabled()) {
+  if (erases) {
     rendered.erasure = {
       ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
       shownAt: route.shownAt,
@@ -5966,6 +5972,10 @@ function routeAnimationEnabled() {
     && !document.hidden;
 }
 
+function projectRouteDashPoint(point, zoom) {
+  return map.project(point, zoom).round();
+}
+
 function updateRouteErasure(rendered, timestamp) {
   const erasure = rendered.erasure;
   const erasedDistance = erasure.distance * routeEraseProgress(timestamp - erasure.shownAt);
@@ -5977,7 +5987,12 @@ function updateRouteErasure(rendered, timestamp) {
   }
   const segment = erasure.segments[erasure.firstVisible];
   if (segment && erasedDistance > segment.start) {
-    rendered.lines[erasure.firstVisible].setLatLngs(remainingRouteSegment(segment, erasedDistance));
+    const line = rendered.lines[erasure.firstVisible];
+    const remaining = remainingRouteSegment(segment, erasedDistance);
+    const dashOffset = routeTrimDashOffset(segment, remaining, map.getZoom(), projectRouteDashPoint) % 16;
+    line.options.routeTrimOffset = dashOffset;
+    line.setLatLngs(remaining);
+    line.getElement?.()?.style.setProperty("--route-trim-offset", `${dashOffset}px`);
   }
 }
 
