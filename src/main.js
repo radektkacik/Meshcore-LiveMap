@@ -36,7 +36,13 @@ import { HEALTH_EXPORT_COLUMNS, healthExportRows } from "./health-export.js";
 import { FIRMWARE_NONE, firmwareGroups, firmwareKey, firmwareMatches, firmwareShortLabel } from "./firmware-filter.js";
 import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
-import { createRouteLaserPlanner, routeAnimationFps, routeLaserFrame } from "./route-animation.js";
+import {
+  createRouteErasePlan,
+  LIVE_ROUTE_DRAW_MS,
+  remainingRouteSegment,
+  routeAnimationFps,
+  routeEraseProgress,
+} from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
 import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
@@ -541,6 +547,11 @@ const nodeLabelLayer = L.layerGroup().addTo(map);
 const healthLayer = L.layerGroup().addTo(map);
 const routeRenderer = L.canvas({ padding: 0.3, tolerance: 8 });
 const routeSvgRenderer = L.svg({ padding: 0.3 });
+routeRenderer._dashOffset = 0;
+routeRenderer._fillStroke = function fillStroke(ctx, layer) {
+  ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset : 0;
+  L.Canvas.prototype._fillStroke.call(this, ctx, layer);
+};
 
 function roleColor(role) {
   if (role === "repeater") return "#3b91d9";
@@ -5200,6 +5211,7 @@ function renderRoute(route, { archive = false } = {}) {
   const group = L.layerGroup().addTo(routeLayer);
   const useSvg = state.animationMode === "svg";
   const layerRenderer = useSvg ? routeSvgRenderer : routeRenderer;
+  const lineClass = useSvg && !archive ? "route-svg-path" : undefined;
   const weight = archive ? 2.5 : 4;
   const opacity = archive ? 0.42 : 1;
   const dashArray = archive ? "4 8" : "6 10";
@@ -5236,6 +5248,7 @@ function renderRoute(route, { archive = false } = {}) {
       lines.push(L.polyline([[previous.lat, previous.lon], [point.lat, point.lon]], {
         renderer: layerRenderer,
         color: snr != null ? snrColor(snr) : route.color,
+        className: lineClass,
         dashArray,
         lineCap: "round",
         lineJoin: "round",
@@ -5248,6 +5261,7 @@ function renderRoute(route, { archive = false } = {}) {
       lines.push(L.polyline(segment, {
         renderer: layerRenderer,
         color: route.color,
+        className: lineClass,
         dashArray,
         lineCap: "round",
         lineJoin: "round",
@@ -5279,6 +5293,15 @@ function renderRoute(route, { archive = false } = {}) {
     }
   }
 
+  if (useSvg && !archive) {
+    for (const line of lines) {
+      const element = typeof line.getElement === "function" ? line.getElement() : null;
+      if (!element) continue;
+      element.style.strokeDasharray = dashArray;
+      element.style.animation = state.animationEnabled ? "route-dash 1s linear infinite" : "none";
+    }
+  }
+
   const lastPoint = route.points.at(-1);
   const endpoint = L.circleMarker([lastPoint.lat, lastPoint.lon], {
     renderer: layerRenderer,
@@ -5305,32 +5328,16 @@ function renderRoute(route, { archive = false } = {}) {
   for (const marker of breakMarkers) marker.on("click", openDetail);
   endpoint.on("click", openDetail);
 
-  return { endpoint, group, line: lines[0], lines, versionId: route.versionId };
-}
-
-function renderRouteFlash(route) {
-  const group = L.layerGroup().addTo(routeLayer);
-  const renderer = state.animationMode === "svg" ? routeSvgRenderer : routeRenderer;
-  const beamLayers = [
-    { color: route.color, weight: 12, strength: 0.19 },
-    { color: route.color, weight: 6, strength: 0.84 },
-    { color: "#f8ffff", weight: 2, strength: 0.98 },
-  ];
-  const lines = beamLayers.map(({ color, weight }, index) => L.polyline([], {
-    renderer,
-    className: index === 2 ? "live-route-flash" : undefined,
-    color,
-    lineCap: "round",
-    lineJoin: "round",
-    interactive: index === 2,
-    weight,
-  }).addTo(group));
-  lines.at(-1).on("click", (event) => {
-    if (state.losMode) return;
-    L.DomEvent.stopPropagation(event);
-    openRouteDetail(route, event.latlng);
-  });
-  return { group, lines, versionId: route.versionId, flash: route.flash, beamLayers, beamVisible: false };
+  const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
+  if (!archive && state.animationEnabled) {
+    rendered.erasure = {
+      ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
+      shownAt: route.shownAt,
+      firstVisible: 0,
+    };
+    updateRouteErasure(rendered, performance.now());
+  }
+  return rendered;
 }
 
 let routeCacheSavedAt = 0;
@@ -6205,20 +6212,20 @@ function syncRoutePresentationCore(now = nowMs()) {
   const viewport = map.getBounds().pad(0.25);
   const frameTime = performance.now();
   const renderedRoutes = visibleRoutes
-    .filter((route) => !state.animationEnabled || route.flash?.endsAt > frameTime)
+    .filter((route) => !state.animationEnabled || frameTime - route.shownAt < LIVE_ROUTE_DRAW_MS)
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
-    if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.flash) !== state.animationEnabled) {
+    if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.erasure) !== state.animationEnabled) {
       routeLayer.removeLayer(rendered.group);
       state.activeRoutes.delete(routeId);
     }
   }
   for (const route of renderedRoutes) {
     if (!state.activeRoutes.has(route.id)) {
-      const rendered = state.animationEnabled ? renderRouteFlash(route) : renderRoute(route);
+      const rendered = renderRoute(route);
       if (rendered) state.activeRoutes.set(route.id, rendered);
     }
   }
@@ -6250,48 +6257,63 @@ function routeAnimationEnabled() {
     && !document.hidden;
 }
 
+function updateRouteErasure(rendered, timestamp) {
+  const erasure = rendered.erasure;
+  const erasedDistance = erasure.distance * routeEraseProgress(timestamp - erasure.shownAt);
+  if (erasedDistance <= 0) return;
+  while (erasure.firstVisible < erasure.segments.length
+    && erasedDistance >= erasure.segments[erasure.firstVisible].end) {
+    rendered.lines[erasure.firstVisible].setLatLngs([]);
+    erasure.firstVisible += 1;
+  }
+  const segment = erasure.segments[erasure.firstVisible];
+  if (segment && erasedDistance > segment.start) {
+    rendered.lines[erasure.firstVisible].setLatLngs(remainingRouteSegment(segment, erasedDistance));
+  }
+}
+
 function animateRoutes(timestamp) {
   routeAnimationFrame = null;
   if (!routeAnimationEnabled()) return;
   const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
-  const elapsed = timestamp - lastRouteAnimationAt;
-  if (elapsed >= targetInterval) {
-    perf.measure("canvas", () => {
-      for (const [id, rendered] of state.activeRoutes) {
-        const laser = rendered.flash;
-        if (!laser) continue;
-        if (timestamp >= laser.endsAt) {
-          routeLayer.removeLayer(rendered.group);
-          state.activeRoutes.delete(id);
-          continue;
-        }
-        const frame = routeLaserFrame(laser, timestamp);
-        if (frame) {
-          for (const [index, line] of rendered.lines.entries()) {
-            line.setLatLngs(frame.locations).setStyle({ opacity: frame.opacity * rendered.beamLayers[index].strength });
-          }
-        } else if (rendered.beamVisible) {
-          for (const line of rendered.lines) line.setLatLngs([]);
-        }
-        rendered.beamVisible = Boolean(frame);
+  if (timestamp - lastRouteAnimationAt >= targetInterval) {
+    const canvas = state.animationMode !== "svg";
+    if (canvas) routeRenderer._dashOffset = -((timestamp / 75) % 16);
+    for (const [id, rendered] of state.activeRoutes) {
+      if (!rendered.erasure) continue;
+      if (timestamp - rendered.erasure.shownAt >= LIVE_ROUTE_DRAW_MS) {
+        routeLayer.removeLayer(rendered.group);
+        state.activeRoutes.delete(id);
+      } else {
+        updateRouteErasure(rendered, timestamp);
       }
-    });
+    }
+    if (canvas) perf.measure("canvas", () => routeRenderer._redraw());
     perf.hit("kresba");
-    lastRouteAnimationAt = timestamp - elapsed % targetInterval;
+    lastRouteAnimationAt = timestamp;
   }
   if (routeAnimationEnabled()) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
 
+function applyLineAnimation(lines, animated) {
+  for (const line of lines || []) {
+    const element = typeof line.getElement === "function" ? line.getElement() : null;
+    if (element) element.style.animation = animated ? "route-dash 1s linear infinite" : "none";
+  }
+}
+
 function updateRouteAnimation() {
-  if (!routeAnimationEnabled()) {
+  const animated = routeAnimationEnabled();
+  if (state.animationMode === "svg") {
+    for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
+  }
+  if (!animated) {
     if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
     routeAnimationFrame = null;
     return;
   }
   if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
-
-const planRouteLaser = createRouteLaserPlanner();
 
 async function handlePacket(packet, { live = false } = {}) {
   try {
@@ -6314,10 +6336,7 @@ async function handlePacket(packet, { live = false } = {}) {
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
       const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
-      if (live && state.animationEnabled && state.routeWindowMs === 0 && !routesSuppressed()
-        && isRouteVisible(route.packetType, route.hashBytes, state)) {
-        route.flash = planRouteLaser(route, performance.now());
-      }
+      route.shownAt = performance.now() - (live ? 0 : Math.max(0, nowMs() - createdAt));
       routeStore.addLive(route);
       if (!suppressRoutePresentation) syncRoutePresentation();
       return true;
