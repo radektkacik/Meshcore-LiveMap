@@ -8,7 +8,7 @@ html[data-season="christmas"][data-theme="dark"] .hud-header {
   background: linear-gradient(110deg, #303325, #1d3129 80%);
 }
 
-html[data-season="christmas"] .logo-button::after {
+.logo-button.christmas-hat::after {
   position: absolute;
   top: -8px;
   left: -6px;

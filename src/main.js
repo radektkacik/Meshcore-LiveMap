@@ -225,6 +225,7 @@ elements.otherTypesToggle.checked = localStorage.getItem("meshcoreShowOtherPacke
 elements.buildStamp.textContent = `build ${typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : "dev"}`;
 if (IS_BETA) {
   elements.betaBadge.hidden = false;
+  document.querySelector("#hud-toggle")?.classList.add("christmas-hat");
   document.title = "MeshCore CZ · beta";
   elements.betaNotice.hidden = false;
   elements.betaNoticeTitle.textContent = t("lang.betaTitle");
