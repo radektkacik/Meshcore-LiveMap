@@ -279,6 +279,7 @@ if (elements.fontSizeSelect) {
   });
 }
 elements.animationToggle.checked = localStorage.getItem("meshcoreAnimateRoutes") !== "false";
+elements.routeEraseToggle.checked = localStorage.getItem("meshcoreEraseLiveRoutes") !== "false";
 
 function initialRouteRetentionMs() {
   const fromUrl = Number(INITIAL_PARAMS.get("retention")) * 1000;
@@ -343,6 +344,12 @@ function applyInitialFilters() {
     state.animationEnabled = animate;
     elements.animationToggle.checked = animate;
   }
+  const erase = readFlag("erase");
+  if (erase !== null) {
+    state.routeEraseEnabled = erase;
+    elements.routeEraseToggle.checked = erase;
+  }
+  elements.routeEraseToggle.disabled = !state.animationEnabled;
   const photos = readFlag("photos");
   if (photos !== null) {
     state.photosOnly = photos;
@@ -4146,6 +4153,7 @@ function buildShareUrl(node = null) {
   url.searchParams.set("labels", state.showNodeLabels ? "1" : "0");
   url.searchParams.set("hide", state.hideRoutes ? "1" : "0");
   url.searchParams.set("animate", state.animationEnabled ? "1" : "0");
+  url.searchParams.set("erase", state.routeEraseEnabled ? "1" : "0");
   url.searchParams.set("photos", state.photosOnly ? "1" : "0");
   url.searchParams.set("health", state.healthOnly ? "1" : "0");
   if (state.healthOnly && state.healthStatus !== "all") url.searchParams.set("healthStatus", state.healthStatus);
@@ -5342,7 +5350,7 @@ function renderRoute(route, { archive = false } = {}) {
   endpoint.on("click", openDetail);
 
   const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
-  if (!archive && state.animationEnabled) {
+  if (!archive && liveRouteErasureEnabled()) {
     rendered.erasure = {
       ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
       shownAt: route.shownAt,
@@ -6224,14 +6232,15 @@ function syncRoutePresentationCore(now = nowMs()) {
   saveRouteCache(visibleRoutes);
   const viewport = map.getBounds().pad(0.25);
   const frameTime = performance.now();
+  const eraseRoutes = liveRouteErasureEnabled();
   const renderedRoutes = visibleRoutes
-    .filter((route) => !state.animationEnabled || frameTime - route.shownAt < LIVE_ROUTE_DRAW_MS)
+    .filter((route) => !eraseRoutes || frameTime - route.shownAt < LIVE_ROUTE_DRAW_MS)
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
-    if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.erasure) !== state.animationEnabled) {
+    if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.erasure) !== eraseRoutes) {
       routeLayer.removeLayer(rendered.group);
       state.activeRoutes.delete(routeId);
     }
@@ -6263,6 +6272,10 @@ function syncRoutePresentationCore(now = nowMs()) {
 
 let routeAnimationFrame = null;
 let lastRouteAnimationAt = 0;
+function liveRouteErasureEnabled() {
+  return state.animationEnabled && state.routeEraseEnabled;
+}
+
 function routeAnimationEnabled() {
   return state.animationEnabled
     && map.hasLayer(routeLayer)
@@ -6320,7 +6333,7 @@ function updateRouteAnimation() {
   if (state.animationMode === "svg") {
     for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
   }
-  if (!animated) {
+  if (!animated || (state.animationMode === "svg" && !state.routeEraseEnabled)) {
     if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
     routeAnimationFrame = null;
     return;
@@ -7399,7 +7412,14 @@ elements.otherTypesToggle.addEventListener("change", () => {
 
 elements.animationToggle.addEventListener("change", () => {
   state.animationEnabled = elements.animationToggle.checked;
+  elements.routeEraseToggle.disabled = !state.animationEnabled;
   localStorage.setItem("meshcoreAnimateRoutes", String(state.animationEnabled));
+  syncRoutePresentation();
+});
+
+elements.routeEraseToggle.addEventListener("change", () => {
+  state.routeEraseEnabled = elements.routeEraseToggle.checked;
+  localStorage.setItem("meshcoreEraseLiveRoutes", String(state.routeEraseEnabled));
   syncRoutePresentation();
 });
 
