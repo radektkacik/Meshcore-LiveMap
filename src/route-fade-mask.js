@@ -51,7 +51,6 @@ export function createRouteFadeMask(line, segment, map, distance) {
       path.setAttribute("mask", `url(#${id})`);
     }
 
-    path.style.animationPlayState = "paused";
     const origin = map.getPixelOrigin();
     const projection = `${map.getZoom()}:${origin.x}:${origin.y}`;
     if (projection !== projectedAt) {
