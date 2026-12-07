@@ -32,8 +32,8 @@ test("the full route appears first and then erases from the origin to the endpoi
   const points = [[50, 14], [50, 15], [51, 15]];
   const { segments: [segment] } = createRouteErasePlan([points]);
   assert.equal(routeEraseProgress(0), 0);
-  assert.equal(routeEraseProgress(1999), 0);
-  assert.equal(routeEraseProgress(6000), 0.5);
+  assert.equal(routeEraseProgress(3999), 0);
+  assert.equal(routeEraseProgress(9000), 0.5);
   assert.equal(routeEraseProgress(LIVE_ROUTE_DRAW_MS), 1);
   assert.deepEqual(remainingRouteSegment(segment, segment.stations[1] / 2), [[50, 14.5], [50, 15], [51, 15]]);
   assert.deepEqual(remainingRouteSegment(segment, segment.stations[1]), [[50, 15], [51, 15]]);
