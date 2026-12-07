@@ -127,25 +127,7 @@
                 <button type="button" data-window-ms="86400000">24 h</button>
               </div>
               <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
-              <details id="archive-diagnostics" hidden>
-                <summary data-diagnostic-label="history">Diagnostika historie</summary>
-                <label><input id="archive-observer-coverage" type="checkbox"> <span data-diagnostic-label="coverage">Pokrytí observery</span></label>
-                <form id="archive-variant-form">
-                  <label><span data-diagnostic-label="repeaterA">Repeater A</span> <select id="archive-variant-from" required></select></label>
-                  <label><span data-diagnostic-label="repeaterB">Repeater B</span> <select id="archive-variant-to" required></select></label>
-                  <button type="submit" data-diagnostic-label="branches">Ukázat větvení</button>
-                  <button id="archive-variant-clear" type="button" data-diagnostic-label="clear" hidden>Zrušit výběr</button>
-                </form>
-                <p id="archive-diagnostic-note" class="archive-filter-hint" aria-live="polite"></p>
-                <ol id="archive-variant-results" class="archive-variant-results"></ol>
-              </details>
             </div>
-            <form class="filter-block" id="packet-hash-search">
-              <label for="packet-hash-input" class="filter-title" data-diagnostic-label="packet">Diagnostika paketu</label>
-              <input id="packet-hash-input" type="search" placeholder="Hash paketu" pattern="[0-9A-Fa-f]{4,64}" maxlength="64" required>
-              <button type="submit" data-diagnostic-label="find">Najít</button>
-              <p id="packet-hash-result" class="archive-filter-hint" aria-live="polite"></p>
-            </form>
 
             <details class="filter-block hud-details">
               <summary>Zobrazení</summary>

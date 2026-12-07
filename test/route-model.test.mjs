@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { archiveRouteVariants, buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "../src/route-model.js";
+import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "../src/route-model.js";
 import { mapStatusKey } from "../src/app-state.js";
 
 const allRoutes = { showOneByteRoutes: true, showOtherPacketTypes: true };
@@ -51,39 +51,9 @@ test("archive link summary combines directions without counting gaps or unmeasur
     route({ points: [b, c], timestamp: 300 }),
   ], "AAAA");
   assert.deepEqual(links, [{
-    id: "link:AAAA:BBBB", from: a, to: b, count: 2, lastAt: 200, observers: new Set(),
+    id: "link:AAAA:BBBB", from: a, to: b, count: 2, lastAt: 200,
     measurement: { at: 200, from: b, to: { ...a, pathIndex: 1 }, snr: 0 },
   }]);
-});
-
-test("archive variants combine directions but keep missing hops and unmeasured TRACE edges separate", () => {
-  const a = { publicKey: "AAAA", pathIndex: 0 };
-  const b = { publicKey: "BBBB", pathIndex: 2 };
-  const relay = { publicKey: "CCCC", pathIndex: 1 };
-  const missing = { prefix: "CC", pathIndex: 1 };
-  const variants = archiveRouteVariants([
-    route({ points: [a, relay, b] }),
-    route({ points: [b, relay, a] }),
-    route({ points: [a, b], missingHops: [missing] }),
-    route({ points: [a, { ...b, endpoint: "observer" }] }),
-    route({ points: [a, b], packetType: 9 }),
-  ], "AAAA", "BBBB");
-  assert.deepEqual(variants.map(({ count, forward, reverse }) => [count, forward, reverse]), [[2, 1, 1], [1, 1, 0], [1, 1, 0]]);
-  assert.equal(variants[1].path[1].missing, missing);
-  assert.equal(variants[2].path[1].gap, true);
-});
-
-test("archive observer coverage counts distinct known sources per undirected link", () => {
-  const a = { publicKey: "AAAA", lat: 50, lon: 14 };
-  const b = { publicKey: "BBBB", lat: 50.1, lon: 14 };
-  const c = { publicKey: "CCCC", lat: 50.2, lon: 14 };
-  const links = summarizeArchiveLinks([
-    route({ points: [a, b, a, { ...c, breakBefore: true }], observerId: "X", timestamp: 100 }),
-    route({ points: [b, a], observerId: "X", timestamp: 200 }),
-    route({ points: [a, b], observerId: "Y", timestamp: 300 }),
-    route({ points: [b, c], timestamp: 400 }),
-  ]);
-  assert.deepEqual(links.map((link) => [link.count, [...link.observers]]), [[3, ["X", "Y"]], [1, []]]);
 });
 
 test("map status stays quiet in normal operation and reports only interruptions or archive loading", () => {

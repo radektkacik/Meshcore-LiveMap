@@ -105,27 +105,24 @@ export function summarizeArchiveLinks(routes, nodeKey) {
         if (to.breakBefore || (from.lat === to.lat && from.lon === to.lon)) continue;
         const fromKey = from.publicKey?.toUpperCase();
         const toKey = to.publicKey?.toUpperCase();
-        if (!fromKey || !toKey || fromKey === toKey || (nodeKey && fromKey !== nodeKey && toKey !== nodeKey)) continue;
+        if (!fromKey || !toKey || fromKey === toKey || (fromKey !== nodeKey && toKey !== nodeKey)) continue;
         const trace = Number(route.packetType) === 9;
         const snr = trace && Number.isInteger(to.pathIndex) ? routeSegmentSnr(route, to) : null;
         if (trace && snr == null) continue;
 
-        const [first, second] = [fromKey, toKey].sort();
-        const key = nodeKey ? (fromKey === nodeKey ? toKey : fromKey) : `${first}:${second}`;
+        const key = fromKey === nodeKey ? toKey : fromKey;
         let link = links.get(key);
         if (!link) {
           link = {
             id: `link:${nodeKey}:${key}`,
-            from: !nodeKey || fromKey === nodeKey ? from : to,
-            to: !nodeKey || fromKey === nodeKey ? to : from,
+            from: fromKey === nodeKey ? from : to,
+            to: fromKey === nodeKey ? to : from,
             count: 0,
-            observers: new Set(),
             lastAt: route.timestamp,
             measurement: null,
           };
           links.set(key, link);
         }
-        if (route.observerId) link.observers.add(route.observerId);
         if (!observed.has(key)) {
           link.count += 1;
           observed.add(key);
@@ -138,44 +135,6 @@ export function summarizeArchiveLinks(routes, nodeKey) {
     }
   }
   return [...links.values()].sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
-}
-
-export function archiveRouteVariants(routes, startKey, endKey) {
-  const variants = new Map();
-  if (!startKey || !endKey || startKey === endKey) return [];
-  for (const group of routes) {
-    for (const route of group.traceRoutes ?? [group]) {
-      const steps = routeDetailSteps(route).flatMap((step, index, details) => {
-        const { point } = step;
-        const unmeasured = Number(route.packetType) === 9 && details[index - 1]?.point && point
-          && (!Number.isInteger(point.pathIndex) || routeSegmentSnr(route, point) == null);
-        return unmeasured ? [{ gap: true }, step] : [step];
-      });
-      const observed = new Set();
-      let start = -1;
-      for (const [index, step] of steps.entries()) {
-        if (step.point?.endpoint === "observer") continue;
-        const key = step.point?.publicKey?.toUpperCase();
-        if (key !== startKey && key !== endKey) continue;
-        if (start >= 0 && key !== steps[start].point.publicKey.toUpperCase()) {
-          const path = steps.slice(start, index + 1);
-          const forward = key === endKey;
-          if (!forward) path.reverse();
-          const signature = JSON.stringify(path.map(({ point, missing, gap }) =>
-            gap ? [null] : missing ? [null, missing.prefix] : [point.publicKey?.toUpperCase() || point.lat, point.publicKey ? null : point.lon]));
-          if (!observed.has(signature)) {
-            const variant = variants.get(signature) ?? { path, count: 0, forward: 0, reverse: 0 };
-            variant.count += 1;
-            variant[forward ? "forward" : "reverse"] += 1;
-            variants.set(signature, variant);
-            observed.add(signature);
-          }
-        }
-        start = index;
-      }
-    }
-  }
-  return [...variants.values()].sort((a, b) => b.count - a.count);
 }
 
 export class RouteStore {

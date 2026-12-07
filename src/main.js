@@ -60,7 +60,7 @@ import {
   resolveStatsField,
   validCoords,
 } from "./node-model.js";
-import { archiveRouteVariants, buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "./route-model.js";
+import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "./route-model.js";
 import { searchEntities } from "./search-model.js";
 import {
   applyStaticTranslations,
@@ -841,10 +841,6 @@ function packetObserverLabel(route) {
   return t("packet.unknownObserver");
 }
 
-function diagnosticPath(steps) {
-  return steps.map(({ point, missing }) => point?.name || point?.publicKey || (missing?.prefix ? `? ${missing.prefix}` : "…")).join(" → ");
-}
-
 function analyzerPacketUrl(hash) {
   const value = String(hash || "").trim().toLowerCase();
   return /^[0-9a-f]{8,64}$/.test(value) ? `https://analyzer.meshcore.cz/#/packets/${value}` : null;
@@ -867,9 +863,9 @@ function packetDetailHtml(occurrences) {
       ? `<span class="packet-anomaly" title="${escapeHtml(anomalies.join(" · "))}">⚠ ${anomalies.length}</span>`
       : "";
     const meta = [
-      formatDateTime(route.timestamp),
+      formatTime(route.timestamp),
+      formatHops(Math.max(1, route.points.length - 1)),
       snr,
-      Number.isFinite(route.rssi) ? `RSSI ${formatDecimal(route.rssi, 0)} dBm` : null,
     ].filter(Boolean).map((value) => escapeHtml(value)).join(" · ");
     return `
       <li>
@@ -877,9 +873,9 @@ function packetDetailHtml(occurrences) {
           <span class="packet-observer">${escapeHtml(packetObserverLabel(route))}${anomalyBadge}</span>
           <small>${meta}</small>
           ${hopSnr ? `<small class="packet-hop-snr">${escapeHtml(hopSnr)}</small>` : ""}
-           <small class="packet-path">${escapeHtml(diagnosticPath(routeDetailSteps(route)) || t("diagnostic.noPath"))}</small>
+          <small class="packet-path">${escapeHtml(route.from)} → ${escapeHtml(route.to)}</small>
         </button>
-         ${route.points.length ? `<button class="packet-occurrence-detail" data-index="${index}" type="button" title="${escapeHtml(t("packet.showRoute"))}" aria-label="${escapeHtml(t("packet.showRoute"))}">↗</button>` : ""}
+        <button class="packet-occurrence-detail" data-index="${index}" type="button" title="${escapeHtml(t("packet.showRoute"))}" aria-label="${escapeHtml(t("packet.showRoute"))}">↗</button>
       </li>
     `;
   }).join("");
@@ -894,7 +890,7 @@ function packetDetailHtml(occurrences) {
         <small>${tCount("packet.occurrences", occurrences.length)} · ${tCount("units.observers", observers.size)}</small>
       </div>
       <div class="route-popup-actions packet-actions-top">
-        ${occurrences.some((route) => route.points.length) ? `<button class="route-show-on-map packet-show-all" type="button">${t("packet.showAll")}</button>` : ""}
+        <button class="route-show-on-map packet-show-all" type="button">${t("packet.showAll")}</button>
         ${analyzerUrl ? `<a class="packet-analyzer-link" href="${analyzerUrl}" target="_blank" rel="noreferrer">${t("packet.openAnalyzer")}</a>` : ""}
         <button class="packet-popup-close popup-close-button" type="button">${t("common.close")}</button>
       </div>
@@ -1249,10 +1245,6 @@ async function openPacketDetail(route, latlng = null) {
     console.error("Výskyty paketu se nepodařilo načíst", error);
   }
   if (!occurrences.length) occurrences = [route];
-  presentPacketDetail(occurrences);
-}
-
-function presentPacketDetail(occurrences) {
   if (isMobileSheet()) {
     showMobileSheet(packetDetailHtml(occurrences));
     bindPacketActions(elements.mobileSheetContent, occurrences, closeMobileSheet);
@@ -5052,15 +5044,15 @@ function missingRouteHops(packet, path, points) {
 function routeRecord(packet, path, points, hashBytes, id, versionId, createdAt, timestamp = createdAt) {
   const typeLabel = TYPE_LABELS[packet.payload_type] || `TYPE ${packet.payload_type}`;
   const color = routeColor(packet.payload_type);
-  const snr = packet.snr == null || packet.snr === "" ? NaN : Number(packet.snr);
-  const rssi = packet.rssi == null || packet.rssi === "" ? NaN : Number(packet.rssi);
+  const snr = Number(packet.snr);
+  const rssi = Number(packet.rssi);
   const decoded = parseDecoded(packet);
   const traceTag = Number(packet.payload_type) === 9 && decoded.tag != null ? String(decoded.tag) : null;
   return {
     bounds: L.latLngBounds(points.map((point) => [point.lat, point.lon])),
     color,
     createdAt,
-    from: points[0]?.name || t("common.unknownShort"),
+    from: points[0].name || t("common.unknownShort"),
     hashBytes,
     id,
     missingHops: missingRouteHops(packet, path, points),
@@ -5084,14 +5076,14 @@ function routeRecord(packet, path, points, hashBytes, id, versionId, createdAt, 
     snr: Number.isFinite(snr) ? snr : null,
     snrValues: packetSnrValues(packet),
     timestamp,
-    to: points.at(-1)?.name || t("common.unknownShort"),
+    to: points.at(-1).name || t("common.unknownShort"),
     traceTag,
     typeLabel,
     versionId,
   };
 }
 
-async function historyRoutesFromPackets(packets, { includeUnmapped = false } = {}) {
+async function historyRoutesFromPackets(packets) {
   const pendingPrefixes = new Set();
   for (const packet of packets) {
     const resolved = Array.isArray(packet.resolved_path) ? packet.resolved_path : [];
@@ -5104,14 +5096,11 @@ async function historyRoutesFromPackets(packets, { includeUnmapped = false } = {
   for (const packet of packets) {
     const path = parsePath(packet);
     const hashBytes = packetPathHashBytes(packet, path);
-    if (!path.length && !includeUnmapped) continue;
+    if (!path.length) continue;
     const resolved = Array.isArray(packet.resolved_path) ? packet.resolved_path : [];
     let points = resolved.some(Boolean) ? historyRoutePoints(packet, hashBytes) : [];
-    if (!routeSegments(points).length) {
-      const fallback = packetPoints(packet, path, hashBytes);
-      if (!includeUnmapped || routeSegments(fallback).length || fallback.length > points.length) points = fallback;
-    }
-    if (!includeUnmapped && !routeSegments(points).length) continue;
+    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
+    if (!routeSegments(points).length) continue;
     const id = `${packet.hash || packet.id}:${packet.observer_id || "history"}`;
     routes.push(routeRecord(
       packet,
@@ -5807,81 +5796,6 @@ elements.neighborFocusClose.addEventListener("click", clearNeighborFocus);
 elements.archiveFocusClose.addEventListener("click", () => clearArchiveNodeFilter());
 elements.archiveFocusRoutes.addEventListener("click", () => setArchiveLinkMode(false));
 elements.archiveFocusLinks.addEventListener("click", () => setArchiveLinkMode(true));
-const archiveDiagnostics = document.querySelector("#archive-diagnostics");
-const observerCoverage = document.querySelector("#archive-observer-coverage");
-const variantForm = document.querySelector("#archive-variant-form");
-const variantFrom = document.querySelector("#archive-variant-from");
-const variantTo = document.querySelector("#archive-variant-to");
-const variantClear = document.querySelector("#archive-variant-clear");
-const variantResults = document.querySelector("#archive-variant-results");
-const diagnosticNote = document.querySelector("#archive-diagnostic-note");
-let variantPair = null;
-let archiveVariant = null;
-let gapOnlyArchiveRoutes = [];
-
-for (const label of document.querySelectorAll("[data-diagnostic-label]")) {
-  label.textContent = t(`diagnostic.${label.dataset.diagnosticLabel}`);
-}
-document.querySelector("#packet-hash-input").placeholder = t("diagnostic.hash");
-
-archiveDiagnostics.addEventListener("toggle", () => {
-  if (archiveDiagnostics.open) updateVariantChoices();
-});
-observerCoverage.addEventListener("change", () => {
-  if (observerCoverage.checked) {
-    if (state.packetFocus) exitPacketFocus();
-    if (state.neighborFocusKey) clearNeighborFocus();
-    clearSelectedRoute();
-    variantPair = null;
-    clearArchiveNodeFilter({ render: false });
-  }
-  renderArchive();
-});
-variantForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (variantFrom.value === variantTo.value) {
-    diagnosticNote.textContent = t("diagnostic.distinct");
-    return;
-  }
-  if (state.packetFocus) exitPacketFocus();
-  if (state.neighborFocusKey) clearNeighborFocus();
-  clearSelectedRoute();
-  observerCoverage.checked = false;
-  clearArchiveNodeFilter({ render: false });
-  variantPair = [variantFrom.value, variantTo.value];
-  renderArchive();
-  if (archiveVariant?.bounds.isValid()) map.fitBounds(archiveVariant.bounds, { maxZoom: 12, padding: [40, 40] });
-});
-variantClear.addEventListener("click", () => {
-  variantPair = null;
-  renderArchive();
-});
-
-document.querySelector("#packet-hash-search").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const query = form.querySelector("input");
-  const button = form.querySelector("button");
-  const result = document.querySelector("#packet-hash-result");
-  const hash = query.value.trim().toUpperCase();
-  const cached = routeStore.packetOccurrences(hash, state, nowMs());
-  button.disabled = true;
-  result.textContent = t("diagnostic.searching");
-  try {
-    const data = await getJson(`/api/packet-routes?hash=${encodeURIComponent(hash)}`);
-    const routes = await historyRoutesFromPackets(data.packets || [], { includeUnmapped: true });
-    const observers = new Set(routes.map((route) => route.observerId));
-    const observations = [...routes, ...cached.filter((route) => !observers.has(route.observerId))]
-      .sort((a, b) => b.timestamp - a.timestamp);
-    result.textContent = observations.length ? "" : t("diagnostic.notFound");
-    if (observations.length) presentPacketDetail(observations);
-  } catch {
-    result.textContent = cached.length ? t("diagnostic.liveOnly") : t("diagnostic.searchFailed");
-    if (cached.length) presentPacketDetail(cached);
-  } finally {
-    button.disabled = false;
-  }
-});
 elements.activityHistory.addEventListener("click", () => {
   setFeedMode(feedState.mode === "history" ? "live" : "history");
 });
@@ -6005,8 +5919,6 @@ function clearArchivePresentation() {
   state.archiveRendered.clear();
   state.archiveRoutes.clear();
   state.archiveLinks = [];
-  gapOnlyArchiveRoutes = [];
-  updateArchiveDiagnostics();
 }
 
 async function loadArchiveWindow(windowMs) {
@@ -6035,22 +5947,14 @@ async function loadArchiveWindow(windowMs) {
   if (pendingPrefixes.size) await resolvePrefixes([...pendingPrefixes]);
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = new Map();
-  const gapOnlyRoutes = new Map();
   for (const { hashBytes, packet, path, resolved } of packets) {
     let points = resolved ? historyRoutePoints(packet, hashBytes) : [];
-    if (!routeSegments(points).length) {
-      const fallback = packetPoints(packet, path, hashBytes);
-      if (routeSegments(fallback).length || fallback.length > points.length) points = fallback;
-    }
+    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
+    if (!routeSegments(points).length) continue;
     const observedAt = routeTimestamp(packet, 0);
     const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
-    const hasSegments = routeSegments(points).length > 0;
-    if (!hasSegments && points.length < 2) continue;
-    const route = routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt);
-    if (hasSegments) routes.set(id, route);
-    else gapOnlyRoutes.set(id, route);
+    routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
   }
-  gapOnlyArchiveRoutes = [...gapOnlyRoutes.values()].filter((route) => !routes.has(route.id));
   state.archiveRoutes.clear();
   for (const route of groupTraceObservations([...routes.values()])) {
     state.archiveRoutes.set(route.id, route);
@@ -6063,9 +5967,6 @@ function renderArchiveLink(link) {
   const name = (point) => point.name || point.publicKey;
   const title = `${name(from)} ↔ ${name(to)}`;
   const count = tCount("archive.observations", link.count);
-  const coverage = observerCoverage.checked
-    ? (link.observers.size ? tCount("units.observers", link.observers.size) : t("packet.unknownObserver"))
-    : "";
   const last = t("archive.lastPass", { date: formatDateTime(link.lastAt) });
   const trace = measurement
     ? t("archive.traceSnr", {
@@ -6077,14 +5978,13 @@ function renderArchiveLink(link) {
     : t("archive.noTraceSnr");
   const line = L.polyline([[from.lat, from.lon], [to.lat, to.lon]], {
     renderer: routeRenderer,
-    color: !coverage || link.observers.size > 1 ? "#078e62" : link.observers.size ? "#b96816" : "#64748b",
-    dashArray: coverage && link.observers.size < 2 ? "5 6" : undefined,
+    color: "#078e62",
     opacity: 0.8,
     weight: link.weight,
     bubblingMouseEvents: false,
-  }).bindTooltip(`${escapeHtml(title)} · ${escapeHtml(coverage || count)}`, { sticky: true, className: "node-tooltip" })
+  }).bindTooltip(`${escapeHtml(title)} · ${escapeHtml(count)}`, { sticky: true, className: "node-tooltip" })
     .bindPopup(`<section class="route-popup-card"><header><div><small>${t("archive.linkSummary")}</small><h3>${escapeHtml(title)}</h3></div></header>
-      <div class="route-popup-summary"><p>${escapeHtml(count)}</p>${coverage ? `<small>${escapeHtml(coverage)}: ${escapeHtml([...link.observers.values()].join(", "))}</small>` : ""}<small>${escapeHtml(last)}</small><small>${escapeHtml(trace)}</small></div></section>`,
+      <div class="route-popup-summary"><p>${escapeHtml(count)}</p><small>${escapeHtml(last)}</small><small>${escapeHtml(trace)}</small></div></section>`,
     { className: "route-popup", maxWidth: 340 });
   line.addTo(routeLayer);
   return { group: line, versionId: link.versionId };
@@ -6101,8 +6001,7 @@ function updateArchiveLayers(routes) {
   }
   for (const route of routes) {
     if (!state.archiveRendered.has(route.id)) {
-      const rendered = route === archiveVariant ? renderArchiveVariant(route)
-        : state.archiveLinkMode || observerCoverage.checked ? renderArchiveLink(route) : renderRoute(route, { archive: true });
+      const rendered = state.archiveLinkMode ? renderArchiveLink(route) : renderRoute(route, { archive: true });
       if (rendered) state.archiveRendered.set(route.id, rendered);
     }
   }
@@ -6135,78 +6034,6 @@ function updateArchiveHint() {
   const show = state.routeWindowMs !== 0 && !state.archiveNodeFilterKey;
   elements.archiveFilterHint.hidden = !show;
   if (show) elements.archiveFilterHint.textContent = t("archive.clickHint");
-  archiveDiagnostics.hidden = state.routeWindowMs === 0;
-}
-
-function updateVariantChoices() {
-  const repeaters = [...state.nodeByKey.entries()]
-    .filter(([, node]) => node.role === "repeater" && validCoords(node.lat, node.lon))
-    .sort(([, a], [, b]) => (a.name || "").localeCompare(b.name || ""));
-  for (const select of [variantFrom, variantTo]) {
-    const previous = select.value;
-    select.replaceChildren(new Option(t("diagnostic.choose"), ""), ...repeaters.map(([key, node]) =>
-      new Option(`${node.name || key} · ${key.slice(0, 6)}`, key)));
-    select.value = repeaters.some(([key]) => key === previous) ? previous : "";
-  }
-}
-
-function selectArchiveVariant(variant) {
-  const points = [];
-  let gap = false;
-  for (const { point } of variant.path) {
-    if (point) {
-      points.push({ ...point, breakBefore: gap });
-      gap = false;
-    } else {
-      gap = true;
-    }
-  }
-  archiveVariant = {
-    id: "archive-variant",
-    versionId: JSON.stringify(points),
-    points,
-    bounds: L.latLngBounds(points.map(({ lat, lon }) => [lat, lon])),
-  };
-}
-
-function renderArchiveVariant(route) {
-  const segments = routeSegments(route.points);
-  const lines = segments.map((segment) => L.polyline(segment, {
-    renderer: routeRenderer, color: "#5265df", weight: 5, interactive: false,
-  }));
-  const connected = new Set(segments.flat().map((point) => point.join(",")));
-  const markers = route.points.filter(({ lat, lon }) => !connected.has(`${lat},${lon}`)).map(({ lat, lon, name }) =>
-    L.circleMarker([lat, lon], { color: "#5265df", radius: 5 }).bindTooltip(escapeHtml(name || t("common.unknownNode"))));
-  return { group: L.layerGroup([...lines, ...markers]).addTo(routeLayer), versionId: route.versionId };
-}
-
-function updateArchiveDiagnostics() {
-  variantResults.replaceChildren();
-  archiveVariant = null;
-  variantClear.hidden = !variantPair;
-  variantForm.querySelector('[type="submit"]').disabled = !state.archiveRoutes.size && !gapOnlyArchiveRoutes.length;
-  diagnosticNote.textContent = observerCoverage.checked ? t("diagnostic.coverageLegend") : "";
-  if (!variantPair) return;
-  const variants = archiveRouteVariants([...state.archiveRoutes.values(), ...gapOnlyArchiveRoutes], ...variantPair);
-  diagnosticNote.textContent = variants.length
-    ? t("diagnostic.variants", { shown: Math.min(20, variants.length), count: variants.length })
-    : t("diagnostic.noVariants");
-  if (variants.length) selectArchiveVariant(variants[0]);
-  for (const [index, variant] of variants.slice(0, 20).entries()) {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = `${diagnosticPath(variant.path)} · ${variant.count} (→ ${variant.forward}, ← ${variant.reverse})`;
-    button.setAttribute("aria-pressed", String(index === 0));
-    button.addEventListener("click", () => {
-      for (const other of variantResults.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
-      selectArchiveVariant(variant);
-      renderArchiveViewport();
-      map.fitBounds(archiveVariant.bounds, { maxZoom: 12, padding: [40, 40] });
-    });
-    item.append(button);
-    variantResults.append(item);
-  }
 }
 
 function updateArchiveFocusBar() {
@@ -6253,8 +6080,7 @@ function toggleArchiveNodeFilter(node) {
 
 function openNodeFromMap(entry) {
   const key = String(entry.node.public_key || "").toUpperCase();
-  if (state.routeWindowMs !== 0 && !observerCoverage.checked && !variantPair
-    && entry.node.role === "repeater" && key && key !== state.archiveNodeFilterKey) {
+  if (state.routeWindowMs !== 0 && entry.node.role === "repeater" && key && key !== state.archiveNodeFilterKey) {
     focusArchiveNode(key);
   }
   openNodeEntry(entry);
@@ -6264,8 +6090,6 @@ function focusArchiveNode(key) {
   if (state.packetFocus) exitPacketFocus();
   if (state.neighborFocusKey) clearNeighborFocus();
   clearSelectedRoute();
-  observerCoverage.checked = false;
-  variantPair = null;
   state.archiveNodeFilterKey = key;
   renderArchive();
 }
@@ -6280,16 +6104,13 @@ function setArchiveLinkMode(enabled) {
 
 function renderArchive() {
   const routes = archiveRoutesSorted();
-  state.archiveLinks = state.archiveLinkMode || observerCoverage.checked
-    ? summarizeArchiveLinks(state.archiveRoutes.values(), state.archiveNodeFilterKey) : [];
+  state.archiveLinks = state.archiveLinkMode ? summarizeArchiveLinks(state.archiveRoutes.values(), state.archiveNodeFilterKey) : [];
   const maxCount = state.archiveLinks[0]?.count || 1;
   for (const link of state.archiveLinks) {
     link.bounds = L.latLngBounds([link.from, link.to].map(({ lat, lon }) => [lat, lon]));
     link.weight = 2 + 5 * Math.sqrt(link.count / maxCount);
-    link.versionId = JSON.stringify([link.count, link.weight, link.lastAt, link.from, link.to, link.measurement, observerCoverage.checked, [...link.observers]]);
+    link.versionId = JSON.stringify([link.count, link.weight, link.lastAt, link.from, link.to, link.measurement]);
   }
-  if (archiveDiagnostics.open) updateVariantChoices();
-  updateArchiveDiagnostics();
   renderArchiveViewport(routes);
   updateRouteCount();
   updateArchiveFocusBar();
@@ -6302,9 +6123,7 @@ function renderArchive() {
 
 function renderArchiveViewport(routes) {
   const viewport = map.getBounds().pad(0.25);
-  const candidates = variantPair ? (archiveVariant ? [archiveVariant] : [])
-    : state.archiveLinkMode || observerCoverage.checked ? state.archiveLinks : routes ?? archiveRoutesSorted();
-  const visible = candidates
+  const visible = (state.archiveLinkMode ? state.archiveLinks : routes ?? archiveRoutesSorted())
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, ARCHIVE_MAX_ROUTES);
   updateArchiveLayers(visible);
@@ -6318,8 +6137,6 @@ async function setRouteWindow(windowMs) {
   if (previousWindowMs !== requestedWindowMs) {
     state.archiveNodeFilterKey = null;
     state.archiveLinkMode = false;
-    observerCoverage.checked = false;
-    variantPair = null;
     updateArchiveFocusBar();
   }
   for (const button of elements.windowButtons) {
