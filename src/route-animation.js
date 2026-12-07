@@ -47,3 +47,18 @@ export function remainingRouteSegment(segment, erasedDistance) {
     ...segment.points.slice(next),
   ];
 }
+
+export function routeTrimDashOffset(segment, remaining, zoom, project) {
+  const first = segment.points.length - remaining.length;
+  if (segment.dashProjection?.zoom !== zoom) {
+    const points = segment.points.map((point) => project(point, zoom));
+    const stations = [0];
+    for (let i = 1; i < points.length; i += 1) {
+      stations.push(stations[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+    }
+    segment.dashProjection = { zoom, points, stations };
+  }
+  const { points, stations } = segment.dashProjection;
+  const cut = project(remaining[0], zoom);
+  return stations[first] + Math.hypot(cut.x - points[first].x, cut.y - points[first].y);
+}
