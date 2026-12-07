@@ -1542,7 +1542,6 @@ export const STATIC_EN = {
   "REQ, RESPONSE, ACK, DATA a CONTROL": "REQ, RESPONSE, ACK, DATA and CONTROL",
   "Animovat trasy": "Animate routes",
   "Postupné mizení tras": "Gradually erase routes",
-  "Novinka": "New",
   "Zobrazit názvy nodů": "Show node names",
   "Jen nody s fotkou": "Only nodes with a photo",
   "Fotogalerie": "Photo gallery",
