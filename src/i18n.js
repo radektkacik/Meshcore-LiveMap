@@ -1445,6 +1445,7 @@ export const STATIC_EN = {
   "Zobrazit ostatní typy": "Show other types",
   "REQ, RESPONSE, ACK, DATA a CONTROL": "REQ, RESPONSE, ACK, DATA and CONTROL",
   "Animovat trasy": "Animate routes",
+  "Postupné mizení tras": "Gradually erase routes",
   "Zobrazit názvy nodů": "Show node names",
   "Jen nody s fotkou": "Only nodes with a photo",
   "Fotogalerie": "Photo gallery",

@@ -42,6 +42,7 @@ export const elements = {
   activityResize: document.querySelector("#activity-resize"),
   activityPause: document.querySelector("#activity-pause"),
   animationToggle: document.querySelector("#animation-toggle"),
+  routeEraseToggle: document.querySelector("#route-erase-toggle"),
   baseLayerButtons: [...document.querySelectorAll("#base-layer-buttons button")],
   buildStamp: document.querySelector("#build-stamp"),
   betaBadge: document.querySelector("#beta-badge"),
