@@ -7433,9 +7433,14 @@ elements.animationToggle.addEventListener("change", () => {
   syncRoutePresentation();
 });
 
+const routeEraseNewDot = document.querySelector("#route-erase-new-dot");
+const routeEraseSeenKey = "meshcoreSettingsSeen:route-erase-v1";
+routeEraseNewDot.hidden = localStorage.getItem(routeEraseSeenKey) === "1";
 elements.routeEraseToggle.addEventListener("change", () => {
   state.routeEraseEnabled = elements.routeEraseToggle.checked;
   localStorage.setItem("meshcoreEraseLiveRoutes", String(state.routeEraseEnabled));
+  localStorage.setItem(routeEraseSeenKey, "1");
+  routeEraseNewDot.hidden = true;
   syncRoutePresentation();
 });
 

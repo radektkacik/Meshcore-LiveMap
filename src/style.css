@@ -117,6 +117,7 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon { display: block; }
 .hud-quick .node-search, .hud-quick .filter-actions { margin-top: 0; }
 .settings-toggle { position: relative; }
 .hud-layout-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); pointer-events: none; }
+.settings-new-dot:not([hidden]) { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); vertical-align: middle; }
 .hud-quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
 .hud-quick-actions > button, .hud-quick-actions .filter-toggle {
   min-width: 0; min-height: 36px; padding: 5px; border: 1px solid var(--line);
