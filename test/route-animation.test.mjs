@@ -39,7 +39,7 @@ test("laser crosses the next hop with a continuous trail and fades only at the e
   assert.ok(first.locations.at(-1)[1] < 15);
   assert.deepEqual(second.locations[1], [50, 15]);
   assert.ok(second.locations.at(-1)[0] > 50);
-  const fading = routeLaserFrame(plan, run.startedAt + run.travelMs + 300);
+  const fading = routeLaserFrame(plan, run.startedAt + run.travelMs + 550);
   assert.ok(fading.opacity > 0 && fading.opacity < 1);
   assert.deepEqual(fading.locations.at(-1), [51, 15]);
   assert.equal(routeLaserFrame(plan, 999), null);
