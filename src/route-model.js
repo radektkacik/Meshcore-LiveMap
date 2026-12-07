@@ -1,4 +1,4 @@
-import { isRouteVisible } from "./route-utils.js";
+import { isRouteVisible, packetPathHashBytes, parsePath } from "./route-utils.js";
 import { routeSegmentSnr } from "./route-snr.js";
 
 function parseTimestamp(value) {
@@ -26,6 +26,37 @@ export function routeTimestamp(packet, fallback = Date.now()) {
 
 function newestFirst(a, b) {
   return b.createdAt - a.createdAt || b.sequence - a.sequence;
+}
+
+export function mergePacketOccurrences(primary, archived, filters) {
+  const byRouteId = new Map();
+  for (const route of [...primary, ...archived]) {
+    if (!route || !isRouteVisible(route.packetType, route.hashBytes, filters)) continue;
+    const previous = byRouteId.get(route.id);
+    if (!previous || route.timestamp > previous.timestamp) byRouteId.set(route.id, route);
+  }
+  return [...byRouteId.values()].sort((a, b) => b.timestamp - a.timestamp);
+}
+
+export function archivePacketCandidates(archivePackets, filters, maxPathLength) {
+  const packets = [];
+  const pendingPrefixes = new Set();
+  for (const parent of archivePackets) {
+    const observations = parent.observations?.length ? parent.observations : [parent];
+    for (const observation of observations) {
+      const packet = { ...parent, ...observation };
+      const path = parsePath(packet);
+      if (!path.length || path.length > maxPathLength) continue;
+      const hashBytes = packetPathHashBytes(packet, path);
+      if (!isRouteVisible(Number(packet.payload_type), hashBytes, filters)) continue;
+      const resolved = Array.isArray(packet.resolved_path) && packet.resolved_path.some(Boolean);
+      if (!resolved) {
+        for (const prefix of path) pendingPrefixes.add(prefix);
+      }
+      packets.push({ hashBytes, packet, path, resolved });
+    }
+  }
+  return { packets, pendingPrefixes: [...pendingPrefixes] };
 }
 
 function traceObservationScore(route) {

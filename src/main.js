@@ -25,13 +25,7 @@ import { analyzePath, interpolatePath, nearestOnPath, profilePointAt, haversineK
 import { clampActivitySize } from "./activity-size.js";
 import { CLEAR, PARTIAL } from "./coverage.js";
 import { createElevationService, ElevationError } from "./elevation.js";
-import {
-  buildCsv,
-  exportFileName,
-  featureCollection,
-  multiLineFeature,
-  pointFeature,
-} from "./export-model.js";
+import { buildCsv, exportFileName } from "./export-model.js";
 import { HEALTH_EXPORT_COLUMNS, healthExportRows } from "./health-export.js";
 import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
@@ -54,13 +48,20 @@ import {
   nodeMatchesQuery,
   nodeMetric,
   parseNodeQuery,
-  rankNodesByMetric,
   rankNodeTiers,
-  resolveStatsField,
   validCoords,
 } from "./node-model.js";
-import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "./route-model.js";
-import { searchEntities } from "./search-model.js";
+import {
+  archivePacketCandidates,
+  buildNeighborIndex,
+  groupTraceObservations,
+  mergePacketOccurrences,
+  routeDetailSteps,
+  RouteStore,
+  RouteVersionState,
+  routeTimestamp,
+  summarizeArchiveLinks,
+} from "./route-model.js";
 import {
   applyStaticTranslations,
   formatDate,
@@ -1174,7 +1175,7 @@ function showPacketOnMap(occurrences) {
     const highlighted = route === newest;
     const openPacket = (event) => {
       L.DomEvent.stopPropagation(event);
-      openPacketDetail(route, event.latlng);
+      openPacketDetail(route);
     };
     for (const segment of routeSegments(route.points)) {
       const line = L.polyline(segment, {
@@ -1211,30 +1212,24 @@ function showPacketOnMap(occurrences) {
   showPacketFocusBar(hash, occurrences.length);
 }
 
-function mergePacketOccurrences(primary, extra) {
-  const byRouteId = new Map();
-  for (const route of [...primary, ...extra]) {
-    if (!route || !isRouteVisible(route.packetType, route.hashBytes, state)) continue;
-    const previous = byRouteId.get(route.id);
-    if (!previous || route.timestamp > previous.timestamp) byRouteId.set(route.id, route);
-  }
-  return [...byRouteId.values()].sort((a, b) => b.timestamp - a.timestamp);
+async function loadPacketOccurrences(hash) {
+  const data = await getJson(`/api/packet-routes?hash=${encodeURIComponent(hash)}`);
+  return historyRoutesFromPackets(data.packets || []);
 }
 
 async function openPacketByHash(hash, { showOnMap = false } = {}) {
   try {
-    const data = await getJson(`/api/packet-routes?hash=${encodeURIComponent(hash)}`);
-    const routes = await historyRoutesFromPackets(data.packets || []);
+    const routes = await loadPacketOccurrences(hash);
     if (routes.length) {
       if (showOnMap) showPacketOnMap(routes);
-      await openPacketDetail(routes[0]);
+      await openPacketDetail(routes[0], routes);
     }
   } catch (error) {
     console.error("Paket se nepodařilo otevřít", error);
   }
 }
 
-async function openPacketDetail(route, latlng = null) {
+async function openPacketDetail(route, archiveOccurrences) {
   if (!route) return;
   const hash = route.packetHash || String(route.id || "").split(":")[0];
   let occurrences = Array.isArray(route.traceRoutes) && route.traceRoutes.length
@@ -1242,8 +1237,8 @@ async function openPacketDetail(route, latlng = null) {
     : routeStore.packetOccurrences(hash, state, nowMs());
   if (!occurrences.length) occurrences = [route];
   try {
-    const data = await getJson(`/api/packet-routes?hash=${encodeURIComponent(hash)}`);
-    occurrences = mergePacketOccurrences(occurrences, await historyRoutesFromPackets(data.packets || []));
+    const archived = archiveOccurrences ?? await loadPacketOccurrences(hash);
+    occurrences = mergePacketOccurrences(occurrences, archived, state);
   } catch (error) {
     console.error("Výskyty paketu se nepodařilo načíst", error);
   }
@@ -1990,7 +1985,6 @@ function refreshOpenNodePopupActions() {
 
 function nodePopupContent(node, active) {
   const lastActivity = nodeActivityAt(node);
-  const rankNodes = [...state.nodeByKey.values()];
   const hashSize = (() => {
     const maxBytes = Number(node.multi_byte_max_hash_size) || 0;
     const baseBytes = Number(node.hash_size) || 0;
@@ -4279,94 +4273,6 @@ async function loadStats() {
   }
 }
 
-let networkTrendLoadedAt = 0;
-let networkTrendLoading = false;
-
-function renderNetworkTrend(series) {
-  const points = Array.isArray(series) ? series : [];
-  const chart = elements.statsNetworkTrendChart;
-  chart.replaceChildren();
-  chart.setAttribute("aria-label", t("stats.networkTrendAria"));
-  const width = 300;
-  const height = 64;
-  const pad = 5;
-  const values = points.flatMap((point) => [
-    point.nodes == null ? null : Number(point.nodes),
-    point.observers == null ? null : Number(point.observers),
-  ]).filter((value) => Number.isFinite(value));
-  if (!values.length) {
-    const empty = svgNode("text", { class: "trend-empty", x: width / 2, y: height / 2, "text-anchor": "middle" });
-    empty.textContent = t("stats.networkTrendEmpty");
-    chart.appendChild(empty);
-    elements.statsNetworkTrendSummary.textContent = "";
-    elements.statsNetworkTrend.hidden = false;
-    return;
-  }
-  const maxValue = Math.max(1, ...values);
-  const x = (index) => pad + (points.length <= 1 ? 0 : (index / (points.length - 1)) * (width - pad * 2));
-  const y = (value) => height - pad - (value / maxValue) * (height - pad * 2);
-  for (const ratio of [0.5, 1]) {
-    const lineY = height - pad - ratio * (height - pad * 2);
-    chart.appendChild(svgNode("line", {
-      class: "trend-grid",
-      x1: pad,
-      x2: width - pad,
-      y1: lineY,
-      y2: lineY,
-    }));
-  }
-  const linePath = (key) => {
-    let path = "";
-    let drawing = false;
-    points.forEach((point, index) => {
-      const value = point[key] == null ? NaN : Number(point[key]);
-      if (!Number.isFinite(value)) {
-        drawing = false;
-        return;
-      }
-      path += `${drawing ? "L" : "M"}${x(index).toFixed(1)},${y(value).toFixed(1)}`;
-      drawing = true;
-    });
-    return path;
-  };
-  chart.appendChild(svgNode("path", {
-    class: "trend-line-observers",
-    d: linePath("observers"),
-    fill: "none",
-  }));
-  chart.appendChild(svgNode("path", {
-    class: "trend-line-nodes",
-    d: linePath("nodes"),
-    fill: "none",
-  }));
-  const latest = (key) => {
-    for (let index = points.length - 1; index >= 0; index -= 1) {
-      if (points[index][key] != null && Number.isFinite(Number(points[index][key]))) return Number(points[index][key]);
-    }
-    return null;
-  };
-  elements.statsNetworkTrendSummary.textContent = t("stats.networkTrendSummary", {
-    nodes: latest("nodes") == null ? "—" : formatNumber(latest("nodes")),
-    observers: latest("observers") == null ? "—" : formatNumber(latest("observers")),
-  });
-  elements.statsNetworkTrend.hidden = false;
-}
-
-async function loadNetworkTrend(force = false) {
-  if (networkTrendLoading) return;
-  if (!force && networkTrendLoadedAt && Date.now() - networkTrendLoadedAt < 5 * 60_000) return;
-  networkTrendLoading = true;
-  try {
-    const data = await getJson("/api/packet-history?hours=168");
-    renderNetworkTrend(data.series || []);
-    networkTrendLoadedAt = Date.now();
-  } catch (error) {
-    console.error("Trend sítě se nepodařilo načíst", error);
-  } finally {
-    networkTrendLoading = false;
-  }
-}
-
 function svgNode(name, attributes = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
@@ -5328,7 +5234,7 @@ function renderFeedNow(groups, emptyText, { history = false } = {}) {
     const openDetail = (event) => {
       event?.preventDefault();
       event?.stopPropagation();
-      openPacketDetail(route, route.bounds?.isValid() ? route.bounds.getCenter() : null);
+      openPacketDetail(route);
     };
     item.addEventListener("click", openDetail);
     item.addEventListener("keydown", (event) => {
@@ -5728,30 +5634,13 @@ function clearArchivePresentation() {
   state.archiveLinks = [];
 }
 
-async function loadArchiveWindow(windowMs) {
-  const requestId = ++state.windowRequestId;
+async function loadArchiveWindow(windowMs, requestId) {
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
   const data = await getJson(`/api/history?${archiveQuery(windowMs, nowMs())}`);
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
-  const packets = [];
-  const pendingPrefixes = new Set();
-  for (const parent of data.packets || []) {
-    const observations = parent.observations?.length ? parent.observations : [parent];
-    for (const observation of observations) {
-      const packet = { ...parent, ...observation };
-      const path = parsePath(packet);
-      if (!path.length || path.length > MAX_ROUTE_PATH_LENGTH) continue;
-      const hashBytes = packetPathHashBytes(packet, path);
-      if (!isRouteVisible(Number(packet.payload_type), hashBytes, state)) continue;
-      const resolved = Array.isArray(packet.resolved_path) ? packet.resolved_path : [];
-      if (!resolved.some(Boolean)) {
-        for (const prefix of path) pendingPrefixes.add(prefix);
-      }
-      packets.push({ hashBytes, packet, path, resolved: resolved.some(Boolean) });
-    }
-  }
-  if (pendingPrefixes.size) await resolvePrefixes([...pendingPrefixes]);
+  const { packets, pendingPrefixes } = archivePacketCandidates(data.packets || [], state, MAX_ROUTE_PATH_LENGTH);
+  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes);
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = new Map();
   for (const { hashBytes, packet, path, resolved } of packets) {
@@ -5939,6 +5828,7 @@ function renderArchiveViewport(routes) {
 async function setRouteWindow(windowMs) {
   const requestedWindowMs = Number(windowMs);
   const previousWindowMs = state.routeWindowMs;
+  const requestId = ++state.windowRequestId;
   clearCachedRoutes();
   state.routeWindowMs = requestedWindowMs;
   if (previousWindowMs !== requestedWindowMs) {
@@ -5958,18 +5848,17 @@ async function setRouteWindow(windowMs) {
     syncRoutePresentation();
     return;
   }
-  state.windowRequestId += 1;
   state.archiveLoading = true;
   clearLivePresentation();
   clearArchivePresentation();
   updateRouteCount();
   updateFeed([], t("feed.loadingHistory"), { immediate: true });
   try {
-    await loadArchiveWindow(requestedWindowMs);
+    await loadArchiveWindow(requestedWindowMs, requestId);
   } catch (error) {
     console.error("Historii tras se nepodařilo načíst", error);
   } finally {
-    if (state.routeWindowMs === requestedWindowMs) {
+    if (requestId === state.windowRequestId) {
       state.archiveLoading = false;
       updateRouteCount();
     }
@@ -8025,7 +7914,7 @@ elements.profileQrDownload.addEventListener("click", () => {
   link.click();
 });
 
-const feedbackController = createFeedbackController({ elements, getJson, postJson, formatNodeDate });
+createFeedbackController({ elements, getJson, postJson, formatNodeDate });
 companionTraceController = createCompanionTraceController({
   allNodes: () => [...state.nodeByKey.values()],
   // TRACE payloads contain the planned route, not necessarily observed hops.
@@ -8097,8 +7986,8 @@ async function start() {
   setInterval(watchPacketStream, 30_000);
   setInterval(rebuildNeighborIndex, 5_000);
   setInterval(() => {
-    if (state.routeWindowMs !== 0) {
-      void loadArchiveWindow(state.routeWindowMs)
+    if (state.routeWindowMs !== 0 && !state.archiveLoading) {
+      void loadArchiveWindow(state.routeWindowMs, ++state.windowRequestId)
         .catch((error) => console.error("Obnova historie selhala", error));
     }
   }, ARCHIVE_REFRESH_MS);

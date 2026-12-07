@@ -1,10 +1,10 @@
-import { createHmac, randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { execFileSync, fork } from "node:child_process";
 import { Worker } from "node:worker_threads";
 import { tmpdir } from "node:os";
-import { dirname, extname, join, normalize } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { TimeBoundRingBuffer } from "./backend-utils.mjs";
 import { createNodeMetricsStore } from "./node-metrics.mjs";
 import { createPacketStore } from "./packet-store.mjs";
@@ -14,12 +14,11 @@ import { createCzHealthHubStore } from "./czhealth-hub-store.mjs";
 import { createCzHealthHubSync } from "./czhealth-hub-sync.mjs";
 import { createVisitStatsStore } from "./visit-stats.mjs";
 import { createFeedbackStore } from "./feedback.mjs";
-import { createPhotoStore, detectImage, PhotoError } from "./photos.mjs";
+import { createPhotoStore } from "./photos.mjs";
 import { createNodeInfoStore } from "./node-info.mjs";
 import { createCommentStore } from "./comments.mjs";
-import { fetchRepeaterPage, findRepeaterPage, validRepeaterSlug } from "./repeater-pages.mjs";
+import { fetchRepeaterPage, validRepeaterSlug } from "./repeater-pages.mjs";
 import { createTelegramNotifier } from "./notify.mjs";
-import { escapeHtml } from "./html.mjs";
 import { createAdminAuth } from "./admin-auth.mjs";
 import { createAdminPages } from "./admin-pages.mjs";
 import { createCollectors } from "./collectors.mjs";
@@ -31,7 +30,7 @@ import { createTurnstile } from "./turnstile.mjs";
 import { createMqttIngest } from "./mqtt-ingest.mjs";
 import { packetToStoreRow } from "./packet-row.mjs";
 import { createLegacyPages } from "./legacy-pages.mjs";
-import { createRateLimiter, formatCsDate, hashIp, methodNotAllowed, safeEqualText } from "./http-utils.mjs";
+import { createRateLimiter, formatCsDate, methodNotAllowed, safeEqualText } from "./http-utils.mjs";
 
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "0.0.0.0";
@@ -225,7 +224,6 @@ let workerAdvertCounts = new Map();
 let statsCache = null;
 let statsCacheWrittenAt = 0;
 const workerDistinct = { at: 0, day: null, hour: null };
-let statsRefreshActive = false;
 const resolveCache = new Map();
 const allowedApiPaths = [
   "/api/nodes",
@@ -381,28 +379,6 @@ function sendStatsCache(response, stale) {
     ...(stale ? { "X-Data-Stale": "1" } : {}),
   });
   response.end(statsCache.body);
-}
-
-async function refreshStatsCache() {
-  if (statsRefreshActive) return;
-  statsRefreshActive = true;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), upstreamTimeoutMs);
-  timeout.unref();
-  try {
-    const response = await fetch(`${upstream}/api/stats`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`CoreScope returned HTTP ${response.status}`);
-    const body = Buffer.from(await response.arrayBuffer());
-    storeStatsCache(body, response.headers.get("content-type"));
-  } catch (error) {
-    console.error(`Stats refresh failed: ${error.message}`);
-  } finally {
-    clearTimeout(timeout);
-    statsRefreshActive = false;
-  }
 }
 
 function localPacketsLastHour() {
