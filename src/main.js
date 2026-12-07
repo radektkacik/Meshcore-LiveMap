@@ -272,7 +272,7 @@ if (elements.fontSizeSelect) {
   });
 }
 elements.animationToggle.checked = localStorage.getItem("meshcoreAnimateRoutes") !== "false";
-elements.routeEraseToggle.checked = localStorage.getItem("meshcoreEraseLiveRoutes") !== "false";
+elements.routeEraseToggle.checked = localStorage.getItem("meshcoreEraseLiveRoutes") === "true";
 
 function initialRouteRetentionMs() {
   const fromUrl = Number(INITIAL_PARAMS.get("retention")) * 1000;
