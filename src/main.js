@@ -36,7 +36,7 @@ import { HEALTH_EXPORT_COLUMNS, healthExportRows } from "./health-export.js";
 import { FIRMWARE_NONE, firmwareGroups, firmwareKey, firmwareMatches, firmwareShortLabel } from "./firmware-filter.js";
 import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
-import { createRouteLaserPlanner, routeAnimationFps, routeLaserFrame } from "./route-animation.js";
+import { createPacketLaserBuffer, planRouteLaser, routeAnimationFps, routeLaserFrame } from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
 import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
@@ -520,6 +520,8 @@ async function setBaseLayer(key) {
 
 const nodeLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
+const packetLaserRoutes = new Map();
+const packetLaserBuffer = createPacketLaserBuffer(playPacketLaser);
 const companionTraceLayer = L.layerGroup().addTo(map);
 const observerLayer = L.layerGroup();
 const selectedRouteLayer = L.layerGroup().addTo(map);
@@ -2958,6 +2960,8 @@ function routesSuppressed() {
 function applyRouteVisibility() {
   const hidden = routesSuppressed();
   if (hidden) {
+    packetLaserBuffer.clear();
+    packetLaserRoutes.clear();
     if (map.hasLayer(routeLayer)) map.removeLayer(routeLayer);
     if (map.hasLayer(selectedRouteLayer)) map.removeLayer(selectedRouteLayer);
     snrLabelLayer.clearLayers();
@@ -5917,6 +5921,8 @@ function rebuildNeighborIndex() {
 }
 
 function clearLivePresentation() {
+  packetLaserBuffer.clear();
+  packetLaserRoutes.clear();
   for (const rendered of state.activeRoutes.values()) routeLayer.removeLayer(rendered.group);
   state.activeRoutes.clear();
   updateRouteAnimation();
@@ -6204,8 +6210,12 @@ function syncRoutePresentationCore(now = nowMs()) {
   saveRouteCache(visibleRoutes);
   const viewport = map.getBounds().pad(0.25);
   const frameTime = performance.now();
-  const renderedRoutes = visibleRoutes
-    .filter((route) => !state.animationEnabled || route.flash?.endsAt > frameTime)
+  for (const [id, route] of packetLaserRoutes) {
+    if (route.flash.endsAt <= frameTime) packetLaserRoutes.delete(id);
+  }
+  const animatedRoutes = [...packetLaserRoutes.values()]
+    .filter((route) => isRouteVisible(route.packetType, route.hashBytes, state));
+  const renderedRoutes = (state.animationEnabled ? animatedRoutes : visibleRoutes)
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
   const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
@@ -6263,6 +6273,7 @@ function animateRoutes(timestamp) {
         if (timestamp >= laser.endsAt) {
           routeLayer.removeLayer(rendered.group);
           state.activeRoutes.delete(id);
+          packetLaserRoutes.delete(id);
           continue;
         }
         const frame = routeLaserFrame(laser, timestamp);
@@ -6291,9 +6302,18 @@ function updateRouteAnimation() {
   if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
 }
 
-const planRouteLaser = createRouteLaserPlanner();
+function playPacketLaser(route, time) {
+  if (!state.animationEnabled || state.routeWindowMs !== 0 || !map.hasLayer(routeLayer)
+    || !isRouteVisible(route.packetType, route.hashBytes, state)) return;
+  const flash = planRouteLaser(route.points, time);
+  if (!flash) return;
+  packetLaserRoutes.set(route.id, { ...route, flash });
+  syncRoutePresentation();
+}
 
 async function handlePacket(packet, { live = false } = {}) {
+  let finishLaserObservation;
+  let observedRoute;
   try {
     companionTraceController?.observePacket(packet);
     updateAdvertNode(packet);
@@ -6309,21 +6329,24 @@ async function handlePacket(packet, { live = false } = {}) {
     const observerId = packet.observer_id || "observer";
     const routeId = `${packet.hash}:${observerId}`;
     const versionId = `${routeId}:${JSON.stringify(path)}`;
+    if (live && state.animationEnabled && state.routeWindowMs === 0 && map.hasLayer(routeLayer)
+      && isRouteVisible(packet.payload_type, hashBytes, state)) {
+      finishLaserObservation = packetLaserBuffer.observe(packet.hash);
+    }
     await routeVersions.run(versionId, async () => {
       await resolvePrefixes(path);
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
       const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
-      if (live && state.animationEnabled && state.routeWindowMs === 0 && !routesSuppressed()
-        && isRouteVisible(route.packetType, route.hashBytes, state)) {
-        route.flash = planRouteLaser(route, performance.now());
-      }
       routeStore.addLive(route);
+      observedRoute = route;
       if (!suppressRoutePresentation) syncRoutePresentation();
       return true;
     });
   } catch (error) {
     console.error(error);
+  } finally {
+    finishLaserObservation?.(observedRoute);
   }
 }
 
@@ -7367,6 +7390,10 @@ elements.otherTypesToggle.addEventListener("change", () => {
 
 elements.animationToggle.addEventListener("change", () => {
   state.animationEnabled = elements.animationToggle.checked;
+  if (!state.animationEnabled) {
+    packetLaserBuffer.clear();
+    packetLaserRoutes.clear();
+  }
   localStorage.setItem("meshcoreAnimateRoutes", String(state.animationEnabled));
   syncRoutePresentation();
 });
