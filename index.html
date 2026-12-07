@@ -49,7 +49,7 @@
               <small>live mapa</small>
             </div>
             <button id="settings-toggle" class="external-link settings-toggle" type="button" aria-label="Nastavení" title="Nastavení" aria-haspopup="dialog" aria-controls="settings-dialog">
-              <span class="settings-new-dot" aria-hidden="true" hidden></span>
+              <span class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
             </button>
             <button id="theme-toggle" class="external-link theme-toggle" type="button" aria-label="Přepnout světlé a tmavé téma" title="Přepnout světlé a tmavé téma">
@@ -140,9 +140,10 @@
               <span><strong>Animovat trasy</strong></span>
             </label>
 
-            <label class="packet-filter">
+            <label class="packet-filter settings-new-dot-anchor">
               <input id="route-erase-toggle" type="checkbox" />
-              <span><strong>Postupné mizení tras</strong> <span id="route-erase-new-dot" class="settings-new-dot" title="Novinka" aria-hidden="true" hidden></span></span>
+              <span><strong>Postupné mizení tras</strong></span>
+              <span id="route-erase-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
             </label>
 
             <label class="packet-filter">

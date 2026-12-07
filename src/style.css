@@ -104,7 +104,8 @@ button { color: inherit; }
 .telemetry-filter-with-info > a { position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 30px; height: 30px; color: var(--green); font-size: 1rem; text-decoration: none; border-radius: 5px; }
 .telemetry-filter-with-info > a:hover { background: var(--line); }
 .settings-new-dot:not([hidden]) { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); vertical-align: middle; }
-.settings-toggle .settings-new-dot { position: absolute; top: 2px; right: 2px; pointer-events: none; }
+.settings-new-dot-corner { position: absolute; top: var(--new-dot-inset, 2px); right: var(--new-dot-inset, 2px); pointer-events: none; }
+.settings-new-dot-anchor { position: relative; --new-dot-inset: 4px; }
 html[data-theme="muted"] .hud { background: #f4f5f3; }
 html[data-theme="muted"] .standard-basemap .leaflet-tile { filter: saturate(0.24) contrast(0.84) brightness(1.07); }
 .theme-toggle .theme-icon-moon { display: none; }
