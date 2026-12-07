@@ -8,6 +8,17 @@ html[data-season="christmas"][data-theme="dark"] .hud-header {
   background: linear-gradient(110deg, #303325, #1d3129 80%);
 }
 
+html[data-season="christmas"] .logo-button::after {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  width: 34px;
+  height: 25px;
+  background: url("./christmas-hat.svg") center / contain no-repeat;
+  pointer-events: none;
+  content: "";
+}
+
 html[data-season="christmas"] .beta-badge {
   background: #9f3543;
 }
