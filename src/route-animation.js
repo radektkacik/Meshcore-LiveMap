@@ -3,8 +3,8 @@ import { haversineKm } from "./los.js";
 export const NORMAL_ROUTE_ANIMATION_FPS = 10;
 export const HEAVY_ROUTE_ANIMATION_FPS = 7;
 export const HEAVY_ROUTE_COUNT = 120;
-const ROUTE_HOLD_MS = 1_000;
-const ROUTE_ERASE_MS = 4_000;
+const ROUTE_HOLD_MS = 2_000;
+const ROUTE_ERASE_MS = 8_000;
 export const LIVE_ROUTE_DRAW_MS = ROUTE_HOLD_MS + ROUTE_ERASE_MS;
 
 export function routeAnimationFps(routeCount) {
