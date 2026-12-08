@@ -40,9 +40,8 @@ import { createPerfMonitor } from "./perf.js";
 import {
   createRouteErasePlan,
   LIVE_ROUTE_DRAW_MS,
-  remainingRouteSegment,
+  erasedRouteHops,
   routeAnimationFps,
-  routeEraseProgress,
   routeTrimDashOffset,
 } from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
@@ -5362,6 +5361,7 @@ function renderRoute(route, { archive = false } = {}) {
       ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
       shownAt: route.shownAt,
       firstVisible: 0,
+      removedHops: 0,
     };
     updateRouteErasure(rendered, performance.now());
   }
@@ -6296,20 +6296,24 @@ function projectRouteDashPoint(point, zoom) {
 
 function updateRouteErasure(rendered, timestamp) {
   const erasure = rendered.erasure;
-  const erasedDistance = erasure.distance * routeEraseProgress(timestamp - erasure.shownAt);
-  if (erasedDistance <= 0) return;
+  const removedHops = erasedRouteHops(erasure.hops, timestamp - erasure.shownAt);
+  const zoom = map.getZoom();
+  if (!removedHops || removedHops < erasure.removedHops
+    || (removedHops === erasure.removedHops && zoom === erasure.zoom)) return;
+  erasure.removedHops = removedHops;
+  erasure.zoom = zoom;
   while (erasure.firstVisible < erasure.segments.length
-    && erasedDistance >= erasure.segments[erasure.firstVisible].end) {
+    && removedHops >= erasure.segments[erasure.firstVisible].end) {
     rendered.lines[erasure.firstVisible].setLatLngs([]);
     erasure.firstVisible += 1;
   }
   const segment = erasure.segments[erasure.firstVisible];
-  if (segment && erasedDistance > segment.start) {
+  if (segment && removedHops > segment.start) {
     const line = rendered.lines[erasure.firstVisible];
-    const remaining = remainingRouteSegment(segment, erasedDistance);
-    const dashOffset = routeTrimDashOffset(segment, remaining, map.getZoom(), projectRouteDashPoint) % 16;
+    const firstHop = removedHops - segment.start;
+    const dashOffset = routeTrimDashOffset(segment, firstHop, zoom, projectRouteDashPoint) % 16;
     line.options.routeTrimOffset = dashOffset;
-    line.setLatLngs(remaining);
+    line.setLatLngs(segment.points.slice(firstHop));
     line.getElement?.()?.style.setProperty("--route-trim-offset", `${dashOffset}px`);
   }
 }
