@@ -1,5 +1,3 @@
-import { haversineKm } from "./los.js";
-
 export const NORMAL_ROUTE_ANIMATION_FPS = 10;
 export const HEAVY_ROUTE_ANIMATION_FPS = 7;
 export const HEAVY_ROUTE_COUNT = 120;
@@ -14,51 +12,34 @@ export function routeAnimationFps(routeCount) {
     : NORMAL_ROUTE_ANIMATION_FPS;
 }
 
-export function routeEraseProgress(elapsedMs) {
-  return Math.max(0, Math.min(1, (elapsedMs - ROUTE_HOLD_MS) / ROUTE_ERASE_MS));
+export function erasedRouteHops(hops, elapsedMs) {
+  if (elapsedMs >= LIVE_ROUTE_DRAW_MS) return hops;
+  if (elapsedMs < ROUTE_HOLD_MS || hops <= 1) return 0;
+  return 1 + Math.floor((elapsedMs - ROUTE_HOLD_MS) * (hops - 1) / ROUTE_ERASE_MS);
 }
 
 export function createRouteErasePlan(paths) {
-  let distance = 0;
-  const segments = paths.map((points) => {
-    const start = distance;
-    const stations = [distance];
-    for (let i = 1; i < points.length; i += 1) {
-      const [lat, lon] = points[i - 1];
-      const [nextLat, nextLon] = points[i];
-      distance += haversineKm({ lat, lon }, { lat: nextLat, lon: nextLon });
-      stations.push(distance);
-    }
-    return { points, stations, start, end: distance };
+  let hops = 0;
+  const segments = paths.map((path) => {
+    const points = path.filter(([lat, lon], index) => {
+      const previous = path[index - 1];
+      return !previous || previous[0] !== lat || previous[1] !== lon;
+    });
+    const start = hops;
+    hops += Math.max(0, points.length - 1);
+    return { points, start, end: hops };
   });
-  return { segments, distance };
+  return { segments, hops };
 }
 
-export function remainingRouteSegment(segment, erasedDistance) {
-  if (erasedDistance <= segment.start) return segment.points;
-  if (erasedDistance >= segment.end) return [];
-  const next = segment.stations.findIndex((station) => station > erasedDistance);
-  const [lat, lon] = segment.points[next - 1];
-  const [nextLat, nextLon] = segment.points[next];
-  const from = segment.stations[next - 1];
-  const fraction = (erasedDistance - from) / (segment.stations[next] - from);
-  return [
-    [lat + (nextLat - lat) * fraction, lon + (nextLon - lon) * fraction],
-    ...segment.points.slice(next),
-  ];
-}
-
-export function routeTrimDashOffset(segment, remaining, zoom, project) {
-  const first = segment.points.length - remaining.length;
+export function routeTrimDashOffset(segment, first, zoom, project) {
   if (segment.dashProjection?.zoom !== zoom) {
     const points = segment.points.map((point) => project(point, zoom));
     const stations = [0];
     for (let i = 1; i < points.length; i += 1) {
       stations.push(stations[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
     }
-    segment.dashProjection = { zoom, points, stations };
+    segment.dashProjection = { zoom, stations };
   }
-  const { points, stations } = segment.dashProjection;
-  const cut = project(remaining[0], zoom);
-  return stations[first] + Math.hypot(cut.x - points[first].x, cut.y - points[first].y);
+  return segment.dashProjection.stations[first];
 }
