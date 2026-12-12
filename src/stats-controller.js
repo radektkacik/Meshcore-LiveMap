@@ -1,10 +1,10 @@
 import { escapeHtml } from "../html.mjs";
+import { registerFeatureNotice } from "./feature-notices.js";
 import { formatDateTime, formatDecimal, formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
 import { rankNodesByMetric, resolveStatsField } from "./node-model.js";
 
 const STATS_ROLES = new Set(["repeater", "room", "sensor"]);
 const CHANGE_METRIC = "usefulness-change";
-const CHANGE_METRIC_SEEN_KEY = "meshcore.usefulnessChangeSeen";
 
 export function createStatsController({
   elements,
@@ -22,10 +22,11 @@ export function createStatsController({
   const usefulnessByPeriod = new Map();
   const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
   const statsToggleLabel = elements.statsToggle.querySelector("#stats-toggle-label");
-  const usefulnessChangeDots = [
+  const markChangeSeen = registerFeatureNotice(
+    "meshcore.usefulnessChangeSeen",
     elements.statsToggle.querySelector("#stats-toggle-new-dot"),
     elements.statsMetric.labels[0].querySelector("#usefulness-change-new-dot"),
-  ];
+  );
 
   function formatValue(field, value) {
     return field.endsWith("_score") ? formatPercent(value) : formatNumber(value);
@@ -188,8 +189,6 @@ export function createStatsController({
   }
 
   function bind() {
-    let changeSeen = localStorage.getItem(CHANGE_METRIC_SEEN_KEY) === "1";
-    for (const dot of usefulnessChangeDots) dot.hidden = changeSeen;
     elements.statsToggle.addEventListener("click", () => {
       const show = elements.statsPanel.hidden;
       elements.statsPanel.hidden = !show;
@@ -219,11 +218,7 @@ export function createStatsController({
       threeDayOption.disabled = !showChanges;
       renderStats();
       if (showChanges) {
-        if (!changeSeen) {
-          changeSeen = true;
-          for (const dot of usefulnessChangeDots) dot.hidden = true;
-          localStorage.setItem(CHANGE_METRIC_SEEN_KEY, "1");
-        }
+        markChangeSeen();
         void loadUsefulnessChanges();
       }
     });

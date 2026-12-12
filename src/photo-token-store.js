@@ -1,8 +1,10 @@
+import { browserStorage } from "./settings.js";
+
 const STORAGE_KEY = "meshcorePhotoManageTokens";
 const MAX_TOKENS = 500;
 const MAX_UPLOADS = 50;
 
-export function createPhotoTokenStore(storage = globalThis.localStorage) {
+export function createPhotoTokenStore(storage = browserStorage()) {
   function read() {
     try {
       const value = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");

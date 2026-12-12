@@ -1,4 +1,5 @@
-const STORAGE_KEY = "meshcoreLocale";
+import { keys, settings } from "./settings.js";
+
 const LOCALES = ["cs", "en"];
 const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
@@ -1597,10 +1598,10 @@ function resolveLocale() {
   try {
     const requested = new URLSearchParams(window.location.search).get("lang");
     if (LOCALES.includes(requested)) {
-      window.localStorage.setItem(STORAGE_KEY, requested);
+      settings.set(keys.locale, requested);
       return requested;
     }
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = settings.get(keys.locale);
     if (LOCALES.includes(stored)) return stored;
   } catch {
     return "cs";
@@ -1617,13 +1618,7 @@ export function getLocale() {
 export function setLocale(next) {
   if (!LOCALES.includes(next)) return;
   locale = next;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      return;
-    }
-  }
+  settings.set(keys.locale, next);
 }
 
 export function localeTag() {

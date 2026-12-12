@@ -1,7 +1,9 @@
+import { browserStorage } from "./settings.js";
+
 const STORAGE_KEY = "meshcoreNodeInfoTokens";
 const MAX_TOKENS = 500;
 
-export function createNodeInfoTokenStore(storage = globalThis.localStorage) {
+export function createNodeInfoTokenStore(storage = browserStorage()) {
   function read() {
     try {
       const value = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");

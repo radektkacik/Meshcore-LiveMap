@@ -7,6 +7,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 export function createPhotoUploadController({
   appPath,
   elements,
+  getJson,
   manage,
   onPublished = () => {},
   onUploaded = () => {},
@@ -81,15 +82,6 @@ export function createPhotoUploadController({
       autoApprove = false;
     }
     if (elements.photoDialog.open) elements.photoNote.textContent = noteText();
-  }
-
-  async function getJson(path) {
-    const response = await fetch(appPath(path), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    return response.json();
   }
 
   function resetDialog() {

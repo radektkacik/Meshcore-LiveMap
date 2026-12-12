@@ -6,6 +6,7 @@ import { installTwoByteTraceSupport, measuredTraceSnrs, partialTraceSnrs, traceS
 import { suggestReplacement, suggestTracePath } from "./trace-suggestion.js";
 import { getPreferredRepeater, setPreferredRepeater } from "./trace-preferred.js";
 import { getLocale, t } from "./i18n.js";
+import { browserStorage } from "./settings.js";
 
 export function createCompanionTraceController({ elements, allNodes, neighbors = () => new Map(), onPathChange = () => {} }) {
   let connection = null;
@@ -29,10 +30,6 @@ export function createCompanionTraceController({ elements, allNodes, neighbors =
     renderPath();
   }
   let preferredKey = null;
-
-  function storage() {
-    try { return globalThis.localStorage; } catch { return null; }
-  }
 
   function preferredNode() {
     const node = allNodes().find((candidate) => String(candidate.public_key || "").toLowerCase() === preferredKey && candidate.role === "repeater");
@@ -290,7 +287,7 @@ export function createCompanionTraceController({ elements, allNodes, neighbors =
       await waitForConnected(candidate);
       selfInfo = await candidate.getSelfInfo(15_000);
       if (connection !== candidate) throw new Error(t("companionTrace.connectionLost"));
-      preferredKey = getPreferredRepeater(storage(), bytesToHex(selfInfo.publicKey));
+      preferredKey = getPreferredRepeater(browserStorage(), bytesToHex(selfInfo.publicKey));
       seedPreferred();
       setStatus(t("companionTrace.status.connected", {
         name: selfInfo.name || "Companion",
@@ -420,7 +417,7 @@ export function createCompanionTraceController({ elements, allNodes, neighbors =
   elements.companionTracePreferredSave.addEventListener("click", () => {
     if (!connected() || !path.length || sending || suggesting) return;
     const companionKey = bytesToHex(selfInfo.publicKey);
-    if (!setPreferredRepeater(storage(), companionKey, path[0])) {
+    if (!setPreferredRepeater(browserStorage(), companionKey, path[0])) {
       setStatus(t("companionTrace.preferredStorageError"), true);
       return;
     }
@@ -429,7 +426,7 @@ export function createCompanionTraceController({ elements, allNodes, neighbors =
   });
   elements.companionTracePreferredForget.addEventListener("click", () => {
     if (!connected() || sending || !preferredKey) return;
-    if (!setPreferredRepeater(storage(), bytesToHex(selfInfo.publicKey), null)) {
+    if (!setPreferredRepeater(browserStorage(), bytesToHex(selfInfo.publicKey), null)) {
       setStatus(t("companionTrace.preferredStorageError"), true);
       return;
     }
