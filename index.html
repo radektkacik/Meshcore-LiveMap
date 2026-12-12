@@ -90,7 +90,10 @@
             <div class="map-actions">
               <button id="node-list-toggle" type="button">Nody</button>
               <button id="activity-toggle" type="button" aria-pressed="false">Aktivita</button>
-              <button id="stats-toggle" type="button" aria-pressed="false">Statistiky</button>
+              <button id="stats-toggle" class="settings-new-dot-anchor" type="button" aria-pressed="false">
+                <span id="stats-toggle-label">Statistiky</span>
+                <span id="stats-toggle-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              </button>
               <button id="los-toggle" type="button" aria-pressed="false" title="Změřit přímou viditelnost mezi dvěma body">LOS</button>
               <button id="coverage-toggle" type="button" aria-pressed="false" title="Simulovat pokrytí terénu z jednoho bodu">Pokrytí</button>
               <button id="export-toggle" type="button" class="wide" title="Stáhnout nody, observery nebo trasy jako CSV či GeoJSON">Export</button>
