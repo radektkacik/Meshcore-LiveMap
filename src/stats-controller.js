@@ -21,7 +21,11 @@ export function createStatsController({
   let windowValue = "24h";
   const usefulnessByPeriod = new Map();
   const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
-  const usefulnessChangeDot = elements.statsMetric.labels[0].querySelector("#usefulness-change-new-dot");
+  const statsToggleLabel = elements.statsToggle.querySelector("#stats-toggle-label");
+  const usefulnessChangeDots = [
+    elements.statsToggle.querySelector("#stats-toggle-new-dot"),
+    elements.statsMetric.labels[0].querySelector("#usefulness-change-new-dot"),
+  ];
 
   function formatValue(field, value) {
     return field.endsWith("_score") ? formatPercent(value) : formatNumber(value);
@@ -184,11 +188,12 @@ export function createStatsController({
   }
 
   function bind() {
-    usefulnessChangeDot.hidden = localStorage.getItem(CHANGE_METRIC_SEEN_KEY) === "1";
+    let changeSeen = localStorage.getItem(CHANGE_METRIC_SEEN_KEY) === "1";
+    for (const dot of usefulnessChangeDots) dot.hidden = changeSeen;
     elements.statsToggle.addEventListener("click", () => {
       const show = elements.statsPanel.hidden;
       elements.statsPanel.hidden = !show;
-      elements.statsToggle.textContent = show ? t("stats.hide") : t("stats.show");
+      statsToggleLabel.textContent = show ? t("stats.hide") : t("stats.show");
       elements.statsToggle.setAttribute("aria-pressed", String(show));
       if (show) {
         renderNetworkSummary();
@@ -202,7 +207,7 @@ export function createStatsController({
 
     elements.statsClose.addEventListener("click", () => {
       elements.statsPanel.hidden = true;
-      elements.statsToggle.textContent = t("stats.show");
+      statsToggleLabel.textContent = t("stats.show");
       elements.statsToggle.setAttribute("aria-pressed", "false");
     });
 
@@ -214,8 +219,9 @@ export function createStatsController({
       threeDayOption.disabled = !showChanges;
       renderStats();
       if (showChanges) {
-        if (!usefulnessChangeDot.hidden) {
-          usefulnessChangeDot.hidden = true;
+        if (!changeSeen) {
+          changeSeen = true;
+          for (const dot of usefulnessChangeDots) dot.hidden = true;
           localStorage.setItem(CHANGE_METRIC_SEEN_KEY, "1");
         }
         void loadUsefulnessChanges();
