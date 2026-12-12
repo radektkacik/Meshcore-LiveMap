@@ -13,7 +13,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ### Příprava
 
-- [ ] **1. Porovnat větve a rozpracované změny.** Prověřit zejména výpočet advertů ve workeru a diagnostiku `/api/nodes`, které už má produkce. Na betě ověřovat stejný technický základ. Zachovat rozpracované změny a oddělit experimentální vzhled od produkce.
+- [x] **1. Sjednotit betu s produkcí.** [a599411](https://github.com/radektkacik/Meshcore-LiveMap/commit/a599411) – 12. 12. 2026 převzaly beta i `main` produkční kód `c895623` včetně výpočtu advertů ve workeru a diagnostiky `/api/nodes`. Na VPS ověřena shoda kontrolních součtů backendu a souborů závislostí. V prohlížeči ověřeny stejné styly, ovládací prvky, 1 187 nodů a živý příjem na obou instancích. Původní beta je ve větvi `archive/beta-before-align-20261212`.
 - [ ] **2. Doplnit testy v prohlížeči.** Použít opakovatelné vzorky paketů. Pokrýt načtení mapy, výpadek a obnovu SSE, trasy, historii, filtry, detail nodu, telemetrii, statistiky, tečky novinek, jazyky a mobilní zobrazení. Pořídit výchozí snímky pro vizuální porovnání.
 
 ### Dostupnost a výkon
