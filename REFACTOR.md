@@ -25,7 +25,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ### Postupné rozdělení kódu
 
-- [x] **7. Sdílené funkce frontendu.** [f65286b](https://github.com/radektkacik/Meshcore-LiveMap/commit/f65286b) – `feature-notices.js`, `settings.js` a `api-client.js`. Na betě 12. 12. 2026 ověřeno zachování nastavení a přečtených novinek po obnovení stránky i přepínání období při obráceném pořadí odpovědí. Testy: 256 úspěšných, 3 přeskočené. Produkce čeká na schválení.
+- [x] **7. Sdílené funkce frontendu.** Beta `f65286b`, produkce `c895623` – `feature-notices.js`, `settings.js` a `api-client.js`. Dne 12. 12. 2026 v obou prostředích ověřeno zachování nastavení a přečtených novinek po obnovení stránky i rychlé přepínání období statistik. Na betě ověřeno také obrácené pořadí odpovědí. Testy: beta 256 úspěšných, produkce 254 úspěšných, v obou 3 přeskočené.
 - [ ] **8. Vyčlenit samostatné panely z `src/main.js`.** Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
 - [ ] **9. Rozdělit backend.** Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
 - [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.

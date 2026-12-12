@@ -34,6 +34,7 @@
 
 ### Produkce 2026-12-12
 
+- `20261212T214630Z` – frontend `20261212-2146-c895623`, sjednocení nastavení, indikátorů novinek a klienta JSON API bez restartu služby. Ověřeny MQTT, témata, písmo, mizení tras a statistiky. Návrat na `20261212-2122-79f34ed` přes `./deploy/update-vps.sh --rollback-frontend 20261212T214630Z`.
 - `20261212T212248Z` – frontend `20261212-2122-79f34ed` bez restartu služby a MQTT, 15/15 kontrol verze uspělo. Předchozí build `20261212-1224-e56a0b9` je uložen pro `./deploy/update-vps.sh --rollback-frontend 20261212T212248Z`.
 
 ### Ověření nasazení 2026-12-12 (beta)
