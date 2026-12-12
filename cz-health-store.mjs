@@ -100,10 +100,7 @@ function ensureColumn(db, table, column, definition) {
   }
 }
 
-export function createCzHealthStore(dbPath, {
-  retentionMs = 90 * DAY_MS,
-} = {}) {
-  const db = openSqliteStore(dbPath);
+function initializeSchema(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS health_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -198,7 +195,14 @@ export function createCzHealthStore(dbPath, {
   ensureColumn(db, "health_latest", "humidity_pct", "REAL");
   ensureColumn(db, "health_latest", "summary_json", "TEXT");
   ensureColumn(db, "health_config", "regions_present", "INTEGER NOT NULL DEFAULT 1");
+}
 
+export function createCzHealthStore(dbPath, {
+  retentionMs = 90 * DAY_MS,
+  readonly = false,
+} = {}) {
+  const db = openSqliteStore(dbPath, { readonly });
+  if (!readonly) initializeSchema(db);
   const insertMessage = db.prepare(`
     INSERT INTO health_messages (
       message_key, prefix, node_key, kind, format_version, observed_at, base_at, device_time,

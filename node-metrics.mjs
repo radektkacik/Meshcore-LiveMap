@@ -19,15 +19,7 @@ function finiteNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
-export function createNodeMetricsStore(dbPath, {
-  historyDays = 30,
-  windowDays = 7,
-  statsHistoryDays = 30,
-  statsHourlyRetentionDays = 730,
-  statsDailyRetentionDays = 1825,
-  statsBucketMs = STATS_BUCKET_MS,
-} = {}) {
-  const db = openSqliteStore(dbPath);
+function initializeSchema(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS node_score_samples (
       public_key TEXT NOT NULL,
@@ -112,7 +104,19 @@ export function createNodeMetricsStore(dbPath, {
         .run(statsRollupVersion);
     })();
   }
+}
 
+export function createNodeMetricsStore(dbPath, {
+  historyDays = 30,
+  windowDays = 7,
+  statsHistoryDays = 30,
+  statsHourlyRetentionDays = 730,
+  statsDailyRetentionDays = 1825,
+  statsBucketMs = STATS_BUCKET_MS,
+  readonly = false,
+} = {}) {
+  const db = openSqliteStore(dbPath, { readonly });
+  if (!readonly) initializeSchema(db);
   const upsertSample = db.prepare(`
     INSERT INTO node_score_samples (
       public_key, sampled_at, usefulness_score, coverage_score,

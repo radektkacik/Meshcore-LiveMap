@@ -29,9 +29,9 @@ function selectedDecoded(kind, data) {
   return Object.fromEntries([...COMMON_FIELDS, ...TYPE_FIELDS[kind]].filter((key) => Object.hasOwn(data, key)).map((key) => [key, data[key]]));
 }
 
-export function createCzHealthHubStore(path, { retentionMs = 90 * DAY } = {}) {
-  const db = openSqliteStore(path);
-  db.exec(`
+export function createCzHealthHubStore(path, { retentionMs = 90 * DAY, readonly = false } = {}) {
+  const db = openSqliteStore(path, { readonly });
+  if (!readonly) db.exec(`
     CREATE TABLE IF NOT EXISTS hub_state (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS hub_messages (
       id INTEGER PRIMARY KEY, prefix TEXT NOT NULL, received_at INTEGER NOT NULL,

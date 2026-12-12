@@ -24,7 +24,7 @@ export function createHttpRequestHandler(runtime) {
   adminSessionValid,
   allowedApiPaths,
   broadcastStatus,
-  buildNodesPayload,
+  nodesResponse,
   cachedNodeByKey,
   checkAdminLogin,
   checkComment,
@@ -514,7 +514,22 @@ function liveReadRequestAllowed(request, url) {
   return requestSourceAllowed(request);
 }
 
-let nodesPayloadCache = { at: 0, sourceAt: 0, stale: false, body: "" };
+function sendNodes(response, prepared, stale = false, startedAt) {
+  if (response.destroyed) return;
+  if (!prepared) {
+    sendJson(response, 503, { error: "Nodes are not ready" }, { "Retry-After": "5" });
+    return;
+  }
+  response.writeHead(200, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": prepared.body.length,
+    ...(startedAt != null ? { "Server-Timing": `nodes;dur=${(performance.now() - startedAt).toFixed(2)}` } : {}),
+    "Cache-Control": "no-store",
+    ...(stale || prepared.stale ? { "X-Data-Stale": "1" } : {}),
+  });
+  response.end(prepared.body);
+}
+
 const hopCache = new Map();
 const HOP_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const HOP_CACHE_LIMIT = 20_000;
@@ -601,6 +616,7 @@ const fetchResolveShared = (cacheKey, target) => {
 };
 
 async function handleRequest(request, response) {
+  const startedAt = performance.now();
   const nodesCache = getNodesCache();
   const statsCache = getStatsCache();
   for (const [name, value] of Object.entries(securityHeaders)) response.setHeader(name, value);
@@ -1886,6 +1902,13 @@ async function handleRequest(request, response) {
       }
     }
 
+    if (isNodes && nodesCache && nodesCacheFresh()) {
+      const stale = Date.now() - nodesCache.at > nodesSoftTtlMs;
+      sendNodes(response, nodesResponse.current() ?? await nodesResponse.ready(), stale, startedAt);
+      if (stale) void collectNodeMetrics();
+      return;
+    }
+
     const controller = new AbortController();
     const isStatsPath = url.pathname === "/api/stats" && !url.search;
     let clientDisconnected = false;
@@ -1906,42 +1929,6 @@ async function handleRequest(request, response) {
     const isResolve = url.pathname === "/api/resolve-hops";
     const isStats = isStatsPath;
     const cacheKey = `${url.pathname}${url.search}`;
-    if (isNodes && nodesCache && nodesCacheFresh()) {
-      const sourceAt = Number(nodesCache.at || 0);
-      const stale = Date.now() - sourceAt > nodesSoftTtlMs;
-      clearTimeout(timeout);
-      if (nodesPayloadCache.body
-        && nodesPayloadCache.sourceAt === sourceAt
-        && nodesPayloadCache.stale === stale
-        && Date.now() - nodesPayloadCache.at < 5_000) {
-        response.writeHead(200, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store",
-          ...(stale ? { "X-Data-Stale": "1" } : {}),
-        });
-        response.end(nodesPayloadCache.body);
-      } else {
-        const startedAt = performance.now();
-        const source = JSON.parse(nodesCache.body);
-        const parsedAt = performance.now();
-        const payload = buildNodesPayload(source);
-        const builtAt = performance.now();
-        const body = JSON.stringify(payload);
-        const serializedAt = performance.now();
-        if (serializedAt - startedAt >= 250) {
-          console.warn(`Slow nodes cache rebuild: total=${Math.round(serializedAt - startedAt)} ms, parse=${Math.round(parsedAt - startedAt)} ms, build=${Math.round(builtAt - parsedAt)} ms, stringify=${Math.round(serializedAt - builtAt)} ms, stale=${stale}`);
-        }
-        nodesPayloadCache = { at: Date.now(), sourceAt, stale, body };
-        response.writeHead(200, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store",
-          ...(stale ? { "X-Data-Stale": "1" } : {}),
-        });
-        response.end(body);
-      }
-      if (stale) void collectNodeMetrics();
-      return;
-    }
     if (isStats && statsCache && statsCacheFresh()) {
       const stale = Date.now() - Number(statsCache.at || 0) > statsSoftTtlMs;
       clearTimeout(timeout);
@@ -2063,7 +2050,7 @@ async function handleRequest(request, response) {
       if (isNodes && upstreamResponse.ok) {
         const data = await upstreamResponse.json();
         storeNodesCache(data);
-        sendJson(response, upstreamResponse.status, buildNodesPayload(data));
+        sendNodes(response, await nodesResponse.ready());
         return;
       }
       const body = Buffer.from(await upstreamResponse.arrayBuffer());
@@ -2074,7 +2061,7 @@ async function handleRequest(request, response) {
         resolveCacheSet(cacheKey, body, upstreamResponse.headers.get("content-type"));
       }
       if (!upstreamResponse.ok && isNodes && nodesCacheFresh()) {
-        sendJson(response, 200, buildNodesPayload(JSON.parse(nodesCache.body)), { "X-Data-Stale": "1" });
+        sendNodes(response, await nodesResponse.ready(), true);
         return;
       }
       if (!upstreamResponse.ok && isStats && statsCacheFresh()) {
@@ -2104,7 +2091,7 @@ async function handleRequest(request, response) {
     } catch {
       if (clientDisconnected || response.destroyed) return;
       if (isNodes && nodesCacheFresh()) {
-        sendJson(response, 200, buildNodesPayload(JSON.parse(nodesCache.body)), { "X-Data-Stale": "1" });
+        sendNodes(response, await nodesResponse.ready(), true);
         return;
       }
       if (isStats && statsCacheFresh()) {

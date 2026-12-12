@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { TimeBoundRingBuffer } from "./backend-utils.mjs";
 import { createNodeMetricsStore } from "./node-metrics.mjs";
+import { createNodesResponse } from "./nodes-response.mjs";
 import { createPacketStore } from "./packet-store.mjs";
 import { createNeighborsClient } from "./neighbors-client.mjs";
 import { createCzHealthStore } from "./cz-health-store.mjs";
@@ -72,9 +73,10 @@ const packetCollectionMs = Math.max(30_000, Number(process.env.PACKET_COLLECT_MS
 const healthDbPath = process.env.CZ_HEALTH_DB_PATH || join(process.cwd(), "data", "cz-health.sqlite");
 const hubHealth = process.env.CZ_HEALTH_SOURCE === "hub";
 const healthRetention = Math.max(90 * 86_400_000, Number(process.env.CZ_HEALTH_RETENTION_MS || 366 * 86_400_000));
-const healthStore = hubHealth
-  ? createCzHealthHubStore(process.env.CZ_HEALTH_HUB_DB_PATH || join(process.cwd(), "data", "czhealth-hub.sqlite"), { retentionMs: healthRetention })
-  : createCzHealthStore(healthDbPath, { retentionMs: healthRetention });
+const healthPath = hubHealth
+  ? process.env.CZ_HEALTH_HUB_DB_PATH || join(process.cwd(), "data", "czhealth-hub.sqlite")
+  : healthDbPath;
+const healthStore = (hubHealth ? createCzHealthHubStore : createCzHealthStore)(healthPath, { retentionMs: healthRetention });
 const healthHubSync = hubHealth ? createCzHealthHubSync({
   store: healthStore, baseUrl: process.env.CZHEALTH_API_URL,
   apiKey: process.env.CZHEALTH_API_KEY || process.env.CZ_HEALTH_HUB_API_KEY,
@@ -218,9 +220,11 @@ const nodeDetailCacheLimit = Math.max(10, Number(process.env.NODE_DETAIL_CACHE_L
 const nodeDetailTimeoutMs = Math.max(1_000, Number(process.env.NODE_DETAIL_TIMEOUT_MS || 8_000));
 const nodeDetailCache = new Map();
 let nodesCache = null;
-let nodesCacheWrittenAt = 0;
-let advert24hCache = { at: 0, counts: new Map() };
-let workerAdvertCounts = new Map();
+const nodesResponse = createNodesResponse({
+  scoreDbPath, healthPath, hubHealth, healthRetention,
+  nodesCachePath, nodesCacheWriteMs,
+  packetDbPath: metricsWorkerEnabled ? null : packetDbPath,
+}, { ttlMs: nodesCacheTtlMs, softTtlMs: nodesSoftTtlMs });
 let statsCache = null;
 let statsCacheWrittenAt = 0;
 const workerDistinct = { at: 0, day: null, hour: null };
@@ -290,7 +294,7 @@ const securityHeaders = {
 
 try {
   const cached = JSON.parse(readFileSync(nodesCachePath, "utf8"));
-  if (cached && typeof cached.body === "string") nodesCache = cached;
+  if (cached && typeof cached.body === "string" && Array.isArray(JSON.parse(cached.body)?.nodes)) nodesCache = cached;
 } catch {
   nodesCache = null;
 }
@@ -306,49 +310,16 @@ function nodesCacheFresh() {
   return Boolean(nodesCache) && Date.now() - Number(nodesCache.at || 0) <= nodesCacheTtlMs;
 }
 
+if (nodesCacheFresh()) nodesResponse.update(nodesCache);
+
 function storeNodesCache(data) {
-  const now = Date.now();
-  nodesCache = { at: now, body: JSON.stringify(data) };
-  if (now - nodesCacheWrittenAt < nodesCacheWriteMs) return;
-  nodesCacheWrittenAt = now;
-  try {
-    mkdirSync(dirname(nodesCachePath), { recursive: true });
-    writeFileSync(nodesCachePath, JSON.stringify(nodesCache));
-  } catch (error) {
-    console.error(`Nodes cache write failed: ${error.message}`);
-  }
+  if (!Array.isArray(data?.nodes)) throw new Error("Missing nodes array");
+  storeNodesBody(JSON.stringify(data));
 }
 
-function advertCounts24h(now = Date.now()) {
-  if (now - advert24hCache.at < 60_000) return advert24hCache.counts;
-  let counts = new Map();
-  try {
-    counts = packetStore.advertCountsSince(now - 24 * 60 * 60 * 1000);
-  } catch (error) {
-    console.error(`Advert 24h count failed: ${error.message}`);
-  }
-  advert24hCache = { at: now, counts };
-  return counts;
-}
-
-function buildNodesPayload(data) {
-  const startedAt = performance.now();
-  const payload = { ...data };
-  const advertCounts = metricsWorkerEnabled ? workerAdvertCounts : advertCounts24h();
-  const advertsAt = performance.now();
-  const nodes = metricsStore.decorateNodes(Array.isArray(payload.nodes) ? payload.nodes : [])
-    .map((node) => ({
-      ...node,
-      advert_count_24h: advertCounts.get(String(node.public_key || "").toLowerCase()) || 0,
-    }));
-  const metricsAt = performance.now();
-  payload.nodes = healthStore.decorateNodes(nodes);
-  const healthAt = performance.now();
-  if (healthAt - startedAt >= 250) {
-    console.warn(`Slow nodes enrichment: total=${Math.round(healthAt - startedAt)} ms, adverts=${Math.round(advertsAt - startedAt)} ms, metrics=${Math.round(metricsAt - advertsAt)} ms, health=${Math.round(healthAt - metricsAt)} ms, nodes=${nodes.length}`);
-  }
-  payload.scoreHistory = { collectionMinutes: 15, historyDays: 30, windowDays: 7 };
-  return payload;
+function storeNodesBody(body) {
+  nodesCache = { at: Date.now(), body };
+  nodesResponse.update(nodesCache, true);
 }
 
 function statsCacheFresh() {
@@ -1126,6 +1097,8 @@ function cacheHealth(entry, softTtlMs) {
 function healthPayload() {
   const now = Date.now();
   const nodes = cacheHealth(nodesCache, nodesSoftTtlMs);
+  const prepared = nodesResponse.current();
+  nodes.stale ||= !prepared || prepared.stale;
   const stats = cacheHealth(statsCache, statsSoftTtlMs);
   const mqttState = mqttIngest.getState();
   const cacheStats = elevationTerrain.stats();
@@ -1291,9 +1264,9 @@ function startMetricsWorker() {
     },
   });
   metricsWorker.on("message", (message) => {
-    if (message?.type === "nodes") storeNodesCache(message.data);
+    if (message?.type === "nodes") storeNodesBody(message.body);
     else if (message?.type === "stats") storeStatsCache(Buffer.from(message.body), message.contentType);
-    else if (message?.type === "advert-counts") workerAdvertCounts = message.counts;
+    else if (message?.type === "advert-counts") nodesResponse.setCounts(message.counts);
     else if (message?.type === "usefulness-changes") cachedUsefulnessChanges = message.data;
     else if (message?.type === "distinct") {
       workerDistinct.at = message.at;
@@ -1479,7 +1452,7 @@ const handleRequest = createHttpRequestHandler({
   adminSessionValid,
   allowedApiPaths,
   broadcastStatus,
-  buildNodesPayload,
+  nodesResponse,
   cachedNodeByKey,
   checkAdminLogin,
   checkComment,
@@ -1633,6 +1606,7 @@ function shutdown() {
   eventLoopMonitor?.stop();
   ingestChild?.kill("SIGTERM");
   metricsWorker?.terminate();
+  nodesResponse.close();
   healthHubSync?.stop();
   for (const client of packetStreams) closePacketStream(client);
   metricsStore.close();
