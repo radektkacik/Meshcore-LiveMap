@@ -3,7 +3,7 @@ import { openSqliteStore } from "./sqlite-store.mjs";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const STATS_BUCKET_MS = 5 * 60 * 1000;
-const USEFULNESS_CHANGE_DAYS = 3;
+const USEFULNESS_PERIOD_HOURS = { "1h": 1, "24h": 24, "3d": 72, "7d": 168, "30d": 720 };
 const USEFULNESS_SAMPLE_TOLERANCE_MS = 2 * HOUR_MS;
 const METRIC_FIELDS = [
   "usefulness_score",
@@ -178,6 +178,13 @@ export function createNodeMetricsStore(dbPath, {
     ORDER BY sampled_at DESC
     LIMIT 1
   `);
+  const readOldestUsefulnessSample = db.prepare(`
+    SELECT sampled_at, usefulness_score
+    FROM node_score_samples
+    WHERE public_key = ? AND sampled_at BETWEEN ? AND ? AND usefulness_score IS NOT NULL
+    ORDER BY sampled_at
+    LIMIT 1
+  `);
   const upsertStats = db.prepare(`
     INSERT INTO stats_samples (
       bucket_at, sampled_at, packets_last_hour, packets_last_24h,
@@ -331,9 +338,11 @@ export function createNodeMetricsStore(dbPath, {
 
   function usefulnessChanges(nodes, now = Date.now()) {
     const seen = new Set();
-    const rising = [];
-    const falling = [];
-    let compared = 0;
+    const capturedAt = new Date(now).toISOString();
+    const rankings = Object.fromEntries(Object.entries(USEFULNESS_PERIOD_HOURS).map(([period, hours]) => [
+      period, { period, hours, days: hours / 24, capturedAt, compared: 0, rising: [], falling: [] },
+    ]));
+    const periods = Object.values(rankings);
     for (const node of nodes) {
       if (node.role !== "repeater") continue;
       const key = String(node.public_key || "").toLowerCase();
@@ -341,29 +350,33 @@ export function createNodeMetricsStore(dbPath, {
       seen.add(key);
       const current = readUsefulnessSample.get(key, now - USEFULNESS_SAMPLE_TOLERANCE_MS, now);
       if (!current) continue;
-      const target = current.sampled_at - USEFULNESS_CHANGE_DAYS * DAY_MS;
-      const previous = readUsefulnessSample.get(key, target - USEFULNESS_SAMPLE_TOLERANCE_MS, target);
-      if (!previous) continue;
-      compared += 1;
-      const change = Math.round((current.usefulness_score - previous.usefulness_score) * 1000) / 10;
-      if (change === 0) continue;
-      (change > 0 ? rising : falling).push({
-        key,
-        name: String(node.name || ""),
-        previous: previous.usefulness_score,
-        current: current.usefulness_score,
-        previousAt: new Date(previous.sampled_at).toISOString(),
-        currentAt: new Date(current.sampled_at).toISOString(),
-        change,
-      });
+      for (const ranking of periods) {
+        const target = current.sampled_at - ranking.hours * HOUR_MS;
+        const tolerance = ranking.hours === 1 ? 0 : USEFULNESS_SAMPLE_TOLERANCE_MS;
+        // The 30-day history may already have pruned the exact reference hour.
+        const previous = ranking.period === "30d"
+          ? readOldestUsefulnessSample.get(key, target, target + tolerance)
+          : readUsefulnessSample.get(key, target - tolerance, target);
+        if (!previous) continue;
+        ranking.compared += 1;
+        const change = Math.round((current.usefulness_score - previous.usefulness_score) * 1000) / 10;
+        if (change === 0) continue;
+        (change > 0 ? ranking.rising : ranking.falling).push({
+          key,
+          name: String(node.name || ""),
+          previous: previous.usefulness_score,
+          current: current.usefulness_score,
+          previousAt: new Date(previous.sampled_at).toISOString(),
+          currentAt: new Date(current.sampled_at).toISOString(),
+          change,
+        });
+      }
     }
-    return {
-      days: USEFULNESS_CHANGE_DAYS,
-      capturedAt: new Date(now).toISOString(),
-      compared,
-      rising: rising.sort((a, b) => b.change - a.change || a.key.localeCompare(b.key)).slice(0, 10),
-      falling: falling.sort((a, b) => a.change - b.change || a.key.localeCompare(b.key)).slice(0, 10),
-    };
+    for (const ranking of periods) {
+      ranking.rising = ranking.rising.sort((a, b) => b.change - a.change || a.key.localeCompare(b.key)).slice(0, 10);
+      ranking.falling = ranking.falling.sort((a, b) => a.change - b.change || a.key.localeCompare(b.key)).slice(0, 10);
+    }
+    return rankings;
   }
 
   function recordStats(stats, now = Date.now()) {

@@ -18,10 +18,8 @@ export function createStatsController({
   let metric = "usefulness";
   let networkStats = null;
   let windowValue = "24h";
-  let usefulnessChanges = null;
-  let usefulnessChangedAt = 0;
-  let usefulnessLoading = false;
-  let usefulnessFailed = false;
+  const usefulnessByPeriod = new Map();
+  const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
 
   function formatValue(field, value) {
     return field.endsWith("_score") ? formatPercent(value) : formatNumber(value);
@@ -58,9 +56,6 @@ export function createStatsController({
 
   function renderStats() {
     if (elements.statsPanel.hidden) return;
-    const showChanges = metric === CHANGE_METRIC;
-    elements.statsWindow.disabled = showChanges;
-    elements.statsWindow.value = showChanges ? "3d" : windowValue;
     if (metric === CHANGE_METRIC) {
       renderUsefulnessChanges();
       return;
@@ -114,11 +109,12 @@ export function createStatsController({
   }
 
   function renderUsefulnessChanges() {
-    if (!usefulnessChanges) {
-      elements.statsList.replaceChildren(statsMessage(t(usefulnessFailed ? "stats.changesFailed" : "stats.changesLoading")));
+    const entry = usefulnessByPeriod.get(elements.statsWindow.value);
+    if (!entry?.data) {
+      elements.statsList.replaceChildren(statsMessage(t(entry?.failed ? "stats.changesFailed" : "stats.changesLoading")));
       return;
     }
-    const { compared, capturedAt, rising, falling } = usefulnessChanges;
+    const { compared, capturedAt, rising, falling } = entry.data;
     const items = [statsMessage(t("stats.changesNote", { count: formatNumber(compared), date: formatDateTime(capturedAt) }))];
     for (const [title, rows] of [["stats.changesRising", rising], ["stats.changesFalling", falling]]) {
       items.push(statsMessage(t(title), "stats-change-heading"));
@@ -136,17 +132,20 @@ export function createStatsController({
   }
 
   async function loadUsefulnessChanges() {
-    if (usefulnessLoading || Date.now() - usefulnessChangedAt < 5 * 60_000) return;
-    usefulnessLoading = true;
-    usefulnessFailed = false;
+    const period = elements.statsWindow.value;
+    const entry = usefulnessByPeriod.get(period) || {};
+    if (entry.loading || Date.now() - (entry.loadedAt || 0) < 5 * 60_000) return;
+    entry.loading = true;
+    entry.failed = false;
+    usefulnessByPeriod.set(period, entry);
     renderStats();
     try {
-      usefulnessChanges = await getJson("/api/usefulness-changes");
-      usefulnessChangedAt = Date.now();
+      entry.data = await getJson(`/api/usefulness-changes?period=${encodeURIComponent(period)}`);
+      entry.loadedAt = Date.now();
     } catch {
-      usefulnessFailed = true;
+      entry.failed = true;
     } finally {
-      usefulnessLoading = false;
+      entry.loading = false;
       renderStats();
     }
   }
@@ -206,13 +205,18 @@ export function createStatsController({
 
     elements.statsMetric.addEventListener("change", () => {
       metric = elements.statsMetric.value;
+      const showChanges = metric === CHANGE_METRIC;
+      if (!showChanges) elements.statsWindow.value = windowValue;
+      threeDayOption.hidden = !showChanges;
+      threeDayOption.disabled = !showChanges;
       renderStats();
-      if (metric === CHANGE_METRIC) void loadUsefulnessChanges();
+      if (showChanges) void loadUsefulnessChanges();
     });
 
     elements.statsWindow.addEventListener("change", () => {
-      windowValue = elements.statsWindow.value;
+      if (elements.statsWindow.value !== "3d") windowValue = elements.statsWindow.value;
       renderStats();
+      if (metric === CHANGE_METRIC) void loadUsefulnessChanges();
     });
 
   }

@@ -1693,9 +1693,11 @@ async function handleRequest(request, response) {
   if (url.pathname === "/api/usefulness-changes") {
     if (request.method !== "GET") return methodNotAllowed(response, "GET");
     if (!enforceReadRate(request, response, checkNodeHistory)) return;
-    const data = getUsefulnessChanges();
-    if (!data) return sendJson(response, 503, { error: "Žebříček změn zatím není k dispozici." });
-    return sendJson(response, 200, data);
+    const rankings = getUsefulnessChanges();
+    if (!rankings) return sendJson(response, 503, { error: "Žebříček změn zatím není k dispozici." });
+    const period = url.searchParams.get("period") ?? "3d";
+    if (!Object.hasOwn(rankings, period)) return sendJson(response, 400, { error: "Neplatné období." });
+    return sendJson(response, 200, rankings[period]);
   }
 
   if (url.pathname === "/api/node-history") {
