@@ -4,6 +4,7 @@ import { rankNodesByMetric, resolveStatsField } from "./node-model.js";
 
 const STATS_ROLES = new Set(["repeater", "room", "sensor"]);
 const CHANGE_METRIC = "usefulness-change";
+const CHANGE_METRIC_SEEN_KEY = "meshcore.usefulnessChangeSeen";
 
 export function createStatsController({
   elements,
@@ -20,6 +21,7 @@ export function createStatsController({
   let windowValue = "24h";
   const usefulnessByPeriod = new Map();
   const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
+  const usefulnessChangeDot = elements.statsMetric.labels[0].querySelector("#usefulness-change-new-dot");
 
   function formatValue(field, value) {
     return field.endsWith("_score") ? formatPercent(value) : formatNumber(value);
@@ -182,6 +184,7 @@ export function createStatsController({
   }
 
   function bind() {
+    usefulnessChangeDot.hidden = localStorage.getItem(CHANGE_METRIC_SEEN_KEY) === "1";
     elements.statsToggle.addEventListener("click", () => {
       const show = elements.statsPanel.hidden;
       elements.statsPanel.hidden = !show;
@@ -210,7 +213,13 @@ export function createStatsController({
       threeDayOption.hidden = !showChanges;
       threeDayOption.disabled = !showChanges;
       renderStats();
-      if (showChanges) void loadUsefulnessChanges();
+      if (showChanges) {
+        if (!usefulnessChangeDot.hidden) {
+          usefulnessChangeDot.hidden = true;
+          localStorage.setItem(CHANGE_METRIC_SEEN_KEY, "1");
+        }
+        void loadUsefulnessChanges();
+      }
     });
 
     elements.statsWindow.addEventListener("change", () => {
