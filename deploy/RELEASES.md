@@ -32,6 +32,11 @@
 
 ## Přehled změn
 
+### Ověření nasazení 2026-12-12 (beta)
+
+- `20261212T211641Z` – frontend `20261212-2116-d5f9e21`; `20261212T211711Z` – návrat k `20261212-1223-4920d07`. Bez restartu MQTT, 15/15 kontrol verze během návratu uspělo. Starý i nový JS dostupný před návratem i po něm.
+- `20261212T211727Z` – plné nasazení `20261212-2117-d5f9e21`. Od zahájení zastavení do úspěšné lokální kontroly HTTP 7,68 s; MQTT připojeno v 22:17:42 CET. V archivu ověřeno 33 modulů a všech 8 SQLite databází pomocí `PRAGMA quick_check`.
+
 ### Nasazení 2026-11-28
 
 | Změna | Produkční build | Beta build |

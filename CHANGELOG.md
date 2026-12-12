@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-12 — Aktualizace rozhraní bez zastavení mapy
+- Prostředí: beta
+- Build: 20261212-2117-d5f9e21
+- Při změnách samotného rozhraní zůstává server i příjem živých paketů v provozu. Otevřená mapa se po zjištění nové verze automaticky obnoví.
+
 ## 2026-11-28 — Plynulejší mapa a spolehlivější příjem paketů
 - Prostředí: produkce i beta
 - Build: 20261128-1057-567ee90
