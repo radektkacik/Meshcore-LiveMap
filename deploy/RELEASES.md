@@ -32,6 +32,10 @@
 
 ## Přehled změn
 
+### Produkce 2026-12-12
+
+- `20261212T212248Z` – frontend `20261212-2122-79f34ed` bez restartu služby a MQTT, 15/15 kontrol verze uspělo. Předchozí build `20261212-1224-e56a0b9` je uložen pro `./deploy/update-vps.sh --rollback-frontend 20261212T212248Z`.
+
 ### Ověření nasazení 2026-12-12 (beta)
 
 - `20261212T211641Z` – frontend `20261212-2116-d5f9e21`; `20261212T211711Z` – návrat k `20261212-1223-4920d07`. Bez restartu MQTT, 15/15 kontrol verze během návratu uspělo. Starý i nový JS dostupný před návratem i po něm.
