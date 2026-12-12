@@ -1248,9 +1248,11 @@ setInterval(() => {
 // Pravidelný status: klienti si obnoví čas (kvůli posunu hodin) i počet diváků.
 setInterval(broadcastStatus, 60_000).unref();
 
+let cachedUsefulnessChanges = null;
 const collectors = createCollectors({
   metricsCollectionMs: metricsWorkerEnabled ? 0 : metricsCollectionMs,
   metricsStore,
+  storeUsefulnessChanges: (data) => { cachedUsefulnessChanges = data; },
   mqttIngest,
   packetCollectionMs: usingIngestProcess ? 0 : packetCollectionMs,
   packetStore,
@@ -1292,6 +1294,7 @@ function startMetricsWorker() {
     if (message?.type === "nodes") storeNodesCache(message.data);
     else if (message?.type === "stats") storeStatsCache(Buffer.from(message.body), message.contentType);
     else if (message?.type === "advert-counts") workerAdvertCounts = message.counts;
+    else if (message?.type === "usefulness-changes") cachedUsefulnessChanges = message.data;
     else if (message?.type === "distinct") {
       workerDistinct.at = message.at;
       workerDistinct.day = Number(message.dayTotal);
@@ -1588,6 +1591,7 @@ const handleRequest = createHttpRequestHandler({
   upstreamTimeoutMs,
   visitStore,
   getNodesCache: () => nodesCache,
+  getUsefulnessChanges: () => cachedUsefulnessChanges,
   getStatsCache: () => statsCache,
 });
 

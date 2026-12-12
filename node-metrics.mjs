@@ -3,6 +3,8 @@ import { openSqliteStore } from "./sqlite-store.mjs";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const STATS_BUCKET_MS = 5 * 60 * 1000;
+const USEFULNESS_CHANGE_DAYS = 3;
+const USEFULNESS_SAMPLE_TOLERANCE_MS = 2 * HOUR_MS;
 const METRIC_FIELDS = [
   "usefulness_score",
   "coverage_score",
@@ -169,6 +171,13 @@ export function createNodeMetricsStore(dbPath, {
     WHERE public_key = ? AND sampled_at >= ?
     ORDER BY sampled_at
   `);
+  const readUsefulnessSample = db.prepare(`
+    SELECT sampled_at, usefulness_score
+    FROM node_score_samples
+    WHERE public_key = ? AND sampled_at BETWEEN ? AND ? AND usefulness_score IS NOT NULL
+    ORDER BY sampled_at DESC
+    LIMIT 1
+  `);
   const upsertStats = db.prepare(`
     INSERT INTO stats_samples (
       bucket_at, sampled_at, packets_last_hour, packets_last_24h,
@@ -320,6 +329,43 @@ export function createNodeMetricsStore(dbPath, {
     }));
   }
 
+  function usefulnessChanges(nodes, now = Date.now()) {
+    const seen = new Set();
+    const rising = [];
+    const falling = [];
+    let compared = 0;
+    for (const node of nodes) {
+      if (node.role !== "repeater") continue;
+      const key = String(node.public_key || "").toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const current = readUsefulnessSample.get(key, now - USEFULNESS_SAMPLE_TOLERANCE_MS, now);
+      if (!current) continue;
+      const target = current.sampled_at - USEFULNESS_CHANGE_DAYS * DAY_MS;
+      const previous = readUsefulnessSample.get(key, target - USEFULNESS_SAMPLE_TOLERANCE_MS, target);
+      if (!previous) continue;
+      compared += 1;
+      const change = Math.round((current.usefulness_score - previous.usefulness_score) * 1000) / 10;
+      if (change === 0) continue;
+      (change > 0 ? rising : falling).push({
+        key,
+        name: String(node.name || ""),
+        previous: previous.usefulness_score,
+        current: current.usefulness_score,
+        previousAt: new Date(previous.sampled_at).toISOString(),
+        currentAt: new Date(current.sampled_at).toISOString(),
+        change,
+      });
+    }
+    return {
+      days: USEFULNESS_CHANGE_DAYS,
+      capturedAt: new Date(now).toISOString(),
+      compared,
+      rising: rising.sort((a, b) => b.change - a.change || a.key.localeCompare(b.key)).slice(0, 10),
+      falling: falling.sort((a, b) => a.change - b.change || a.key.localeCompare(b.key)).slice(0, 10),
+    };
+  }
+
   function recordStats(stats, now = Date.now()) {
     const packetsLastHour = finiteNumber(stats?.packetsLastHour);
     const packetsLast24h = finiteNumber(stats?.packetsLast24h);
@@ -373,5 +419,6 @@ export function createNodeMetricsStore(dbPath, {
     rollupStats: (now = Date.now()) => rollupStats(now),
     statsRollupSeries,
     statsSeries,
+    usefulnessChanges,
   };
 }

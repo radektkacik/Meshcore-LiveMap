@@ -64,6 +64,7 @@ export function createHttpRequestHandler(runtime) {
   fetchTerrainTile,
   getNodesCache,
   getStatsCache,
+  getUsefulnessChanges,
   handleTelegramWebhook,
   healthPayload,
   healthStore,
@@ -1687,6 +1688,14 @@ async function handleRequest(request, response) {
       .slice(-limit);
     sendJson(response, 200, { count: packets.length, packets, seconds });
     return;
+  }
+
+  if (url.pathname === "/api/usefulness-changes") {
+    if (request.method !== "GET") return methodNotAllowed(response, "GET");
+    if (!enforceReadRate(request, response, checkNodeHistory)) return;
+    const data = getUsefulnessChanges();
+    if (!data) return sendJson(response, 503, { error: "Žebříček změn zatím není k dispozici." });
+    return sendJson(response, 200, data);
   }
 
   if (url.pathname === "/api/node-history") {

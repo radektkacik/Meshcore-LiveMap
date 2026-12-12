@@ -75,9 +75,11 @@ async function collectNodes() {
     if (!response.ok) throw new Error(`CoreScope returned HTTP ${response.status}`);
     const data = await response.json();
     const writeStartedAt = Date.now();
-    const recorded = store.recordNodes(Array.isArray(data.nodes) ? data.nodes : [], Date.now());
+    const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+    const recorded = store.recordNodes(nodes, writeStartedAt);
     const writeMs = Date.now() - writeStartedAt;
     parentPort.postMessage({ type: "nodes", data });
+    parentPort.postMessage({ type: "usefulness-changes", data: store.usefulnessChanges(nodes, writeStartedAt) });
     console.log(`Node metrics updated: ${recorded} hourly samples (SQLite ${writeMs} ms, total ${Date.now() - startedAt} ms)`);
   } catch (error) {
     console.error(`Node metrics update failed: ${error.message}`);
