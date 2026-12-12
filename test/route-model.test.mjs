@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildNeighborIndex, groupTraceObservations, routeDetailSteps, RouteStore, RouteVersionState, routeTimestamp, summarizeArchiveLinks } from "../src/route-model.js";
+import {
+  archivePacketCandidates,
+  buildNeighborIndex,
+  groupTraceObservations,
+  mergePacketOccurrences,
+  routeDetailSteps,
+  RouteStore,
+  RouteVersionState,
+  routeTimestamp,
+  summarizeArchiveLinks,
+} from "../src/route-model.js";
 import { mapStatusKey } from "../src/app-state.js";
 
 const allRoutes = { showOneByteRoutes: true, showOtherPacketTypes: true };
@@ -20,6 +30,32 @@ function route(overrides = {}) {
     ...overrides,
   };
 }
+
+test("archive candidates support grouped observations and older flat rows", () => {
+  const grouped = {
+    hash: "grouped", payload_type: 4, path_json: '["aaaa","bbbb"]',
+    observations: [
+      { observer_id: "one", resolved_path: ["AAAA", ""] },
+      { observer_id: "two", path_json: '["bbbb","cccc"]' },
+      { observer_id: "filtered", path_json: '["aa"]' },
+    ],
+  };
+  const flat = { hash: "flat", payload_type: 4, path_json: '["aaaa","cccc"]' };
+  const long = { hash: "long", payload_type: 4, path_json: '["aaaa","bbbb","cccc"]' };
+  const { packets, pendingPrefixes } = archivePacketCandidates([grouped, flat, long], primaryTwoByte, 2);
+  assert.deepEqual(packets.map(({ packet, resolved }) => [packet.hash, packet.observer_id, resolved]), [
+    ["grouped", "one", true], ["grouped", "two", false], ["flat", undefined, false],
+  ]);
+  assert.deepEqual(pendingPrefixes, ["BBBB", "CCCC", "AAAA"]);
+});
+
+test("packet detail merges preloaded archive and live observations by route and timestamp", () => {
+  const live = route({ id: "hash:one", packetType: 4, hashBytes: 2, timestamp: 200 });
+  const older = { ...live, timestamp: 100 };
+  const archived = { ...live, id: "hash:two", timestamp: 300 };
+  const filtered = { ...archived, id: "hash:three", hashBytes: 1 };
+  assert.deepEqual(mergePacketOccurrences([live], [older, archived, filtered], primaryTwoByte), [archived, live]);
+});
 
 test("route detail shows an unlocated hop in its packet position before the observer", () => {
   const origin = { name: "Origin", pathIndex: null };

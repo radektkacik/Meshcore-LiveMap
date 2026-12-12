@@ -54,7 +54,7 @@ export const keys = {
   healthMode: "meshcoreHealthValueMode",
   hideRoutes: "meshcoreHideRoutes",
   hudCollapsed: "meshcoreHudCollapsed",
-  hudLayout: "meshcoreBetaHudLayout",
+  lightTheme: "meshcoreLightTheme",
   locale: "meshcoreLocale",
   otherTypes: "meshcoreShowOtherPacketTypes",
   retention: "meshcoreRouteRetentionMs",

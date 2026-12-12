@@ -66,7 +66,6 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     observersLoading: false,
     healthOnly: false,
     healthStatus: "all",
-    firmwareFilter: null,
     showHealthValues: settings.flag(keys.showHealth, true),
     healthValueMode: settings.get(keys.healthMode) === "voltage" ? "voltage" : "temperature",
     hideRoutes: settings.flag(keys.hideRoutes),

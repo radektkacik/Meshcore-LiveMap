@@ -1,6 +1,7 @@
 import { parentPort, workerData } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { createNodeMetricsStore } from "./node-metrics.mjs";
+import { createAdvertCountsQuery } from "./packet-store.mjs";
 
 const {
   nodesEveryMs = 15 * 60_000,
@@ -16,13 +17,28 @@ const {
 const store = createNodeMetricsStore(scoreDbPath, storeOptions);
 let packetDb = null;
 let distinctStmt = null;
+let advertCountsSince = null;
 try {
   if (packetDbPath) {
     packetDb = new Database(packetDbPath, { readonly: true });
     distinctStmt = packetDb.prepare("SELECT COUNT(DISTINCT hash) AS total FROM packet_routes WHERE observed_at >= ?");
+    advertCountsSince = createAdvertCountsQuery(packetDb);
   }
 } catch (error) {
   console.error(`Packet counts unavailable: ${error.message}`);
+}
+
+function collectAdvertCounts() {
+  if (!advertCountsSince) return;
+  const now = Date.now();
+  try {
+    const counts = advertCountsSince(now - 86_400_000);
+    parentPort.postMessage({ type: "advert-counts", counts });
+    const duration = Date.now() - now;
+    if (duration > 250) console.warn(`Advert 24h counts took ${duration} ms`);
+  } catch (error) {
+    console.error(`Advert 24h count failed: ${error.message}`);
+  }
 }
 
 function collectDistinctCounts() {
@@ -110,6 +126,8 @@ parentPort.on("message", (message) => {
 
 collectDistinctCounts();
 setInterval(collectDistinctCounts, 60_000).unref();
+collectAdvertCounts();
+setInterval(collectAdvertCounts, 60_000).unref();
 
 if (nodesEveryMs > 0) {
   void collectNodes();

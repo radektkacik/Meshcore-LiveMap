@@ -36,7 +36,7 @@
 
   <section id="hud" class="hud" aria-label="Ovládání mapy">
           <header class="hud-header">
-            <button id="hud-toggle" class="logo-button" type="button" aria-label="Skrýt nebo zobrazit panel">
+            <button id="hud-toggle" class="logo-button christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
               <img class="brand-logo" src="meshcore.svg" alt="" aria-hidden="true" />
               <svg class="brand-flag" viewBox="0 0 36 24" aria-hidden="true">
                 <rect width="36" height="12" fill="#ffffff" />
@@ -48,8 +48,8 @@
               <div><strong>MeshCore CZ</strong> <span id="beta-badge" class="beta-badge" hidden>BETA</span></div>
               <small>live mapa</small>
             </div>
-            <button id="settings-toggle" class="external-link settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings-dialog" aria-expanded="false" aria-label="Nastavení" title="Nastavení">
-              <span class="settings-new-dot settings-new-dot-corner" id="hud-layout-dot" aria-hidden="true" hidden></span>
+            <button id="settings-toggle" class="external-link settings-toggle" type="button" aria-label="Nastavení" title="Nastavení" aria-haspopup="dialog" aria-controls="settings-dialog">
+              <span class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
             </button>
             <button id="theme-toggle" class="external-link theme-toggle" type="button" aria-label="Přepnout světlé a tmavé téma" title="Přepnout světlé a tmavé téma">
@@ -59,9 +59,6 @@
             <a class="external-link" href="https://meshcore.cz/" target="_blank" rel="noreferrer" aria-label="Otevřít MeshCore.cz" title="Otevřít MeshCore.cz">↗</a>
           </header>
 
-          <div class="hud-quick" id="hud-quick" hidden>
-            <div class="hud-quick-actions" id="hud-quick-actions"></div>
-          </div>
           <div class="hud-body">
             <aside id="beta-notice" class="beta-notice" aria-label="Beta verze" hidden>
               <div class="beta-notice-copy">
@@ -90,22 +87,7 @@
               <ol id="search-results" class="search-results" hidden></ol>
             </div>
 
-            <div class="filter-actions">
-              <button id="filters-toggle" class="filter-toggle" type="button" aria-haspopup="dialog" aria-controls="filter-dialog" aria-expanded="false">
-                <span id="filters-toggle-label">Filtry</span>
-                <span id="filters-count" class="filter-count" hidden>0</span>
-              </button>
-            </div>
-            <div id="filter-active-panel" class="filter-active-panel" hidden>
-              <div class="filter-active-head">
-                <strong>Filtr aktivní</strong>
-                <span id="filter-visible-count" class="filter-visible-count"></span>
-                <button id="filters-clear" class="filter-clear" type="button">Zrušit</button>
-              </div>
-              <div id="active-filters" class="active-filters" aria-label="Aktivní filtry"></div>
-            </div>
-
-            <div class="map-actions" id="hud-map-actions">
+            <div class="map-actions">
               <button id="node-list-toggle" type="button">Nody</button>
               <button id="activity-toggle" type="button" aria-pressed="false">Aktivita</button>
               <button id="stats-toggle" class="settings-new-dot-anchor" type="button" aria-pressed="false">
@@ -116,48 +98,113 @@
               <button id="coverage-toggle" type="button" aria-pressed="false" title="Simulovat pokrytí terénu z jednoho bodu">Pokrytí</button>
               <button id="export-toggle" type="button" class="wide" title="Stáhnout nody, observery nebo trasy jako CSV či GeoJSON">Export</button>
               <button id="share-view" type="button" class="wide" hidden title="Zkopírovat odkaz na aktuální pohled mapy">Sdílet pohled</button>
+              <button id="feedback-toggle" type="button" class="wide">Kniha návštěv</button>
             </div>
-            <details class="filter-block hud-details" id="hud-tools" open hidden>
-              <summary>Nástroje</summary>
-            </details>
 
             <div class="filter-block">
-              <span class="filter-title">Časové okno</span>
-              <div class="filter-chips" id="window-buttons" role="group" aria-label="Časové okno tras">
-                <button type="button" data-window-ms="0" class="active">Live</button>
-                <button type="button" data-window-ms="300000">5 min</button>
-                <button type="button" data-window-ms="3600000">1 h</button>
-                <button type="button" data-window-ms="86400000">24 h</button>
+              <span class="filter-title">Podklad mapy</span>
+              <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
+                <button type="button" data-layer="osm">Základní</button>
+                <button type="button" data-layer="vector">OSM Vector</button>
+                <button type="button" data-layer="versatiles">VersaTiles</button>
+                <button type="button" data-layer="topo">OpenTopoMap</button>
+                <button type="button" data-layer="sat">Satelitní</button>
               </div>
-              <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
             </div>
 
-            <details class="filter-block hud-details">
-              <summary>Zobrazení</summary>
-              <label class="packet-filter">
-                <input id="animation-toggle" type="checkbox" checked />
-                <span><strong>Animovat trasy</strong></span>
-              </label>
-              <label class="packet-filter settings-new-dot-anchor">
-                <input id="route-erase-toggle" type="checkbox" />
-                <span><strong>Postupné mizení tras</strong></span>
-                <span id="route-erase-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
-              </label>
-              <label class="packet-filter">
-                <input id="node-labels-toggle" type="checkbox" />
-                <span><strong>Zobrazit názvy nodů</strong></span>
-              </label>
-              <label class="packet-filter">
-                <input id="hide-routes-toggle" type="checkbox" />
-                <span><strong>Skrýt trasy</strong></span>
-              </label>
-              <label class="packet-filter">
-                <input id="other-types-toggle" type="checkbox" />
-                <span><strong>Zobrazit ostatní typy</strong><small>REQ, RESPONSE, ACK, DATA a CONTROL</small></span>
-              </label>
-            </details>
+            <fieldset class="filter-block">
+              <legend class="filter-title">Velikost hashe</legend>
+              <div class="filter-chips">
+                <label><input id="size-toggle-1" type="checkbox" /> 1B</label>
+                <label><input id="size-toggle-2" type="checkbox" checked /> 2B</label>
+                <label><input id="size-toggle-3" type="checkbox" checked /> 3B</label>
+              </div>
+            </fieldset>
 
-            <details class="filter-block companion-trace-block hud-details">
+            <fieldset class="filter-block">
+              <legend class="filter-title">Typ nodu</legend>
+              <div class="filter-chips">
+                <label><input id="role-toggle-repeater" type="checkbox" checked /> Repeater</label>
+                <label><input id="role-toggle-companion" type="checkbox" checked /> Companion</label>
+                <label><input id="role-toggle-room" type="checkbox" checked /> Room</label>
+                <label><input id="role-toggle-sensor" type="checkbox" checked /> Sensor</label>
+                <label><input id="role-toggle-unknown" type="checkbox" checked /> Ostatní</label>
+                <label class="layer-observers"><input id="observers-toggle" type="checkbox" /> Observer</label>
+              </div>
+            </fieldset>
+
+            <label class="packet-filter">
+              <input id="other-types-toggle" type="checkbox" />
+              <span><strong>Zobrazit ostatní typy</strong><small>REQ, RESPONSE, ACK, DATA a CONTROL</small></span>
+            </label>
+
+            <label class="packet-filter">
+              <input id="animation-toggle" type="checkbox" checked />
+              <span><strong>Animovat trasy</strong></span>
+            </label>
+
+            <label class="packet-filter settings-new-dot-anchor">
+              <input id="route-erase-toggle" type="checkbox" />
+              <span><strong>Postupné mizení tras</strong></span>
+              <span id="route-erase-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+            </label>
+
+            <label class="packet-filter">
+              <input id="node-labels-toggle" type="checkbox" />
+              <span><strong>Zobrazit názvy nodů</strong></span>
+            </label>
+
+            <label class="packet-filter">
+              <input id="hide-routes-toggle" type="checkbox" />
+              <span><strong>Skrýt trasy</strong></span>
+            </label>
+
+            <div class="photo-filter-row">
+              <label class="packet-filter">
+                <input id="photos-only-toggle" type="checkbox" />
+                <span><strong>Jen nody s fotkou</strong></span>
+              </label>
+              <button id="photo-gallery-open" class="photo-gallery-trigger" type="button" title="Otevřít galerii všech fotek">Galerie</button>
+            </div>
+
+            <div class="telemetry-filter-with-info">
+              <label class="packet-filter" title="Telemetrii zobrazujeme u repeaterů, pro které ji dodává CzHealth-Hub.">
+                <input id="health-only-toggle" type="checkbox" />
+                <span><strong><span>Jen nody s telemetrií</span><span id="health-only-count" hidden></span></strong><small>CzHealth-Hub · všechna podporovaná FW</small></span>
+              </label>
+              <a id="telemetry-firmware-info" href="https://github.com/mesh-cz/MeshCore-Czech" target="_blank" rel="noopener noreferrer" aria-label="Dokumentace telemetrie na GitHubu (nová karta)" title="Dokumentace telemetrie na GitHubu (nová karta)"><span aria-hidden="true">↗</span></a>
+            </div>
+
+            <div class="filter-block health-status-block" id="health-status-block" hidden>
+              <label class="filter-title" for="health-status-select">Stav telemetrie</label>
+              <select id="health-status-select" class="route-retention-select">
+                <option value="all">Všechny stavy</option>
+                <option value="full">Plná</option>
+                <option value="ok">Baterie OK</option>
+                <option value="below-ok">&lt; Baterie OK</option>
+                <option value="warn">Nízká</option>
+                <option value="critical">Kritická</option>
+                <option value="stale">Stará data</option>
+              </select>
+              <label class="health-values-toggle" for="health-values-toggle">
+                <input id="health-values-toggle" type="checkbox" />
+                <span><strong>Hodnota na mapě</strong></span>
+              </label>
+              <label class="health-value-mode" id="health-value-mode-wrap" for="health-value-mode" hidden>
+                <span>Zobrazit</span>
+                <select id="health-value-mode" class="route-retention-select">
+                  <option value="temperature">Teplotu</option>
+                  <option value="voltage">Napětí</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="packet-filter">
+              <input id="inactive-only-toggle" type="checkbox" />
+              <span><strong>Jen neaktivní nody (12 h)</strong></span>
+            </label>
+
+            <details class="filter-block companion-trace-block">
               <summary><span id="companion-trace-title"></span></summary>
               <template id="companion-trace-new-badge"><span class="companion-trace-new">NEW</span></template>
               <div class="companion-trace-connect">
@@ -187,23 +234,20 @@
               <p id="companion-trace-result" class="companion-trace-result" role="status"></p>
             </details>
 
-            <details class="filter-block hud-details">
-              <summary>Legenda</summary>
-              <div class="legend" aria-label="Legenda">
-                <span><i class="node top"></i> <span id="legend-top">Top 5 % Užitečnost</span></span>
-                <span><i class="node second"></i> <span id="legend-second">Top 5–15 % Užitečnost</span></span>
-                <span><i class="node repeater"></i> Repeater</span>
-                <span><i class="node companion"></i> Companion</span>
-                <span><i class="node new"></i> Nový nod (3 dny)</span>
-                <span class="legend-health" hidden><i class="node health-full"></i> Plná</span>
-                <span class="legend-health" hidden><i class="node health-ok"></i> Baterie OK</span>
-                <span class="legend-health" hidden><i class="node health-warn"></i> Nízká</span>
-                <span class="legend-health" hidden><i class="node health-critical"></i> Kritická</span>
-                <span class="legend-health" hidden><i class="node health-stale"></i> Stará data</span>
-                <span><i class="line advert"></i> Advert</span>
-                <span><i class="line trace"></i> TRACE (barvy podle SNR)</span>
-              </div>
-            </details>
+            <div class="legend" aria-label="Legenda">
+              <span><i class="node top"></i> <span id="legend-top">Top 5 % Užitečnost</span></span>
+              <span><i class="node second"></i> <span id="legend-second">Top 5–15 % Užitečnost</span></span>
+              <span><i class="node repeater"></i> Repeater</span>
+              <span><i class="node companion"></i> Companion</span>
+              <span><i class="node new"></i> Nový nod (3 dny)</span>
+              <span class="legend-health" hidden><i class="node health-full"></i> Plná</span>
+              <span class="legend-health" hidden><i class="node health-ok"></i> Baterie OK</span>
+              <span class="legend-health" hidden><i class="node health-warn"></i> Nízká</span>
+              <span class="legend-health" hidden><i class="node health-critical"></i> Kritická</span>
+              <span class="legend-health" hidden><i class="node health-stale"></i> Stará data</span>
+              <span><i class="line advert"></i> Advert</span>
+              <span><i class="line trace"></i> TRACE (barvy podle SNR)</span>
+            </div>
 
             <div class="viewer-line" title="Kolik lidí má právě otevřenou mapu">
               <span class="viewer-dot" aria-hidden="true"></span>
@@ -211,20 +255,13 @@
               <span>právě prohlíží mapu</span>
             </div>
 
-            <details class="filter-block hud-details">
-              <summary>O aplikaci</summary>
-              <div class="settings-about-actions">
-                <button id="feedback-toggle" type="button">Kniha návštěv</button>
-              </div>
-
-              <p class="source-note">Data: CoreScope / MeshCore CZ (živý MQTT feed), archiv z vlastní databáze. Soukromý obsah zpráv zůstává šifrovaný. Podklady: OpenStreetMap, OpenTopoMap, Esri, OpenFreeMap, VersaTiles. Výšky: Open-Meteo, Mapzen Terrarium (AWS). Ikona: selfh.st (CC BY 4.0).</p>
-              <p class="source-note license-note"><span>Kód: licence MIT</span> · © 2026 MeshCore.cz · <a href="LICENSE.txt" target="_blank" rel="noreferrer">LICENSE</a> · <a href="https://github.com/radektkacik/Meshcore-LiveMap" target="_blank" rel="noreferrer" title="Zdrojový kód na GitHubu">GitHub</a> · <a href="changelog" title="Historie změn a nasazených verzí">Změny verzí</a> · <a id="beta-footer-link" href="https://mapa.meshcore.cz/beta/" target="_blank" rel="noreferrer" title="Vyzkoušet beta verzi mapy">Beta</a></p>
-
-              <small class="build-stamp" id="build-stamp">—</small>
-            </details>
-
             <div class="los-hint" id="los-hint" hidden></div>
             <div class="los-hint" id="coverage-hint" hidden></div>
+
+            <p class="source-note">Data: CoreScope / MeshCore CZ (živý MQTT feed), archiv z vlastní databáze. Soukromý obsah zpráv zůstává šifrovaný. Podklady: OpenStreetMap, OpenTopoMap, Esri, OpenFreeMap, VersaTiles. Výšky: Open-Meteo, Mapzen Terrarium (AWS). Ikona: selfh.st (CC BY 4.0).</p>
+            <p class="source-note license-note"><span>Kód: licence MIT</span> · © 2026 MeshCore.cz · <a href="LICENSE.txt" target="_blank" rel="noreferrer">LICENSE</a> · <a href="https://github.com/radektkacik/Meshcore-LiveMap" target="_blank" rel="noreferrer" title="Zdrojový kód na GitHubu">GitHub</a> · <a href="changelog" title="Historie změn a nasazených verzí">Změny verzí</a> · <a id="beta-footer-link" href="https://mapa.meshcore.cz/beta/" target="_blank" rel="noreferrer" title="Vyzkoušet beta verzi mapy">Beta</a></p>
+
+            <small class="build-stamp" id="build-stamp">—</small>
           </div>
         </section>
 
@@ -784,150 +821,45 @@
         </section>
       </dialog>
 
-      <dialog id="filter-dialog" class="export-dialog filter-dialog" aria-labelledby="filter-dialog-title">
-        <button id="filter-dialog-close" class="qr-dialog-close" type="button" aria-label="Zavřít">×</button>
-        <header>
-          <h2 id="filter-dialog-title">Filtry nodů</h2>
-          <p>Všechny filtry na jednom místě. Změny se projeví okamžitě.</p>
-        </header>
-        <div class="filter-dialog-body">
-          <section class="filter-group">
-            <h3>Trasy</h3>
-            <fieldset class="filter-block">
-              <legend class="filter-title">Velikost hashe</legend>
-              <div class="filter-chips">
-                <label><input id="size-toggle-1" type="checkbox" /> 1B</label>
-                <label><input id="size-toggle-2" type="checkbox" checked /> 2B</label>
-                <label><input id="size-toggle-3" type="checkbox" checked /> 3B</label>
-              </div>
-            </fieldset>
-          </section>
-
-          <section class="filter-group">
-            <h3>Telemetrie</h3>
-            <div class="filter-block health-status-block" id="health-status-block">
-              <label class="filter-title" for="health-status-select">Stav telemetrie</label>
-              <select id="health-status-select" class="route-retention-select">
-                <option value="all">Všechny stavy</option>
-                <option value="full">Plná</option>
-                <option value="ok">Baterie OK</option>
-                <option value="below-ok">&lt; Baterie OK</option>
-                <option value="warn">Nízká</option>
-                <option value="critical">Kritická</option>
-                <option value="stale">Stará data</option>
-              </select>
-              <label class="health-values-toggle" for="health-values-toggle">
-                <input id="health-values-toggle" type="checkbox" />
-                <span><strong>Hodnota na mapě</strong></span>
-              </label>
-              <label class="health-value-mode" id="health-value-mode-wrap" for="health-value-mode" hidden>
-                <span>Zobrazit</span>
-                <select id="health-value-mode" class="route-retention-select">
-                  <option value="temperature">Teplotu</option>
-                  <option value="voltage">Napětí</option>
-                </select>
-              </label>
-              <div class="telemetry-filter-with-info">
-                <label class="packet-filter" title="Telemetrii zobrazujeme u repeaterů, pro které ji dodává CzHealth-Hub.">
-                  <input id="health-only-toggle" type="checkbox" />
-                  <span><strong><span>Jen nody s telemetrií</span><span id="health-only-count" hidden></span></strong><small>CzHealth-Hub · všechna podporovaná FW</small></span>
-                </label>
-                <a id="telemetry-firmware-info" href="https://github.com/mesh-cz/MeshCore-Czech" target="_blank" rel="noopener noreferrer" aria-label="Dokumentace telemetrie na GitHubu (nová karta)" title="Dokumentace telemetrie na GitHubu (nová karta)"><span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-
-            <div class="filter-block firmware-block">
-              <div class="filter-block-head">
-                <span class="filter-title">Firmware</span>
-                <button id="firmware-select-all" class="filter-mini-button" type="button">Vše</button>
-              </div>
-              <div id="firmware-options" class="firmware-options" role="group" aria-label="Firmware"></div>
-              <p class="filter-note">Firmware je známý jen u nodů s telemetrií.</p>
-            </div>
-          </section>
-
-          <section class="filter-group">
-            <h3>Nody</h3>
-            <fieldset class="filter-block">
-              <legend class="filter-title">Typ nodu</legend>
-              <div class="filter-chips">
-                <label><input id="role-toggle-repeater" type="checkbox" checked /> Repeater</label>
-                <label><input id="role-toggle-companion" type="checkbox" checked /> Companion</label>
-                <label><input id="role-toggle-room" type="checkbox" checked /> Room</label>
-                <label><input id="role-toggle-sensor" type="checkbox" checked /> Sensor</label>
-                <label><input id="role-toggle-unknown" type="checkbox" checked /> Ostatní</label>
-                <label class="layer-observers"><input id="observers-toggle" type="checkbox" /> Observer</label>
-              </div>
-            </fieldset>
-            <label class="packet-filter">
-              <input id="inactive-only-toggle" type="checkbox" />
-              <span><strong>Jen neaktivní nody (12 h)</strong></span>
-            </label>
-            <div class="photo-filter-row">
-              <label class="packet-filter">
-                <input id="photos-only-toggle" type="checkbox" />
-                <span><strong>Jen nody s fotkou</strong></span>
-              </label>
-              <button id="photo-gallery-open" class="photo-gallery-trigger" type="button" title="Otevřít galerii všech fotek">Galerie</button>
-            </div>
-          </section>
+      <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
+        <header><h2 id="settings-title">Nastavení</h2></header>
+        <div class="filter-block" data-settings-new="color-theme-v1">
+          <label class="filter-title" for="theme-select">Světlé téma <span class="settings-new-dot" aria-hidden="true" hidden></span></label>
+          <select id="theme-select" class="route-retention-select">
+            <option value="light" selected>Klasické</option>
+            <option value="muted">Světlé tlumené</option>
+          </select>
         </div>
-        <div class="filter-dialog-actions">
-          <button id="filter-dialog-reset" type="button">Vyčistit filtry</button>
-          <button id="filter-dialog-done" type="button">Hotovo</button>
+        <div class="filter-block">
+          <span class="filter-title">Časové okno</span>
+          <div class="filter-chips" id="window-buttons" role="group" aria-label="Časové okno tras">
+            <button type="button" data-window-ms="0" class="active">Live</button>
+            <button type="button" data-window-ms="300000">5 min</button>
+            <button type="button" data-window-ms="3600000">1 h</button>
+            <button type="button" data-window-ms="86400000">24 h</button>
+          </div>
+          <p class="archive-filter-hint" id="archive-filter-hint" hidden></p>
         </div>
-      </dialog>
-
-      <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-dialog-title">
-        <button id="settings-close" class="qr-dialog-close" type="button" aria-label="Zavřít nastavení">×</button>
-        <header>
-          <h2 id="settings-dialog-title">Nastavení</h2>
-          <p>Podklad mapy, zobrazení tras a velikost písma. Filtry nodů a tras najdeš v samostatném panelu.</p>
-        </header>
-        <div class="settings-dialog-body">
-          <section class="settings-group">
-            <h3>Zobrazení mapy</h3>
-            <div class="filter-block" id="hud-layout-setting" hidden>
-              <label class="filter-title" for="hud-layout-select">Vzhled levého panelu</label>
-              <select id="hud-layout-select" class="route-retention-select">
-                <option value="compact">Kompaktní + tlumený podklad</option>
-                <option value="classic">Původní vzhled</option>
-              </select>
-            </div>
-            <div class="filter-block">
-              <span class="filter-title">Podklad mapy</span>
-              <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">
-                <button type="button" data-layer="osm">Základní</button>
-                <button type="button" data-layer="vector">OSM Vector</button>
-                <button type="button" data-layer="versatiles">VersaTiles</button>
-                <button type="button" data-layer="topo">OpenTopoMap</button>
-                <button type="button" data-layer="sat">Satelitní</button>
-              </div>
-            </div>
-            <div class="filter-block">
-              <label class="filter-title" for="route-retention">Zobrazení tras</label>
-              <select id="route-retention" class="route-retention-select">
-                <option value="15000">15 s</option>
-                <option value="30000" selected>30 s</option>
-                <option value="60000">60 s</option>
-                <option value="120000">2 min</option>
-              </select>
-            </div>
-            <div class="filter-block" id="font-size-block">
-              <label class="filter-title" id="font-size-label" for="font-size-select">Velikost písma</label>
-              <select id="font-size-select" class="route-retention-select">
-                <option value="xsmall">Nejmenší</option>
-                <option value="small" selected>Menší</option>
-                <option value="normal">Normální</option>
-                <option value="large">Větší</option>
-                <option value="xlarge">Největší</option>
-              </select>
-            </div>
-          </section>
+        <div class="filter-block">
+          <label class="filter-title" for="route-retention">Zobrazení tras</label>
+          <select id="route-retention" class="route-retention-select">
+            <option value="15000">15 s</option>
+            <option value="30000" selected>30 s</option>
+            <option value="60000">60 s</option>
+            <option value="120000">2 min</option>
+          </select>
         </div>
-        <div class="settings-dialog-actions">
-          <button id="settings-done" type="button">Hotovo</button>
+        <div class="filter-block" id="font-size-block">
+          <label class="filter-title" id="font-size-label" for="font-size-select">Velikost písma</label>
+          <select id="font-size-select" class="route-retention-select">
+            <option value="xsmall">Nejmenší</option>
+            <option value="small" selected>Menší</option>
+            <option value="normal">Normální</option>
+            <option value="large">Větší</option>
+            <option value="xlarge">Největší</option>
+          </select>
         </div>
+        <form method="dialog"><button class="qr-dialog-close" type="submit" aria-label="Zavřít">×</button></form>
       </dialog>
 
       <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-title">
