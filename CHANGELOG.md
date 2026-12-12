@@ -5,7 +5,7 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-12 — Sjednocení bety s produkcí
 - Prostředí: beta
-- Beta build: 20261212-2149-c895623
+- Build: 20261212-2149-c895623
 - Beta má nyní stejné rozložení panelů, nastavení témat a funkce jako produkční mapa. Experimentální kompaktní panel a filtr firmwaru byly z bety odstraněny.
 
 ## 2026-12-12 — Aktualizace rozhraní bez zastavení mapy
