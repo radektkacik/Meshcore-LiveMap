@@ -39,6 +39,7 @@
 
 ### Ověření nasazení 2026-12-12 (beta)
 
+- `20261212T215817Z` – `20261212-2158-27ae02f`, příprava `/api/nodes` v samostatném workeru. Od zastavení po první úspěšnou kontrolu 4,03 s. Po startu stav `ok`, MQTT připojeno. Záloha `/opt/meshcore-live-map-stage/backups/20261212T215817Z.tar.gz`.
 - `20261212T214941Z` – plné nasazení produkčního kódu `c895623` na betu (`20261212-2149-c895623`). Od zastavení po první úspěšnou kontrolu 3,69 s, po připojení MQTT stav `ok`. Backend a závislosti ověřeny proti produkci. Záloha `/opt/meshcore-live-map-stage/backups/20261212T214941Z.tar.gz`.
 - `20261212T212803Z` – frontend `20261212-2128-f65286b`, sjednocení nastavení, indikátorů novinek a klienta JSON API bez restartu. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261212T212803Z`.
 - `20261212T211641Z` – frontend `20261212-2116-d5f9e21`; `20261212T211711Z` – návrat k `20261212-1223-4920d07`. Bez restartu MQTT, 15/15 kontrol verze během návratu uspělo. Starý i nový JS dostupný před návratem i po něm.
