@@ -32,6 +32,10 @@
 
 ## Přehled změn
 
+### Produkce 2026-12-12
+
+- `20261212T212248Z` – frontend `20261212-2122-79f34ed` bez restartu služby a MQTT, 15/15 kontrol verze uspělo. Předchozí build `20261212-1224-e56a0b9` je uložen pro `./deploy/update-vps.sh --rollback-frontend 20261212T212248Z`.
+
 | Datum (UTC) | Release ID / záloha | Build | Změna | Soubory |
 | --- | --- | --- | --- | --- |
 | 2026-09-25 13:45 | `20260925T134529Z.tar.gz` | `20260925-1345` | Serverový proxy `GET /api/elevation` (LRU cache + fallback na open-elevation) a přepnutí klienta na něj; klientská služba výšek s frontou/backoff/cooldownem | `server.mjs`, `src/elevation.js`, `src/main.js`, `dist`, `.env.example` |
