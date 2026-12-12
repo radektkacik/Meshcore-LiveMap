@@ -8,6 +8,7 @@ export function createCollectors({
   statsTimeoutMs,
   storeNodesCache,
   storeStatsCache,
+  storeUsefulnessChanges,
   toStoreRow,
   upstream,
   upstreamTimeoutMs,
@@ -32,8 +33,10 @@ export function createCollectors({
       const data = await response.json();
       storeNodesCache(data);
       const writeStartedAt = Date.now();
-      const recorded = metricsStore.recordNodes(Array.isArray(data.nodes) ? data.nodes : []);
+      const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+      const recorded = metricsStore.recordNodes(nodes, writeStartedAt);
       const writeMs = Date.now() - writeStartedAt;
+      storeUsefulnessChanges?.(metricsStore.usefulnessChanges(nodes, writeStartedAt));
       console.log(`Node metrics updated: ${recorded} hourly samples (SQLite ${writeMs} ms)`);
     } catch (error) {
       console.error(`Node metrics update failed: ${error.message}`);

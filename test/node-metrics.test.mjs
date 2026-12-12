@@ -36,6 +36,45 @@ test("stores hourly samples and decorates nodes with a seven-day average", () =>
   }
 });
 
+test("ranks the ten largest three-day repeater gains and drops from comparable samples", () => {
+  const store = createNodeMetricsStore(":memory:");
+  const now = Date.UTC(2026, 8, 8, 10);
+  const hour = 60 * 60 * 1000;
+  const reference = now - 72 * hour;
+  const node = (key, score, role = "repeater") => ({ public_key: key, usefulness_score: score, role });
+  const gains = Array.from({ length: 12 }, (_, index) => node(`gain-${index + 1}`, (index + 1) / 100));
+  const drops = Array.from({ length: 12 }, (_, index) => node(`drop-${index + 1}`, 1 - (index + 1) / 100));
+  const current = [
+    ...gains, ...drops, node("same", 0.4), node("stale-current"), node("stale-reference", 1),
+    node("missing-reference", 1), node("reference-too-recent", 1), node("room", 1, "room"),
+  ];
+
+  try {
+    store.recordNodes([node("stale-reference", 0)], reference - 3 * hour);
+    store.recordNodes([node("gain-12", 0.8), node("drop-12", 1)], reference - 2 * hour);
+    store.recordNodes([
+      ...gains.map((entry) => node(entry.public_key, 0)),
+      ...drops.slice(0, -1).map((entry) => node(entry.public_key, 1)),
+      node("same", 0.4), node("stale-current", 0), node("room", 0),
+    ], reference);
+    store.recordNodes([node("reference-too-recent", 0)], reference + hour);
+    store.recordNodes([node("stale-current", 1)], now - 3 * hour);
+    store.recordNodes(current, now);
+
+    const result = store.usefulnessChanges([...current, node("GAIN-12", 1)], now);
+    assert.equal(result.days, 3);
+    assert.equal(result.compared, 25);
+    assert.deepEqual(result.rising.map(({ change }) => change), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    assert.deepEqual(result.falling.map(({ change }) => change), [-12, -11, -10, -9, -8, -7, -6, -5, -4, -3]);
+    assert.equal(result.rising[0].previousAt, new Date(reference).toISOString());
+    assert.equal(result.falling[0].previousAt, new Date(reference - 2 * hour).toISOString());
+    assert.equal(result.rising[0].currentAt, new Date(now).toISOString());
+    assert.equal(store.usefulnessChanges(current, now + 3 * hour).compared, 0);
+  } finally {
+    store.close();
+  }
+});
+
 test("stores analyzer stats samples in five-minute buckets and prunes old ones", () => {
   const directory = mkdtempSync(join(tmpdir(), "meshcore-metrics-"));
   const store = createNodeMetricsStore(join(directory, "metrics.sqlite"), { statsHistoryDays: 30 });

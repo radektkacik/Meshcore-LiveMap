@@ -1,8 +1,9 @@
 import { escapeHtml } from "../html.mjs";
-import { formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
+import { formatDateTime, formatDecimal, formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
 import { rankNodesByMetric, resolveStatsField } from "./node-model.js";
 
 const STATS_ROLES = new Set(["repeater", "room", "sensor"]);
+const CHANGE_METRIC = "usefulness-change";
 
 export function createStatsController({
   elements,
@@ -17,6 +18,10 @@ export function createStatsController({
   let metric = "usefulness";
   let networkStats = null;
   let windowValue = "24h";
+  let usefulnessChanges = null;
+  let usefulnessChangedAt = 0;
+  let usefulnessLoading = false;
+  let usefulnessFailed = false;
 
   function formatValue(field, value) {
     return field.endsWith("_score") ? formatPercent(value) : formatNumber(value);
@@ -53,6 +58,13 @@ export function createStatsController({
 
   function renderStats() {
     if (elements.statsPanel.hidden) return;
+    const showChanges = metric === CHANGE_METRIC;
+    elements.statsWindow.disabled = showChanges;
+    elements.statsWindow.value = showChanges ? "3d" : windowValue;
+    if (metric === CHANGE_METRIC) {
+      renderUsefulnessChanges();
+      return;
+    }
     const field = resolveStatsField(metric, windowValue);
     if (!field) {
       const empty = document.createElement("li");
@@ -70,23 +82,73 @@ export function createStatsController({
       return;
     }
     elements.statsList.replaceChildren(...ranked.map(({ node, value }, index) => {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "stats-row";
       const hashSize = Math.max(Number(node.multi_byte_max_hash_size) || 0, Number(node.hash_size) || 0);
       const prefix = node.public_key && hashSize ? node.public_key.slice(0, hashSize * 2).toUpperCase() : "";
       const meta = [roleLabel(node.role), prefix].filter(Boolean).join(" · ");
-      button.innerHTML = `
-        <span class="stats-rank">${index + 1}</span>
-        <span class="stats-name">${escapeHtml(node.name || t("common.unknownNode"))}</span>
-        <span class="stats-meta">${escapeHtml(meta)}</span>
-        <span class="stats-value">${escapeHtml(formatValue(field, value))}</span>
-      `;
-      button.addEventListener("click", () => onRevealNode(node));
-      item.appendChild(button);
-      return item;
+      return statsRow(node, index, meta, formatValue(field, value));
     }));
+  }
+
+  function statsRow(node, index, meta, value, title = "") {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stats-row";
+    if (title) button.title = title;
+    button.innerHTML = `
+      <span class="stats-rank">${index + 1}</span>
+      <span class="stats-name">${escapeHtml(node.name || t("common.unknownNode"))}</span>
+      <span class="stats-meta">${escapeHtml(meta)}</span>
+      <span class="stats-value">${escapeHtml(value)}</span>
+    `;
+    button.addEventListener("click", () => onRevealNode(node));
+    item.appendChild(button);
+    return item;
+  }
+
+  function statsMessage(text, className = "stats-empty") {
+    const item = document.createElement("li");
+    item.className = className;
+    item.textContent = text;
+    return item;
+  }
+
+  function renderUsefulnessChanges() {
+    if (!usefulnessChanges) {
+      elements.statsList.replaceChildren(statsMessage(t(usefulnessFailed ? "stats.changesFailed" : "stats.changesLoading")));
+      return;
+    }
+    const { compared, capturedAt, rising, falling } = usefulnessChanges;
+    const items = [statsMessage(t("stats.changesNote", { count: formatNumber(compared), date: formatDateTime(capturedAt) }))];
+    for (const [title, rows] of [["stats.changesRising", rising], ["stats.changesFalling", falling]]) {
+      items.push(statsMessage(t(title), "stats-change-heading"));
+      if (!rows.length) items.push(statsMessage(t(compared ? "stats.changesNone" : "stats.changesNoSamples")));
+      for (const [index, row] of rows.entries()) {
+        const node = state.nodeByKey.get(row.key.toUpperCase()) || { public_key: row.key, name: row.name };
+        const before = `${formatDecimal(row.previous * 100)} %`;
+        const after = `${formatDecimal(row.current * 100)} %`;
+        const value = t("stats.changesPoints", { value: `${row.change > 0 ? "+" : "−"}${formatDecimal(Math.abs(row.change))}` });
+        const detail = `${before} (${formatDateTime(row.previousAt)}) → ${after} (${formatDateTime(row.currentAt)})`;
+        items.push(statsRow(node, index, `${before} → ${after}`, value, detail));
+      }
+    }
+    elements.statsList.replaceChildren(...items);
+  }
+
+  async function loadUsefulnessChanges() {
+    if (usefulnessLoading || Date.now() - usefulnessChangedAt < 5 * 60_000) return;
+    usefulnessLoading = true;
+    usefulnessFailed = false;
+    renderStats();
+    try {
+      usefulnessChanges = await getJson("/api/usefulness-changes");
+      usefulnessChangedAt = Date.now();
+    } catch {
+      usefulnessFailed = true;
+    } finally {
+      usefulnessLoading = false;
+      renderStats();
+    }
   }
 
   async function loadVisitStats() {
@@ -129,6 +191,7 @@ export function createStatsController({
       if (show) {
         renderNetworkSummary();
         renderStats();
+        if (metric === CHANGE_METRIC) void loadUsefulnessChanges();
         void loadStats();
         void loadObservers().then(() => renderNetworkSummary());
         void loadVisitStats();
@@ -144,6 +207,7 @@ export function createStatsController({
     elements.statsMetric.addEventListener("change", () => {
       metric = elements.statsMetric.value;
       renderStats();
+      if (metric === CHANGE_METRIC) void loadUsefulnessChanges();
     });
 
     elements.statsWindow.addEventListener("change", () => {
