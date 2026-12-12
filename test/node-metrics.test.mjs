@@ -50,6 +50,9 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
   ];
 
   try {
+    store.recordNodes([node("gain-12", 0.05)], now - 719 * hour);
+    store.recordNodes([node("gain-12", 0.9)], now - 718 * hour);
+    store.recordNodes([node("gain-12", 0.1)], now - 170 * hour);
     store.recordNodes([node("stale-reference", 0)], reference - 3 * hour);
     store.recordNodes([node("gain-12", 0.8), node("drop-12", 1)], reference - 2 * hour);
     store.recordNodes([
@@ -58,10 +61,14 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
       node("same", 0.4), node("stale-current", 0), node("room", 0),
     ], reference);
     store.recordNodes([node("reference-too-recent", 0)], reference + hour);
+    store.recordNodes([node("gain-12", 0.2)], now - 24 * hour);
     store.recordNodes([node("stale-current", 1)], now - 3 * hour);
+    store.recordNodes([node("gain-11", 0.5)], now - 2 * hour);
+    store.recordNodes([node("gain-12", 0.3)], now - hour);
     store.recordNodes(current, now);
 
-    const result = store.usefulnessChanges([...current, node("GAIN-12", 1)], now);
+    const rankings = store.usefulnessChanges([...current, node("GAIN-12", 1)], now);
+    const result = rankings["3d"];
     assert.equal(result.days, 3);
     assert.equal(result.compared, 25);
     assert.deepEqual(result.rising.map(({ change }) => change), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
@@ -69,7 +76,12 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
     assert.equal(result.rising[0].previousAt, new Date(reference).toISOString());
     assert.equal(result.falling[0].previousAt, new Date(reference - 2 * hour).toISOString());
     assert.equal(result.rising[0].currentAt, new Date(now).toISOString());
-    assert.equal(store.usefulnessChanges(current, now + 3 * hour).compared, 0);
+    assert.equal(rankings["1h"].compared, 1);
+    assert.equal(rankings["1h"].falling[0].change, -18);
+    assert.equal(rankings["24h"].falling[0].change, -8);
+    assert.equal(rankings["7d"].rising[0].change, 2);
+    assert.equal(rankings["30d"].rising[0].change, 7);
+    assert.ok(Object.values(store.usefulnessChanges(current, now + 3 * hour)).every(({ compared }) => compared === 0));
   } finally {
     store.close();
   }
