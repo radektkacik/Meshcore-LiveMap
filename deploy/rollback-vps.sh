@@ -2,9 +2,16 @@
 set -euo pipefail
 
 RELEASE_ID=${1:?Použití: rollback-vps.sh <RELEASE_ID>}
+if [[ $(basename "$0") == rollback-meshcore-stage.sh ]]; then
+  APP_DIR=/opt/meshcore-live-map-stage
+  SERVICE=meshcore-live-map-stage.service
+  HEALTH_PORT=4174
+fi
 APP_DIR=${APP_DIR:-/opt/meshcore-live-map}
 SERVICE=${SERVICE:-meshcore-live-map.service}
 HEALTH_PORT=${HEALTH_PORT:-4173}
+exec 9>"/run/lock/${SERVICE%.service}-deploy.lock"
+flock -n 9 || { echo "Právě probíhá nasazení." >&2; exit 1; }
 APP_USER=${APP_USER:-meshcore-map}
 APP_GROUP=${APP_GROUP:-meshcore-map}
 BACKUP_FILE="$APP_DIR/backups/$RELEASE_ID.tar.gz"

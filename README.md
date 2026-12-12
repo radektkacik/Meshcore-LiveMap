@@ -115,15 +115,17 @@ ne instalační skript.
 
 ## Aktualizace VPS
 
-Aktualizace se provádí pouze skriptem, který před výměnou ověří build
-v dočasném adresáři, připraví přesnou sadu produkčních závislostí, vytvoří
-backup a po restartu služby provede health check. Build zapisuje `dist/build.json`;
-`/api/version` podle něj vrací aktuální build a otevřená stránka se po zjištění
-nové verze jednou automaticky obnoví. Pokud se lockfile nezměnil, použije
-již ověřené serverové závislosti a nestahuje je znovu:
+Nasazuj z čistého Git pracovního stromu odpovídající větve. Skripty vyžadují
+na VPS Linux s `renameat2`, Python 3 a společný souborový systém pro `/opt`
+a aplikaci. Výchozí režim `--auto` porovná obsah serverových modulů, obou
+`package*.json` a storage drop-inu s VPS. Při shodě vymění jen frontend,
+při rozdílu provede plnou aktualizaci. Pro vynucení režimu použij `--frontend`
+(při rozdílu skončí chybou) nebo `--full`. Podrobnosti viz [nasazování](deploy/RELEASES.md).
 
 ```bash
 DEPLOY_HOST=root@your-server ./deploy/update-vps.sh
+./deploy/update-vps-staging.sh --frontend
+./deploy/update-vps-staging.sh --rollback-frontend RELEASE_ID
 ```
 
 Hostitel se v repozitáři záměrně neuvádí. Deploy skript načte `DEPLOY_HOST`
@@ -135,12 +137,12 @@ printf 'DEPLOY_HOST=root@your-server\n' > .deploy.env
 chmod 600 .deploy.env
 ```
 
-Backupy jsou v `/opt/meshcore-live-map/backups`; uchovává se posledních 20.
+Plné backupy jsou v `/opt/meshcore-live-map/backups`; uchovává se posledních 20.
 Zálohy neobsahují `node_modules` – rollback proto při shodném lockfile ponechá
 stávající závislosti a při změně je doinstaluje. Při neúspěšném startu se
 předchozí verze obnoví automaticky. Soubor `.env` není součástí balíčku ani
 backupu a aktualizace jej nemění. Fotky nodů v `uploads/` se do záloh
-nezahrnují. Konfigurace systemd a Nginx se tímto běžným updatem také nemění.
+nezahrnují. Plný update může aktualizovat storage drop-in systemd. Nginx nemění.
 
 Aplikace bude dostupná na `http://localhost:4173`. Proměnná `PORT` mění port
 produkčního serveru. MQTT připojení se nastavuje v `.env` podle `.env.example`;
