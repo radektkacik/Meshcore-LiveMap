@@ -6,7 +6,9 @@ import { createExportController } from "./export-controller.js";
 import { createFeedbackController } from "./feedback-controller.js";
 import { healthChartReferences, nearestHealthPoint, smoothHealthDips } from "./health-chart-utils.js";
 import { createCompanionTraceController } from "./companion-trace-controller.js";
-import { writeHeaders } from "./turnstile-client.js";
+import { createApiClient } from "./api-client.js";
+import { registerFeatureNotice } from "./feature-notices.js";
+import { keys as settingKeys, settings } from "./settings.js";
 import { escapeHtml } from "../html.mjs";
 import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -122,7 +124,6 @@ const BASE_DATA_REFRESH_MS = 15 * 60 * 1000;
 const OBSERVER_REFRESH_MS = 5 * 60 * 1000;
 const BUILD_CHECK_MS = 60_000;
 const BUILD_RELOAD_KEY = "meshcoreAutoReloadBuild";
-const API_TIMEOUT_MS = 20_000;
 const MAX_PENDING_PACKETS = 5_000;
 const MAX_RESOLVE_BATCH = 80;
 const PREFIX_CACHE_LIMIT = 5_000;
@@ -182,6 +183,8 @@ function appPath(path) {
   return `${APP_BASE}${path}`;
 }
 
+const { getResponse, getJsonWithResponse, getJson, postJson } = createApiClient(appPath);
+
 const INITIAL_PARAMS = new URLSearchParams(location.search);
 const IS_CHRISTMAS_PREVIEW = IS_BETA && INITIAL_PARAMS.get("vanoce") === "1";
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
@@ -197,12 +200,10 @@ const INITIAL_PACKET_HASH = /^[0-9a-f]{4,64}$/i.test(INITIAL_PARAMS.get("packet"
   : null;
 const INITIAL_ZOOM = Number(INITIAL_PARAMS.get("z"));
 
-const THEME_KEY = "meshcoreTheme";
-const FONT_SIZE_KEY = "meshcoreFontSize";
 const FONT_SIZE_VALUES = ["xsmall", "small", "normal", "large", "xlarge"];
-const storedFontSize = localStorage.getItem(FONT_SIZE_KEY);
+const storedFontSize = settings.get(settingKeys.fontSize);
 const initialFontSize = FONT_SIZE_VALUES.includes(storedFontSize) ? storedFontSize : "small";
-document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+document.documentElement.dataset.theme = settings.get(settingKeys.theme) === "dark" ? "dark" : "light";
 document.documentElement.dataset.fontSize = initialFontSize;
 
 // Pinch over UI must not zoom the whole page; the map and photo lightbox handle their own gestures.
@@ -221,7 +222,7 @@ document.addEventListener("touchmove", (event) => {
 }, { passive: false });
 
 
-elements.otherTypesToggle.checked = localStorage.getItem("meshcoreShowOtherPacketTypes") === "true";
+elements.otherTypesToggle.checked = settings.flag(settingKeys.otherTypes);
 elements.buildStamp.textContent = `build ${typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : "dev"}`;
 if (IS_BETA) {
   elements.betaBadge.hidden = false;
@@ -275,17 +276,17 @@ if (elements.fontSizeSelect) {
       ? elements.fontSizeSelect.value
       : "small";
     document.documentElement.dataset.fontSize = next;
-    localStorage.setItem(FONT_SIZE_KEY, next);
+    settings.set(settingKeys.fontSize, next);
     scheduleNodeLabels();
   });
 }
-elements.animationToggle.checked = localStorage.getItem("meshcoreAnimateRoutes") !== "false";
-elements.routeEraseToggle.checked = localStorage.getItem("meshcoreEraseLiveRoutes") === "true";
+elements.animationToggle.checked = settings.flag(settingKeys.animateRoutes, true);
+elements.routeEraseToggle.checked = settings.flag(settingKeys.eraseRoutes);
 
 function initialRouteRetentionMs() {
   const fromUrl = Number(INITIAL_PARAMS.get("retention")) * 1000;
   if (ROUTE_RETENTION_OPTIONS.includes(fromUrl)) return fromUrl;
-  const stored = Number(localStorage.getItem("meshcoreRouteRetentionMs"));
+  const stored = Number(settings.get(settingKeys.retention));
   return ROUTE_RETENTION_OPTIONS.includes(stored) ? stored : DEFAULT_ROUTE_RETENTION_MS;
 }
 
@@ -456,9 +457,8 @@ const VECTOR_BASE_STYLES = {
     light: "https://tiles.versatiles.org/assets/styles/colorful/style.json",
   },
 };
-const BASE_LAYER_KEY = "meshcoreBaseLayer";
 const BASE_KEYS = ["osm", "vector", "versatiles", "topo", "sat", "dark"];
-const storedBaseLayer = localStorage.getItem(BASE_LAYER_KEY);
+const storedBaseLayer = settings.get(settingKeys.baseLayer);
 const requestedBaseLayer = INITIAL_PARAMS.get("base");
 const initialBaseLayer = BASE_KEYS.includes(requestedBaseLayer) ? requestedBaseLayer : storedBaseLayer;
 let activeBaseLayerKey = BASE_KEYS.includes(initialBaseLayer)
@@ -528,7 +528,7 @@ async function setBaseLayer(key) {
   }
   try {
     await showBaseLayer(key);
-    localStorage.setItem(BASE_LAYER_KEY, key);
+    settings.set(settingKeys.baseLayer, key);
   } catch (error) {
     const fallbackKey = currentBaseLayer ? previousKey : "osm";
     activeBaseLayerKey = fallbackKey;
@@ -538,7 +538,7 @@ async function setBaseLayer(key) {
     }
     if (!currentBaseLayer) {
       await showBaseLayer("osm");
-      localStorage.setItem(BASE_LAYER_KEY, "osm");
+      settings.set(settingKeys.baseLayer, "osm");
     }
     throw error;
   }
@@ -3018,7 +3018,7 @@ async function setPhotosOnly(on) {
 function setRoutesHidden(hidden) {
   state.hideRoutes = Boolean(hidden);
   elements.hideRoutesToggle.checked = state.hideRoutes;
-  localStorage.setItem("meshcoreHideRoutes", String(state.hideRoutes));
+  settings.set(settingKeys.hideRoutes, state.hideRoutes);
   if (state.hideRoutes && state.packetFocus) exitPacketFocus();
   else applyRouteVisibility();
 }
@@ -3149,6 +3149,7 @@ photoManage.renderUploads();
 const photoUpload = createPhotoUploadController({
   appPath,
   elements,
+  getJson,
   manage: photoManage,
   onPublished: (target) => {
     state.photoCache.delete(target.key);
@@ -3487,32 +3488,6 @@ function refreshNodePhotoList(nodeKey) {
   }
 }
 
-
-async function getJsonWithResponse(path) {
-  const response = await fetch(appPath(path), {
-    cache: "no-store",
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  return { data: await response.json(), response };
-}
-
-async function getJson(path) {
-  return (await getJsonWithResponse(path)).data;
-}
-
-async function postJson(path, body) {
-  const headers = await writeHeaders(appPath, path, { "Content-Type": "application/json" });
-  const response = await fetch(appPath(path), {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `${response.status}`);
-  return data;
-}
 
 function nowMs() {
   return Date.now() + state.serverSkewMs;
@@ -4842,10 +4817,7 @@ async function resolvePrefixes(prefixes) {
     let request;
     request = (async () => {
       try {
-        const response = await fetch(appPath(`/api/resolve-hops?hops=${encodeURIComponent(batch.join(","))}`), {
-          cache: "no-store",
-          signal: AbortSignal.timeout(API_TIMEOUT_MS),
-        });
+        const response = await getResponse(`/api/resolve-hops?hops=${encodeURIComponent(batch.join(","))}`);
         if (!response.ok) {
           resolveBackoffUntil = Math.max(resolveBackoffUntil, Date.now() + resolveRetryDelay(response.headers.get("Retry-After")));
           void response.body?.cancel().catch(() => {});
@@ -6503,7 +6475,7 @@ elements.routeRetention.addEventListener("change", () => {
   state.retentionMs = value;
   routeStore.retentionMs = value;
   try {
-    localStorage.setItem("meshcoreRouteRetentionMs", String(value));
+    settings.set(settingKeys.retention, value);
   } catch {}
   refreshAfterFilterChange();
 });
@@ -6547,7 +6519,7 @@ void setBaseLayer(activeBaseLayerKey).catch((error) => {
 function applyTheme(theme) {
   const next = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
-  localStorage.setItem(THEME_KEY, next);
+  settings.set(settingKeys.theme, next);
   if (activeBaseLayerKey === "osm") {
     void setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
   } else if (isVectorBaseLayer(activeBaseLayerKey)) {
@@ -7426,32 +7398,32 @@ document.addEventListener("keydown", (event) => {
 
 elements.otherTypesToggle.addEventListener("change", () => {
   state.showOtherPacketTypes = elements.otherTypesToggle.checked;
-  localStorage.setItem("meshcoreShowOtherPacketTypes", String(state.showOtherPacketTypes));
+  settings.set(settingKeys.otherTypes, state.showOtherPacketTypes);
   refreshAfterFilterChange();
 });
 
 elements.animationToggle.addEventListener("change", () => {
   state.animationEnabled = elements.animationToggle.checked;
   elements.routeEraseToggle.disabled = !state.animationEnabled;
-  localStorage.setItem("meshcoreAnimateRoutes", String(state.animationEnabled));
+  settings.set(settingKeys.animateRoutes, state.animationEnabled);
   syncRoutePresentation();
 });
 
-const routeEraseNewDot = document.querySelector("#route-erase-new-dot");
-const routeEraseSeenKey = "meshcoreSettingsSeen:route-erase-v1";
-routeEraseNewDot.hidden = localStorage.getItem(routeEraseSeenKey) === "1";
+const markRouteEraseSeen = registerFeatureNotice(
+  "meshcoreSettingsSeen:route-erase-v1",
+  document.querySelector("#route-erase-new-dot"),
+);
 elements.routeEraseToggle.addEventListener("change", () => {
   state.routeEraseEnabled = elements.routeEraseToggle.checked;
-  localStorage.setItem("meshcoreEraseLiveRoutes", String(state.routeEraseEnabled));
-  localStorage.setItem(routeEraseSeenKey, "1");
-  routeEraseNewDot.hidden = true;
+  settings.set(settingKeys.eraseRoutes, state.routeEraseEnabled);
+  markRouteEraseSeen();
   syncRoutePresentation();
 });
 
 elements.nodeLabelsToggle.checked = state.showNodeLabels;
 elements.nodeLabelsToggle.addEventListener("change", () => {
   state.showNodeLabels = elements.nodeLabelsToggle.checked;
-  localStorage.setItem("meshcoreShowNodeLabels", String(state.showNodeLabels));
+  settings.set(settingKeys.showLabels, state.showNodeLabels);
   rebuildNodeLabels();
 });
 elements.photosOnlyToggle.addEventListener("change", () => {
@@ -7467,13 +7439,13 @@ elements.healthValuesToggle.addEventListener("change", () => {
   state.showHealthValues = elements.healthValuesToggle.checked;
   if (state.showHealthValues && !state.healthOnly) setHealthOnly(true);
   elements.healthValueModeWrap.hidden = !state.showHealthValues;
-  localStorage.setItem("meshcoreShowHealthValues", String(state.showHealthValues));
+  settings.set(settingKeys.showHealth, state.showHealthValues);
   scheduleNodeLabels();
   updateFilterSummary();
 });
 elements.healthValueMode.addEventListener("change", () => {
   state.healthValueMode = elements.healthValueMode.value === "voltage" ? "voltage" : "temperature";
-  localStorage.setItem("meshcoreHealthValueMode", state.healthValueMode);
+  settings.set(settingKeys.healthMode, state.healthValueMode);
   scheduleNodeLabels();
 });
 elements.healthStatusSelect.addEventListener("change", () => {
@@ -7523,7 +7495,6 @@ const hud = document.querySelector("#hud");
 const hudToggle = document.querySelector("#hud-toggle");
 const activityToggle = document.querySelector("#activity-toggle");
 const activityPanel = document.querySelector(".activity-panel");
-const ACTIVITY_SIZE_KEY = "meshcoreActivitySize";
 
 function openSettingsDialog() {
   if (elements.filterDialog.open) elements.filterDialog.close();
@@ -7537,18 +7508,12 @@ function closeSettingsDialog() {
 }
 
 if (IS_BETA) {
-  const layoutKey = "meshcoreBetaHudLayout";
-  const seenKey = "meshcoreBetaHudSettingsSeen";
   const layoutSelect = document.querySelector("#hud-layout-select");
   const quick = document.querySelector("#hud-quick");
   const quickActions = document.querySelector("#hud-quick-actions");
   const tools = document.querySelector("#hud-tools");
-  const dot = document.querySelector("#hud-layout-dot");
-  dot.hidden = localStorage.getItem(seenKey) === "1";
-  elements.settingsToggle.addEventListener("click", () => {
-    localStorage.setItem(seenKey, "1");
-    dot.hidden = true;
-  });
+  const markLayoutSeen = registerFeatureNotice("meshcoreBetaHudSettingsSeen", document.querySelector("#hud-layout-dot"));
+  elements.settingsToggle.addEventListener("click", markLayoutSeen);
   const moves = [
     [document.querySelector(".hud .node-search"), quick, quickActions],
     [document.querySelector("#node-list-toggle"), quickActions],
@@ -7570,10 +7535,10 @@ if (IS_BETA) {
     quick.hidden = tools.hidden = !compact;
   }
   document.querySelector("#hud-layout-setting").hidden = false;
-  layoutSelect.value = localStorage.getItem(layoutKey) === "classic" ? "classic" : "compact";
+  layoutSelect.value = settings.get(settingKeys.hudLayout) === "classic" ? "classic" : "compact";
   applyLayout();
   layoutSelect.addEventListener("change", () => {
-    localStorage.setItem(layoutKey, layoutSelect.value);
+    settings.set(settingKeys.hudLayout, layoutSelect.value);
     applyLayout();
   });
 }
@@ -7606,7 +7571,7 @@ function activitySizeLimits() {
 
 function storedActivitySize() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(ACTIVITY_SIZE_KEY) || "null");
+    const parsed = JSON.parse(settings.get(settingKeys.activitySize) || "null");
     if (!parsed || !Number.isFinite(Number(parsed.width)) || !Number.isFinite(Number(parsed.height))) return null;
     return { h: Number(parsed.height), w: Number(parsed.width) };
   } catch {
@@ -7615,12 +7580,10 @@ function storedActivitySize() {
 }
 
 function saveActivitySize(width, height) {
-  try {
-    localStorage.setItem(ACTIVITY_SIZE_KEY, JSON.stringify({
-      height: Math.round(height),
-      width: Math.round(width),
-    }));
-  } catch {}
+  settings.set(settingKeys.activitySize, JSON.stringify({
+    height: Math.round(height),
+    width: Math.round(width),
+  }));
 }
 
 function applyActivitySize(size, { persist = false } = {}) {
@@ -7636,9 +7599,7 @@ function resetActivitySize() {
   activityPanel.classList.remove("resized");
   activityPanel.style.width = "";
   activityPanel.style.height = "";
-  try {
-    localStorage.removeItem(ACTIVITY_SIZE_KEY);
-  } catch {}
+  settings.remove(settingKeys.activitySize);
 }
 
 const initialActivitySize = storedActivitySize();
@@ -7722,8 +7683,7 @@ elements.activityResize.title = t("activity.resizeHint");
 L.DomEvent.disableClickPropagation(hud);
 L.DomEvent.disableScrollPropagation(hud);
 
-const HUD_COLLAPSED_KEY = "meshcoreHudCollapsed";
-const storedHudCollapsed = localStorage.getItem(HUD_COLLAPSED_KEY);
+const storedHudCollapsed = settings.get(settingKeys.hudCollapsed);
 const initialHudCollapsed = storedHudCollapsed == null
   ? window.matchMedia("(max-width: 700px)").matches
   : storedHudCollapsed === "true";
@@ -7733,7 +7693,7 @@ hudToggle.setAttribute("aria-expanded", String(!initialHudCollapsed));
 hudToggle.addEventListener("click", () => {
   const collapsed = hud.classList.toggle("collapsed");
   hudToggle.setAttribute("aria-expanded", String(!collapsed));
-  localStorage.setItem(HUD_COLLAPSED_KEY, String(collapsed));
+  settings.set(settingKeys.hudCollapsed, collapsed);
 });
 
 function setActivityVisible(show) {
@@ -8214,27 +8174,16 @@ elements.commentsForm.addEventListener("submit", async (event) => {
   elements.commentsSubmit.disabled = true;
   setCommentsStatus(t("comments.sending"));
   try {
-    const headers = await writeHeaders(appPath, "/api/comments", { "Content-Type": "application/json" });
-    const response = await fetch(appPath("/api/comments"), {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        key: target.key,
-        text,
-        author: elements.commentsName.value.trim(),
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      setCommentsStatus(data.error || t("comments.failed"), true);
-      return;
-    }
+    await postJson("/api/comments", {
+      key: target.key,
+      text,
+      author: elements.commentsName.value.trim(),
+    }, { timeout: 15_000, fallbackError: t("comments.failed") });
     elements.commentsForm.reset();
     setCommentsStatus(t("comments.published"));
     await loadComments();
   } catch (error) {
-    setCommentsStatus(t("comments.failed"), true);
+    setCommentsStatus(error.status ? error.message : t("comments.failed"), true);
     console.error("Komentář se nepodařilo odeslat", error);
   } finally {
     state.commentsSaving = false;

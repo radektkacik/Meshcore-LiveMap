@@ -1,3 +1,5 @@
+import { keys, settings } from "./settings.js";
+
 export function mapStatusKey({ archiveLoading, routeWindowMs, packetStreamState, mqttConnected }) {
   if (archiveLoading) return "map.preparingArchive";
   if (routeWindowMs === 0 && (packetStreamState === "interrupted" || mqttConnected === false)) {
@@ -65,9 +67,9 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     healthOnly: false,
     healthStatus: "all",
     firmwareFilter: null,
-    showHealthValues: localStorage.getItem("meshcoreShowHealthValues") !== "false",
-    healthValueMode: localStorage.getItem("meshcoreHealthValueMode") === "voltage" ? "voltage" : "temperature",
-    hideRoutes: localStorage.getItem("meshcoreHideRoutes") === "true",
+    showHealthValues: settings.flag(keys.showHealth, true),
+    healthValueMode: settings.get(keys.healthMode) === "voltage" ? "voltage" : "temperature",
+    hideRoutes: settings.flag(keys.hideRoutes),
     inactiveOnly: false,
     photoCache: new Map(),
     photoCoverCache: new Map(),
@@ -95,7 +97,7 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     selectedRouteTimeout: null,
     mqttConnected: null,
     packetSource: null,
-    showNodeLabels: localStorage.getItem("meshcoreShowNodeLabels") === "true",
+    showNodeLabels: settings.flag(keys.showLabels),
     showOtherPacketTypes: elements.otherTypesToggle.checked,
     initialNodeApplied: false,
     initialDetailApplied: false,
