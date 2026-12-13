@@ -220,11 +220,16 @@ const nodeDetailCacheLimit = Math.max(10, Number(process.env.NODE_DETAIL_CACHE_L
 const nodeDetailTimeoutMs = Math.max(1_000, Number(process.env.NODE_DETAIL_TIMEOUT_MS || 8_000));
 const nodeDetailCache = new Map();
 let nodesCache = null;
+let cachedUsefulnessChanges = null;
 const nodesResponse = createNodesResponse({
   scoreDbPath, healthPath, hubHealth, healthRetention,
   nodesCachePath, nodesCacheWriteMs,
   packetDbPath: metricsWorkerEnabled ? null : packetDbPath,
-}, { ttlMs: nodesCacheTtlMs, softTtlMs: nodesSoftTtlMs });
+}, {
+  ttlMs: nodesCacheTtlMs,
+  softTtlMs: nodesSoftTtlMs,
+  onUsefulness: (data) => { cachedUsefulnessChanges = data; },
+});
 let statsCache = null;
 let statsCacheWrittenAt = 0;
 const workerDistinct = { at: 0, day: null, hour: null };
@@ -1221,7 +1226,6 @@ setInterval(() => {
 // Pravidelný status: klienti si obnoví čas (kvůli posunu hodin) i počet diváků.
 setInterval(broadcastStatus, 60_000).unref();
 
-let cachedUsefulnessChanges = null;
 const collectors = createCollectors({
   metricsCollectionMs: metricsWorkerEnabled ? 0 : metricsCollectionMs,
   metricsStore,

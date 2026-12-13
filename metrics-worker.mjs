@@ -59,6 +59,20 @@ function collectDistinctCounts() {
 }
 let nodesActive = false;
 let statsActive = false;
+let nodesRetryMs = 30_000;
+let nodesRetryTimer = null;
+
+// A failed first fetch after a restart must not leave rankings empty for the
+// whole 15-minute interval.
+function scheduleNodesRetry() {
+  if (nodesRetryTimer) return;
+  nodesRetryTimer = setTimeout(() => {
+    nodesRetryTimer = null;
+    void collectNodes();
+  }, nodesRetryMs);
+  nodesRetryTimer.unref();
+  nodesRetryMs = Math.min(5 * 60_000, nodesRetryMs * 2);
+}
 
 async function collectNodes() {
   if (nodesActive) return;
@@ -81,9 +95,13 @@ async function collectNodes() {
     const writeMs = Date.now() - writeStartedAt;
     parentPort.postMessage({ type: "nodes", body: JSON.stringify(data) });
     parentPort.postMessage({ type: "usefulness-changes", data: store.usefulnessChanges(nodes, writeStartedAt) });
+    nodesRetryMs = 30_000;
+    clearTimeout(nodesRetryTimer);
+    nodesRetryTimer = null;
     console.log(`Node metrics updated: ${recorded} hourly samples (SQLite ${writeMs} ms, total ${Date.now() - startedAt} ms)`);
   } catch (error) {
     console.error(`Node metrics update failed: ${error.message}`);
+    scheduleNodesRetry();
   } finally {
     clearTimeout(timeout);
     nodesActive = false;

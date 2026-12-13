@@ -21,6 +21,7 @@ let counts = new Map();
 let countsAt = 0;
 let source;
 let sourceAt;
+let usefulnessSent = false;
 let pendingWrite;
 let writtenAt = 0;
 
@@ -74,6 +75,12 @@ parentPort.on("message", (message) => {
     source = data;
     sourceAt = message.at;
     pendingWrite = message.persist ? message : null;
+    // The persisted cache makes rankings available right after a restart,
+    // before the slow upstream collector succeeds for the first time.
+    if (!usefulnessSent) {
+      usefulnessSent = true;
+      parentPort.postMessage({ usefulness: metrics.usefulnessChanges(data.nodes, sourceAt) });
+    }
     rebuild();
   } catch (error) {
     parentPort.postMessage({ error: error.message });

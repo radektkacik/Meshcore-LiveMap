@@ -1,6 +1,6 @@
 import { Worker } from "node:worker_threads";
 
-export function createNodesResponse(workerData, { ttlMs, softTtlMs }) {
+export function createNodesResponse(workerData, { ttlMs, softTtlMs, onUsefulness }) {
   let worker;
   let source;
   let counts;
@@ -19,6 +19,10 @@ export function createNodesResponse(workerData, { ttlMs, softTtlMs }) {
   function start() {
     worker = new Worker(new URL("./nodes-worker.mjs", import.meta.url), { workerData });
     worker.on("message", (message) => {
+      if (message?.usefulness) {
+        onUsefulness?.(message.usefulness);
+        return;
+      }
       if (message.error) {
         failed = true;
         console.error(`Nodes response failed: ${message.error}`);

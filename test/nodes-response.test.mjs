@@ -22,8 +22,9 @@ test("background snapshot matches the original enrichment, refreshes telemetry a
   const healthPath = join(dir, "hub.sqlite");
   const scores = createNodeMetricsStore(scoreDbPath);
   const health = createCzHealthHubStore(healthPath);
+  let usefulness;
   const cache = createNodesResponse({ scoreDbPath, healthPath, hubHealth: true },
-    { softTtlMs: 60_000, ttlMs: 120_000 });
+    { softTtlMs: 60_000, ttlMs: 120_000, onUsefulness: (data) => { usefulness = data; } });
   t.after(async () => {
     await cache.close();
     scores.close();
@@ -49,6 +50,9 @@ test("background snapshot matches the original enrichment, refreshes telemetry a
   cache.update({ at, body: JSON.stringify(data) });
   const [first, second] = await Promise.all([cache.ready(), cache.ready()]);
   assert.equal(first.body, second.body);
+  // The persisted nodes cache seeds rankings while the upstream collector is down.
+  assert.ok(usefulness);
+  for (const period of ["1h", "24h", "3d", "7d", "30d"]) assert.ok(Array.isArray(usefulness[period].rising));
   const expected = health.decorateNodes(scores.decorateNodes(data.nodes).map((node, i) => ({
     ...node, advert_count_24h: i ? 0 : 42,
   })), at);
