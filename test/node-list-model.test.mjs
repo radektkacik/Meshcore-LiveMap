@@ -85,3 +85,15 @@ test("node list sorting handles names, numeric fields and missing values", () =>
     [nodes[2], nodes[0], nodes[1]],
   );
 });
+
+test("region filter uses coordinates and excludes nodes without a location", () => {
+  const prague = { name: "Praha", lat: 50.087, lon: 14.421 };
+  const brno = { name: "Brno", lat: 49.195, lon: 16.606 };
+  const missing = { name: "Bez polohy" };
+  const abroad = { name: "Bratislava", lat: 48.1486, lon: 17.1077 };
+  const entries = [prague, brno, missing, abroad];
+  assert.deepEqual(filterNodeList(entries, { region: "PR" }), [prague]);
+  assert.deepEqual(filterNodeList(entries, { region: "JM" }), [brno]);
+  assert.deepEqual(filterNodeList(entries, { region: "all" }), entries);
+  assert.deepEqual(filterNodeList(entries, { region: "PR", role: "repeater" }), []);
+});

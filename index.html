@@ -88,7 +88,9 @@
             </div>
 
             <div class="map-actions">
-              <button id="node-list-toggle" type="button">Nody</button>
+              <button id="node-list-toggle" class="settings-new-dot-anchor" type="button">Nody
+                <span id="node-list-toggle-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              </button>
               <button id="activity-toggle" type="button" aria-pressed="false">Aktivita</button>
               <button id="stats-toggle" class="settings-new-dot-anchor" type="button" aria-pressed="false">
                 <span id="stats-toggle-label">Statistiky</span>
@@ -386,6 +388,11 @@
               <option value="sensor">Sensor</option>
               <option value="unknown">Ostatní</option>
             </select>
+          </label>
+          <label class="node-list-role-wrap settings-new-dot-anchor">
+            <span id="node-list-region-label">Kraj</span>
+            <select id="node-list-region"></select>
+            <span id="node-list-region-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
           </label>
           <button id="node-list-inactive-toggle" class="node-list-inactive-toggle" type="button" aria-pressed="false">Zobrazit i neaktivní</button>
           <label class="node-list-role-wrap">

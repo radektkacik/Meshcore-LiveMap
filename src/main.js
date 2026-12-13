@@ -49,6 +49,7 @@ import { getPhotoJson, voteForPhoto } from "./photo-vote-client.js";
 import { createSearchController } from "./search-controller.js";
 import { createStatsController } from "./stats-controller.js";
 import { filterNodeList, nodeListTelemetry, sortNodeList } from "./node-list-model.js";
+import { CZ_REGIONS, regionName } from "./cz-regions.js";
 import {
   isNewNode,
   isNodeRoleAllowed,
@@ -7357,6 +7358,7 @@ let nodeListSortDirection = "desc";
 let nodeListPage = 0;
 const NODE_LIST_PAGE_SIZE = 100;
 const nodeListData = document.querySelector("#node-list-data");
+const nodeListRegion = document.querySelector("#node-list-region");
 const nodeListBattery = document.querySelector("#node-list-battery");
 const nodeListRangeMetric = document.querySelector("#node-list-range-metric");
 const nodeListRangeMin = document.querySelector("#node-list-range-min");
@@ -7373,6 +7375,8 @@ for (const [value, cs, en] of [
   ["hardware", "S hardwarem nebo firmwarem", "With hardware or firmware"],
   ["telemetry", "S telemetrií", "With telemetry"],
 ]) nodeListData.add(new Option(nodeListEn ? en : cs, value));
+nodeListRegion.add(new Option(nodeListEn ? "All regions" : "Všechny kraje", "all"));
+for (const region of CZ_REGIONS) nodeListRegion.add(new Option(region.cs, region.code));
 document.querySelector("#node-list-battery-label").textContent = t("nodeList.column.batteryStatus");
 nodeListBattery.add(new Option(nodeListEn ? "All statuses" : "Všechny stavy", "all"));
 for (const status of ALL_HEALTH_STATUSES) {
@@ -7416,6 +7420,12 @@ function updateNodeListControls() {
   elements.nodeListSearch.placeholder = t("nodeList.search");
   elements.nodeListSearch.setAttribute("aria-label", t("nodeList.search"));
   elements.nodeListRoleLabel.textContent = t("nodeList.role");
+  document.querySelector("#node-list-region-label").textContent = t("nodeList.region");
+  for (const option of nodeListRegion.options) {
+    option.textContent = option.value === "all"
+      ? t("nodeList.allRegions")
+      : regionName(option.value, getLocale());
+  }
   for (const option of elements.nodeListRole.options) {
     option.textContent = option.value === "all" ? t("nodeList.allRoles") : roleLabel(option.value);
   }
@@ -7466,6 +7476,7 @@ function renderNodeList() {
     includeInactive: nodeListIncludeInactive,
     isActive: (node) => nodeIsActive(node, now, NODE_ACTIVE_MS),
     role: elements.nodeListRole.value || "all",
+    region: nodeListRegion.value || "all",
     data: nodeListData.value,
     batteryStatus: nodeListBattery.value,
     min: rangeMetric === "all" || !Number.isFinite(nodeListRangeMin.valueAsNumber) ? null : nodeListRangeMin.valueAsNumber,
@@ -7622,6 +7633,15 @@ elements.nodeListDialog.addEventListener("click", (event) => {
 elements.nodeListSearch.addEventListener("input", () => changeNodeListPage());
 elements.nodeListRole.addEventListener("change", () => changeNodeListPage());
 nodeListData.addEventListener("change", () => changeNodeListPage());
+const markNodeListRegionSeen = registerFeatureNotice(
+  "meshcoreNodeListRegionSeen",
+  document.querySelector("#node-list-toggle-new-dot"),
+  document.querySelector("#node-list-region-new-dot"),
+);
+nodeListRegion.addEventListener("change", () => {
+  markNodeListRegionSeen();
+  changeNodeListPage();
+});
 nodeListBattery.addEventListener("change", () => changeNodeListPage());
 nodeListRangeMetric.addEventListener("change", () => {
   for (const input of [nodeListRangeMin, nodeListRangeMax]) {

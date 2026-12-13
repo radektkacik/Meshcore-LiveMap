@@ -1,4 +1,5 @@
 import { validCoords } from "./node-model.js";
+import { regionCodeAt } from "./cz-regions.js";
 
 const TELEMETRY_FIELDS = {
   battery: "batteryMv",
@@ -25,6 +26,7 @@ export function filterNodeList(nodes, {
   query = "",
   includeInactive = false,
   isActive = () => true,
+  region = "all",
   role = "all",
   data = "all",
   batteryStatus = "all",
@@ -36,6 +38,7 @@ export function filterNodeList(nodes, {
   const terms = normalizedText(query, locale).trim().split(/\s+/).filter(Boolean);
   return nodes.filter((node) => {
     if (!includeInactive && !isActive(node)) return false;
+    if (region !== "all" && regionCodeAt(node.lat, node.lon) !== region) return false;
     if (role !== "all" && (node.role || "unknown") !== role) return false;
     const status = String(node.health?.batteryStatus ?? "").toLowerCase();
     if (batteryStatus !== "all" && (batteryStatus === "unknown" ? BATTERY_STATUS_RANK.has(status) : status !== batteryStatus)) return false;
