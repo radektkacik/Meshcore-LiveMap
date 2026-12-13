@@ -4189,12 +4189,20 @@ function rebuildNodeLabels() {
 }
 
 function syncNodes(nodes) {
+  const moved = new Set();
   for (const incoming of nodes) {
     const key = incoming.public_key?.toUpperCase();
     if (!key) continue;
     let node = state.nodeByKey.get(key);
-    if (node) Object.assign(node, mergeNodeSnapshot(node, incoming));
-    else {
+    if (node) {
+      const hadPosition = validCoords(node.lat, node.lon);
+      const previousLat = Number(node.lat);
+      const previousLon = Number(node.lon);
+      Object.assign(node, mergeNodeSnapshot(node, incoming));
+      if (hadPosition && validCoords(node.lat, node.lon)
+        && (Math.abs(Number(node.lat) - previousLat) > 1e-7
+          || Math.abs(Number(node.lon) - previousLon) > 1e-7)) moved.add(key);
+    } else {
       node = { ...incoming, livePositionAt: 0, positionPacketAt: 0 };
       state.nodeByKey.set(key, node);
     }
@@ -4210,6 +4218,9 @@ function syncNodes(nodes) {
       state.nodeMarkers = state.nodeMarkers.filter((candidate) => candidate !== entry);
     }
   }
+  if (moved.size) scheduleRoutePositionRefresh(moved);
+  // Restored route cache may still contain positions from before this load.
+  if (state.cachedRoutes.length) scheduleRoutePositionRefresh(state.nodeByKey.keys());
   scheduleNodeRefresh();
 }
 
@@ -4498,6 +4509,7 @@ function updateAdvertNode(packet, { live = false } = {}) {
     const moved = applyAdvertPosition(node, {
       lat: decoded.lat, lon: decoded.lon, packetAt, live, now,
     });
+    if (moved) scheduleRoutePositionRefresh([key]);
     if (moved && live && decoded.name) node.name = decoded.name;
     if (heardAt) {
       if (packetAt >= (Date.parse(node.last_heard || 0) || 0)) node.last_heard = heardAt;
@@ -4609,9 +4621,17 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
   for (let pathIndex = 0; pathIndex < path.length; pathIndex += 1) {
     const prefix = path[pathIndex];
     const resolved = state.prefixCache.get(prefix);
-    const candidates = (resolved?.candidates || []).filter((candidate) => (
-      validCoords(candidate.lat, candidate.lon)
-    ));
+    const candidates = (resolved?.candidates || [])
+      .map((candidate) => {
+        const key = String(candidate.pubkey || candidate.public_key || "").toUpperCase();
+        const node = key ? state.nodeByKey.get(key) : null;
+        return node && validCoords(node.lat, node.lon)
+          ? { ...candidate, lat: node.lat, lon: node.lon, name: node.name || candidate.name }
+          : candidate;
+      })
+      .filter((candidate) => (
+        validCoords(candidate.lat, candidate.lon)
+      ));
     if (!candidates.length) {
       block = null;
       continue;
@@ -5736,6 +5756,76 @@ function updateArchiveLayers(routes) {
 function routeHasNode(route, key) {
   const wanted = String(key || "").toUpperCase();
   return Boolean(wanted && route.points.some((point) => String(point.publicKey || "").toUpperCase() === wanted));
+}
+
+function moveRoutePoints(route, keys) {
+  if (!Array.isArray(route.points)) return false;
+  let changed = false;
+  const points = route.points.map((point) => {
+    const key = String(point.publicKey || "").toUpperCase();
+    if (!keys.has(key)) return point;
+    const node = state.nodeByKey.get(key);
+    if (!node || !validCoords(node.lat, node.lon)) return point;
+    const lat = Number(node.lat);
+    const lon = Number(node.lon);
+    if (Math.abs(Number(point.lat) - lat) < 1e-7 && Math.abs(Number(point.lon) - lon) < 1e-7) return point;
+    changed = true;
+    return { ...point, lat, lon, name: node.name || point.name };
+  });
+  if (!changed) return false;
+  route.points = points;
+  route.bounds = L.latLngBounds(points.map(({ lat, lon }) => [lat, lon]));
+  route.from = points[0]?.name || route.from;
+  route.to = points.at(-1)?.name || route.to;
+  return true;
+}
+
+const routePositionKeys = new Set();
+let routePositionTimer = null;
+
+function scheduleRoutePositionRefresh(keys) {
+  for (const key of keys) if (key) routePositionKeys.add(String(key).toUpperCase());
+  if (!routePositionKeys.size || routePositionTimer != null) return;
+  routePositionTimer = setTimeout(() => {
+    routePositionTimer = null;
+    const pending = new Set(routePositionKeys);
+    routePositionKeys.clear();
+    refreshRoutePositions(pending);
+  }, 50);
+}
+
+function refreshRoutePositions(keys) {
+  if (!keys.size) return;
+  const changed = new Set();
+  const refresh = (route) => {
+    if (route && moveRoutePoints(route, keys)) changed.add(route);
+  };
+  for (const route of routeStore.liveByVersion.values()) refresh(route);
+  for (const route of routeStore.history) refresh(route);
+  for (const route of state.archiveRoutes.values()) refresh(route);
+  let cachedChanged = false;
+  for (const route of state.cachedRoutes) if (moveRoutePoints(route, keys)) cachedChanged = true;
+  if (!changed.size && !cachedChanged) return;
+  for (const route of changed) {
+    const live = state.activeRoutes.get(route.id);
+    if (live) {
+      routeLayer.removeLayer(live.group);
+      state.activeRoutes.delete(route.id);
+    }
+    const archive = state.archiveRendered.get(route.id);
+    if (archive) {
+      routeLayer.removeLayer(archive.group);
+      state.archiveRendered.delete(route.id);
+    }
+  }
+  if (cachedChanged) {
+    for (const rendered of state.cachedRendered) routeLayer.removeLayer(rendered.group);
+    state.cachedRendered = state.cachedRoutes
+      .map((route) => renderRoute(route, { archive: true }))
+      .filter(Boolean);
+  }
+  if (state.routeWindowMs !== 0) renderArchive();
+  else syncRoutePresentation();
 }
 
 function archiveRouteCountForNode(key) {
