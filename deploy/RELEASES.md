@@ -39,6 +39,7 @@
 
 ### Produkce 2026-12-13
 
+- `20261213T154932Z` – frontend `20261213-1549-28674e2`, stabilní poloha nodů: živý advert má přednost, starší cache a snapshoty polohu nevrací. Bez restartu služby, `MainPID` zůstal 7942. Ověřeno načtení mapy, MQTT a 1 182 nodů bez chyb v konzoli. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T154932Z`.
 - `20261213T141529Z` – frontend `20261213-1415-64905d5`, pořadí překrývajících se značek: top (červená) nad second (oranžová) nad ostatními. Bez restartu služby, `MainPID` zůstal 7942. Ověřeno v Plzni na skupině čtyř nodů: seznam i barvy mají správné pořadí. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T141529Z`.
 - `20261213T134947Z` – `20261213-1349-eaefd30`, žebříčky změn užitečnosti ignorují výchozí skóre pod 1 %. Plné nasazení se zastavením služby, první úspěšná kontrola za 5,30 s. Ověřeno MQTT, 912 srovnatelných repeaterů a top 10 bez nulových výchozích hodnot; 24h nárůst začíná 22,9 → 31,6 %. Záloha `/opt/meshcore-live-map/backups/20261213T134947Z.tar.gz`.
 - `20261213T091346Z` – frontend `20261213-0913-113b7bd`, filtr přehledu nodů podle 14 krajů včetně nové zelené tečky. Bez restartu služby, `MainPID` zůstal 2724. Ověřeny české popisky, 15 voleb, počty 127/120/57 pro Prahu, Jihomoravský a Moravskoslezský kraj, MQTT a skrytí teček po použití. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T091346Z`.
@@ -51,6 +52,7 @@
 
 ### Beta 2026-12-13
 
+- `20261213T154916Z` – frontend `20261213-1549-28674e2`, stabilní poloha nodů: živý advert má přednost, starší cache a snapshoty polohu nevrací. Bez restartu služby. Ověřeno načtení mapy, MQTT a 1 183 nodů bez chyb v konzoli. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T154916Z`.
 - `20261213T141426Z` – frontend `20261213-1414-64905d5`, pořadí překrývajících se značek podle tieru. Bez restartu služby. Ověřeno na skupině top/second/companion v Plzni. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T141426Z`.
 - `20261213T134843Z` – `20261213-1348-eaefd30`, žebříčky změn užitečnosti ignorují výchozí skóre pod 1 %. Plné nasazení, první úspěšná kontrola za 5,02 s. Ověřeno MQTT a top 10 bez nulových výchozích hodnot. Záloha `/opt/meshcore-live-map-stage/backups/20261213T134843Z.tar.gz`.
 - `20261213T090642Z` – frontend `20261213-0906-b1d7fbf`, filtr přehledu nodů podle 14 krajů včetně nové zelené tečky. Bez restartu služby. Ověřeny české i anglické popisky, 15 voleb, filtrované počty a skrytí teček po prvním použití. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T090642Z`.

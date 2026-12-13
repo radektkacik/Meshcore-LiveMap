@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Stabilní poloha nodů
+- Prostředí: produkce i beta
+- Build: 20261213-1549-28674e2
+- Živý advert posune nod okamžitě a starší cache už polohu nevrací zpět. Historické snapshoty nemohou přepsat známou polohu.
+
 ## 2026-12-13 — Pořadí překrývajících se značek
 - Prostředí: produkce i beta
 - Build: 20261213-1415-64905d5
