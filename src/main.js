@@ -44,6 +44,7 @@ import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
 import { createPhotoManageController } from "./photo-manage-controller.js";
 import { createPhotoTokenStore } from "./photo-token-store.js";
 import { createNodeInfoTokenStore } from "./node-info-token-store.js";
+import { applyAdvertPosition, mergeNodeSnapshot } from "./node-position.js";
 import { createPhotoUploadController } from "./photo-upload-controller.js";
 import { getPhotoJson, voteForPhoto } from "./photo-vote-client.js";
 import { createSearchController } from "./search-controller.js";
@@ -4192,9 +4193,9 @@ function syncNodes(nodes) {
     const key = incoming.public_key?.toUpperCase();
     if (!key) continue;
     let node = state.nodeByKey.get(key);
-    if (node) Object.assign(node, incoming);
+    if (node) Object.assign(node, mergeNodeSnapshot(node, incoming));
     else {
-      node = incoming;
+      node = { ...incoming, livePositionAt: 0, positionPacketAt: 0 };
       state.nodeByKey.set(key, node);
     }
 
@@ -4482,20 +4483,26 @@ function parseDecoded(packet) {
   }
 }
 
-function updateAdvertNode(packet) {
+function updateAdvertNode(packet, { live = false } = {}) {
   if (Number(packet.payload_type) !== 4) return;
   const decoded = parseDecoded(packet);
   if (!validCoords(decoded.lat, decoded.lon)) return;
 
   const key = String(decoded.pubKey || decoded.public_key || packet.origin_id || "").toUpperCase();
   if (!key) return;
+  const heardAt = packet.latest || packet.first_seen || null;
+  const packetAt = Date.parse(heardAt || 0) || 0;
+  const now = Date.now();
   let node = state.nodeByKey.get(key);
   if (node) {
-    node.lat = decoded.lat;
-    node.lon = decoded.lon;
-    node.last_heard = packet.latest || packet.first_seen || node.last_heard;
-    node.last_seen = packet.latest || packet.first_seen || node.last_seen;
-    if (decoded.name) node.name = decoded.name;
+    const moved = applyAdvertPosition(node, {
+      lat: decoded.lat, lon: decoded.lon, packetAt, live, now,
+    });
+    if (moved && live && decoded.name) node.name = decoded.name;
+    if (heardAt) {
+      if (packetAt >= (Date.parse(node.last_heard || 0) || 0)) node.last_heard = heardAt;
+      if (packetAt >= (Date.parse(node.last_seen || 0) || 0)) node.last_seen = heardAt;
+    }
   } else {
     node = {
       lat: decoded.lat,
@@ -4503,8 +4510,10 @@ function updateAdvertNode(packet) {
       name: decoded.name || t("common.unknownNode"),
       public_key: key,
       role: "unknown",
-      last_heard: packet.latest || packet.first_seen,
-      last_seen: packet.latest || packet.first_seen,
+      last_heard: heardAt,
+      last_seen: heardAt,
+      livePositionAt: live ? now : 0,
+      positionPacketAt: packetAt || (live ? now : 0),
     };
     state.nodeByKey.set(key, node);
   }
@@ -6038,7 +6047,7 @@ function updateRouteAnimation() {
 async function handlePacket(packet, { live = false } = {}) {
   try {
     companionTraceController?.observePacket(packet);
-    updateAdvertNode(packet);
+    updateAdvertNode(packet, { live });
     if (!packet.hash) return;
     const path = parsePath(packet);
     if (path.length > MAX_ROUTE_PATH_LENGTH) return;
