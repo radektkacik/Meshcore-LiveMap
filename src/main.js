@@ -3611,25 +3611,46 @@ function refreshNodePresentation(entry) {
   const role = node.role || "unknown";
   if (entry.stackRole !== role) {
     entry.stackRole = role;
-    if (nodeLayer.hasLayer(marker)) applyNodeStacking(marker, node);
+    if (nodeLayer.hasLayer(marker)) applyNodeStackOrder();
   }
   scheduleOpenNodePopupRefresh(entry);
 }
 
-function applyNodeStacking(marker, node) {
-  if (node.role === "repeater") marker.bringToFront();
-  else marker.bringToBack();
+const NODE_ROLE_RANK = { repeater: 0, companion: 1, room: 2, sensor: 3, unknown: 4 };
+const NODE_TIER_RANK = { top: 0, second: 1 };
+
+function nodeStackRank(entry) {
+  return (NODE_TIER_RANK[entry.tier] ?? 2) * 10 + (NODE_ROLE_RANK[entry.node.role] ?? 9);
+}
+
+let nodeStackSignature = "";
+
+function applyNodeStackOrder() {
+  const visible = state.nodeMarkers
+    .filter((entry) => entry.shown && nodeLayer.hasLayer(entry.marker))
+    .sort((a, b) => nodeStackRank(b) - nodeStackRank(a)
+      || String(a.node.name || "").localeCompare(String(b.node.name || ""), getLocale())
+      || String(a.node.public_key || "").localeCompare(String(b.node.public_key || "")));
+  const signature = visible.map((entry) => `${entry.node.public_key}:${entry.node.role || ""}:${entry.tier || ""}`).join(",");
+  if (signature === nodeStackSignature) return;
+  nodeStackSignature = signature;
+  // Lowest priority first leaves top-tier markers on top of the canvas.
+  for (const entry of visible) entry.marker.bringToFront();
+}
+
+function applyNodeStacking(entry) {
+  if (entry.tier) applyNodeStackOrder();
+  else entry.marker.bringToBack();
 }
 
 const NODE_STACK_PX = 10;
-const NODE_ROLE_RANK = { repeater: 0, companion: 1, room: 2, sensor: 3, unknown: 4 };
 
 function nodeStackEntries(entry) {
   const origin = map.latLngToContainerPoint(entry.marker.getLatLng());
   return state.nodeMarkers
     .filter((candidate) => candidate.shown && nodeLayer.hasLayer(candidate.marker))
     .filter((candidate) => origin.distanceTo(map.latLngToContainerPoint(candidate.marker.getLatLng())) <= NODE_STACK_PX)
-    .sort((a, b) => (NODE_ROLE_RANK[a.node.role] ?? 9) - (NODE_ROLE_RANK[b.node.role] ?? 9)
+    .sort((a, b) => nodeStackRank(a) - nodeStackRank(b)
       || String(a.node.name || "").localeCompare(String(b.node.name || ""), getLocale()));
 }
 
@@ -3839,14 +3860,12 @@ function addNodeMarker(node) {
   marker.off("click", marker._openPopup, marker);
   const key = node.public_key?.toUpperCase();
   const allowed = nodePassesFilters(node);
-  if (allowed) {
-    marker.addTo(nodeLayer);
-    applyNodeStacking(marker, node);
-  }
+  if (allowed) marker.addTo(nodeLayer);
   entry.marker = marker;
   entry.shown = allowed;
   state.nodeMarkers.push(entry);
   if (key) state.nodeMarkerByKey.set(key, entry);
+  if (allowed) applyNodeStacking(entry);
   syncNodeHealthBadge(entry);
   return entry;
 }
@@ -3854,8 +3873,8 @@ function addNodeMarker(node) {
 function revealNodeMarker(entry) {
   if (!nodeLayer.hasLayer(entry.marker)) {
     entry.marker.addTo(nodeLayer);
-    applyNodeStacking(entry.marker, entry.node);
     entry.shown = true;
+    applyNodeStacking(entry);
   }
 }
 
@@ -3960,8 +3979,8 @@ function applyNodeMembership() {
     const shown = nodeLayer.hasLayer(entry.marker);
     if (shouldShow && !shown) {
       entry.marker.addTo(nodeLayer);
-      applyNodeStacking(entry.marker, entry.node);
       entry.shown = true;
+      applyNodeStacking(entry);
     } else if (!shouldShow && shown) {
       nodeLayer.removeLayer(entry.marker);
       entry.shown = false;
@@ -3986,6 +4005,7 @@ function applyNodeTiers() {
   if (elements.legendTop) elements.legendTop.textContent = tCount("legend.top", top);
   if (elements.legendSecond) elements.legendSecond.textContent = tCount("legend.second", second);
   for (const entry of state.nodeMarkers) applyNodeStyle(entry, tiers.get(entry.node));
+  applyNodeStackOrder();
 }
 
 function refreshNodeState() {
