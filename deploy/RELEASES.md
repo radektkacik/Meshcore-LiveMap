@@ -43,7 +43,12 @@
 - `20261212T214630Z` – frontend `20261212-2146-c895623`, sjednocení nastavení, indikátorů novinek a klienta JSON API bez restartu služby. Ověřeny MQTT, témata, písmo, mizení tras a statistiky. Návrat na `20261212-2122-79f34ed` přes `./deploy/update-vps.sh --rollback-frontend 20261212T214630Z`.
 - `20261212T212248Z` – frontend `20261212-2122-79f34ed` bez restartu služby a MQTT, 15/15 kontrol verze uspělo. Předchozí build `20261212-1224-e56a0b9` je uložen pro `./deploy/update-vps.sh --rollback-frontend 20261212T212248Z`.
 
+### Beta 2026-12-13
+
+- `20261213T090642Z` – frontend `20261213-0906-b1d7fbf`, filtr přehledu nodů podle 14 krajů včetně nové zelené tečky. Bez restartu služby. Ověřeny české i anglické popisky, 15 voleb, filtrované počty a skrytí teček po prvním použití. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T090642Z`.
+
 ### Ověření nasazení 2026-12-12 (beta)
+
 
 - `20261212T215817Z` – `20261212-2158-27ae02f`, příprava `/api/nodes` v samostatném workeru. Od zastavení po první úspěšnou kontrolu 4,03 s. Po startu stav `ok`, MQTT připojeno. Záloha `/opt/meshcore-live-map-stage/backups/20261212T215817Z.tar.gz`.
 - `20261212T214941Z` – plné nasazení produkčního kódu `c895623` na betu (`20261212-2149-c895623`). Od zastavení po první úspěšnou kontrolu 3,69 s, po připojení MQTT stav `ok`. Backend a závislosti ověřeny proti produkci. Záloha `/opt/meshcore-live-map-stage/backups/20261212T214941Z.tar.gz`.

@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Filtr nodů podle krajů
+- Prostředí: beta
+- Build: 20261213-0906-b1d7fbf
+- V přehledu nodů lze vybrat jeden ze 14 krajů. Zařazení vychází z polohy nodu; nody bez polohy nebo mimo Česko se při výběru kraje nezobrazí.
+
 ## 2026-12-13 — Statistiky dostupné i po restartu
 - Prostředí: produkce i beta
 - Build: 20261213-0859-8cd1948
