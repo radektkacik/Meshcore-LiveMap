@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Trasy respektují přesun nodu
+- Prostředí: produkce i beta
+- Build: 20261213-1559-e9d2a52
+- Beta build: 20261213-1558-e9d2a52
+- Po přesunu nodu se jeho body v existujících trasách přepočítají a trasy se překreslí. Nové trasy používají aktuální polohu i pro mezihopy.
+
 ## 2026-12-13 — Stabilní poloha nodů
 - Prostředí: produkce i beta
 - Build: 20261213-1549-28674e2

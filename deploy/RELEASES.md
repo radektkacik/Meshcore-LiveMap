@@ -39,6 +39,7 @@
 
 ### Produkce 2026-12-13
 
+- `20261213T155904Z` – frontend `20261213-1559-e9d2a52`, trasy se po přesunu nodu přepočítají a překreslí; nové trasy používají aktuální polohu mezihopů. Bez restartu služby, `MainPID` zůstal 7942. Ověřeno načtení mapy, 107 tras a MQTT bez chyb v konzoli. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T155904Z`.
 - `20261213T154932Z` – frontend `20261213-1549-28674e2`, stabilní poloha nodů: živý advert má přednost, starší cache a snapshoty polohu nevrací. Bez restartu služby, `MainPID` zůstal 7942. Ověřeno načtení mapy, MQTT a 1 182 nodů bez chyb v konzoli. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T154932Z`.
 - `20261213T141529Z` – frontend `20261213-1415-64905d5`, pořadí překrývajících se značek: top (červená) nad second (oranžová) nad ostatními. Bez restartu služby, `MainPID` zůstal 7942. Ověřeno v Plzni na skupině čtyř nodů: seznam i barvy mají správné pořadí. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261213T141529Z`.
 - `20261213T134947Z` – `20261213-1349-eaefd30`, žebříčky změn užitečnosti ignorují výchozí skóre pod 1 %. Plné nasazení se zastavením služby, první úspěšná kontrola za 5,30 s. Ověřeno MQTT, 912 srovnatelných repeaterů a top 10 bez nulových výchozích hodnot; 24h nárůst začíná 22,9 → 31,6 %. Záloha `/opt/meshcore-live-map/backups/20261213T134947Z.tar.gz`.
@@ -52,6 +53,7 @@
 
 ### Beta 2026-12-13
 
+- `20261213T155844Z` – frontend `20261213-1558-e9d2a52`, trasy se po přesunu nodu přepočítají a překreslí. Bez restartu služby. Ověřeno načtení mapy, MQTT a 1 183 nodů bez chyb v konzoli. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T155844Z`.
 - `20261213T154916Z` – frontend `20261213-1549-28674e2`, stabilní poloha nodů: živý advert má přednost, starší cache a snapshoty polohu nevrací. Bez restartu služby. Ověřeno načtení mapy, MQTT a 1 183 nodů bez chyb v konzoli. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T154916Z`.
 - `20261213T141426Z` – frontend `20261213-1414-64905d5`, pořadí překrývajících se značek podle tieru. Bez restartu služby. Ověřeno na skupině top/second/companion v Plzni. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261213T141426Z`.
 - `20261213T134843Z` – `20261213-1348-eaefd30`, žebříčky změn užitečnosti ignorují výchozí skóre pod 1 %. Plné nasazení, první úspěšná kontrola za 5,02 s. Ověřeno MQTT a top 10 bez nulových výchozích hodnot. Záloha `/opt/meshcore-live-map-stage/backups/20261213T134843Z.tar.gz`.
