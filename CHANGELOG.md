@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Pořadí překrývajících se značek
+- Prostředí: produkce i beta
+- Build: 20261213-1415-64905d5
+- Beta build: 20261213-1414-64905d5
+- Při překryvu jsou červené značky (top) nad oranžovými a ostatními. Stejné pořadí má i seznam nodů na jednom místě.
+
 ## 2026-12-13 — Žebříčky změn užitečnosti bez čerstvých nodů
 - Prostředí: produkce i beta
 - Build: 20261213-1349-eaefd30
