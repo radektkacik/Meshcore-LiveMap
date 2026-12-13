@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Statistiky dostupné i po restartu
+- Prostředí: produkce i beta
+- Build: 20261213-0859-8cd1948
+- Beta build: 20261213-0858-8cd1948
+- Žebříček změn užitečnosti se po restartu načte z uložených dat, takže není dočasně nedostupný. Neúspěšný sběr nodů se zkouší znovu dřív než za obvyklých 15 minut.
+
 ## 2026-12-12 — Rychlejší načítání nodů
 - Prostředí: produkce i beta
 - Build: 20261212-2204-7189623

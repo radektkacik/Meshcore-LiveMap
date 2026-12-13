@@ -34,6 +34,7 @@
 
 ### Údržba VPS 2026-12-13
 
+- Oprava po restartu: `20261213T085819Z` (beta) a `20261213T085914Z` (produkce) – build `20261213-0858-8cd1948` / `20261213-0859-8cd1948`. Žebříček změn užitečnosti se po startu dopočítá z uložené cache nodů; neúspěšný sběr se opakuje s rostoucím odstupem od 30 s. Ověřeno: `/api/usefulness-changes?period=24h` vrací 200 okamžitě po restartu, 909 srovnatelných repeaterů. Zálohy `/opt/meshcore-live-map-stage/backups/20261213T085819Z.tar.gz` a `/opt/meshcore-live-map/backups/20261213T085914Z.tar.gz`.
 - Aktualizace systému: 28 balíčků (gcc, systemd, Tailscale, snapd), jádro `6.8.0-155-generic`. Restart v 09:53:14 CET, SSH dostupné po 20 s. Obě služby `active`, MQTT připojeno, veřejné stránky HTTP 200, od startu 0 odpovědí 5xx. Stav `ok`, žádné čekající balíčky ani požadavek na další restart.
 
 ### Produkce 2026-12-12
