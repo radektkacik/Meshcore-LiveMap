@@ -5,6 +5,9 @@ const DAY_MS = 24 * HOUR_MS;
 const STATS_BUCKET_MS = 5 * 60 * 1000;
 const USEFULNESS_PERIOD_HOURS = { "1h": 1, "24h": 24, "3d": 72, "7d": 168, "30d": 720 };
 const USEFULNESS_SAMPLE_TOLERANCE_MS = 2 * HOUR_MS;
+// A negligible baseline means the node effectively just appeared. Its first
+// score is not a meaningful change and would otherwise dominate the rankings.
+const USEFULNESS_MIN_BASELINE = 0.01;
 const METRIC_FIELDS = [
   "usefulness_score",
   "coverage_score",
@@ -362,7 +365,9 @@ export function createNodeMetricsStore(dbPath, {
           ? readOldestUsefulnessSample.get(key, target, target + tolerance)
           : readUsefulnessSample.get(key, target - tolerance, target);
         if (!previous) continue;
+        if (!Number.isFinite(previous.usefulness_score) || !Number.isFinite(current.usefulness_score)) continue;
         ranking.compared += 1;
+        if (previous.usefulness_score < USEFULNESS_MIN_BASELINE) continue;
         const change = Math.round((current.usefulness_score - previous.usefulness_score) * 1000) / 10;
         if (change === 0) continue;
         (change > 0 ? ranking.rising : ranking.falling).push({

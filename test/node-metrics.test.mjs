@@ -42,7 +42,7 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
   const hour = 60 * 60 * 1000;
   const reference = now - 72 * hour;
   const node = (key, score, role = "repeater") => ({ public_key: key, usefulness_score: score, role });
-  const gains = Array.from({ length: 12 }, (_, index) => node(`gain-${index + 1}`, (index + 1) / 100));
+  const gains = Array.from({ length: 12 }, (_, index) => node(`gain-${index + 1}`, (index + 2) / 100));
   const drops = Array.from({ length: 12 }, (_, index) => node(`drop-${index + 1}`, 1 - (index + 1) / 100));
   const current = [
     ...gains, ...drops, node("same", 0.4), node("stale-current"), node("stale-reference", 1),
@@ -56,7 +56,7 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
     store.recordNodes([node("stale-reference", 0)], reference - 3 * hour);
     store.recordNodes([node("gain-12", 0.8), node("drop-12", 1)], reference - 2 * hour);
     store.recordNodes([
-      ...gains.map((entry) => node(entry.public_key, 0)),
+      ...gains.map((entry) => node(entry.public_key, 0.01)),
       ...drops.slice(0, -1).map((entry) => node(entry.public_key, 1)),
       node("same", 0.4), node("stale-current", 0), node("room", 0),
     ], reference);
@@ -77,10 +77,10 @@ test("ranks the ten largest three-day repeater gains and drops from comparable s
     assert.equal(result.falling[0].previousAt, new Date(reference - 2 * hour).toISOString());
     assert.equal(result.rising[0].currentAt, new Date(now).toISOString());
     assert.equal(rankings["1h"].compared, 1);
-    assert.equal(rankings["1h"].falling[0].change, -18);
-    assert.equal(rankings["24h"].falling[0].change, -8);
-    assert.equal(rankings["7d"].rising[0].change, 2);
-    assert.equal(rankings["30d"].rising[0].change, 7);
+    assert.equal(rankings["1h"].falling[0].change, -17);
+    assert.equal(rankings["24h"].falling[0].change, -7);
+    assert.equal(rankings["7d"].rising[0].change, 3);
+    assert.equal(rankings["30d"].rising[0].change, 8);
     assert.ok(Object.values(store.usefulnessChanges(current, now + 3 * hour)).every(({ compared }) => compared === 0));
   } finally {
     store.close();
@@ -157,5 +157,33 @@ test("drops samples outside the seven-day scoring window", () => {
   } finally {
     store.close();
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("negligible previous usefulness never enters the top ten", () => {
+  const store = createNodeMetricsStore(":memory:");
+  const now = Date.UTC(2026, 8, 8, 10);
+  const reference = now - 24 * 60 * 60 * 1000;
+  const node = (key, score) => ({ public_key: key, role: "repeater", usefulness_score: score });
+  try {
+    store.recordNodes([
+      node("fresh", 0), node("almost-fresh", 0.0099), node("threshold", 0.01),
+      node("established", 0.2), node("drop", 0.5),
+    ], reference);
+    store.recordNodes([
+      node("fresh", 0.15), node("almost-fresh", 0.15), node("threshold", 0.05),
+      node("established", 0.25), node("drop", 0),
+    ], now);
+    const result = store.usefulnessChanges([
+      node("fresh", 0.15), node("almost-fresh", 0.15), node("threshold", 0.05),
+      node("established", 0.25), node("drop", 0),
+    ], now)["24h"];
+    assert.equal(result.compared, 5);
+    assert.deepEqual(result.rising.map(({ key }) => key), ["established", "threshold"]);
+    assert.deepEqual(result.falling.map(({ key }) => key), ["drop"]);
+    assert.ok(result.rising.every(({ previous }) => previous >= 0.01));
+  } finally {
+    store.close();
   }
 });
