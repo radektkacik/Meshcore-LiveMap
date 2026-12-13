@@ -32,6 +32,10 @@
 
 ## Přehled změn
 
+### Údržba VPS 2026-12-13
+
+- Aktualizace systému: 28 balíčků (gcc, systemd, Tailscale, snapd), jádro `6.8.0-155-generic`. Restart v 09:53:14 CET, SSH dostupné po 20 s. Obě služby `active`, MQTT připojeno, veřejné stránky HTTP 200, od startu 0 odpovědí 5xx. Stav `ok`, žádné čekající balíčky ani požadavek na další restart.
+
 ### Produkce 2026-12-12
 
 - `20261212T220443Z` – `20261212-2204-7189623`, příprava `/api/nodes` na pozadí. Od zastavení po první úspěšnou kontrolu 6,57 s. Následně stav `ok`, MQTT připojeno, 62/62 čerstvých odpovědí. Záloha `/opt/meshcore-live-map/backups/20261212T220443Z.tar.gz`.
