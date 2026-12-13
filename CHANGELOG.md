@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-13 — Žebříčky změn užitečnosti bez čerstvých nodů
+- Prostředí: produkce i beta
+- Build: 20261213-1349-eaefd30
+- Beta build: 20261213-1348-eaefd30
+- Do top 10 nárůstu a poklesu se nezahrnují nody s výchozí užitečností pod 1 %. Nově zapnuté repeatery tak nepřebíjejí skutečné změny.
+
 ## 2026-12-13 — Filtr nodů podle krajů
 - Prostředí: produkce i beta
 - Build: 20261213-0913-113b7bd
