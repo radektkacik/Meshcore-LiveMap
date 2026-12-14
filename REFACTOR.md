@@ -3,6 +3,15 @@
 Analýza z 12. 12. 2026. Výchozí verze: beta `4920d07`, produkce `e56a0b9`.
 Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na commit a výsledek ověření.
 
+## Stav před předáním (14. 12. 2026)
+
+- Kanonická větev: `main` (synchronizováno s GitHubem).
+- Hotové body: 1, 3, 4, 7. Otevřené: 2, 5, 6, 8, 9, 10, 11, 12.
+- Aktuální buildy: produkce `20261213-1559-e9d2a52`, beta `20261213-1558-e9d2a52`.
+- Testy: 265 prošlo, 3 přeskočeny (celkem 268); CI na Node 20 a 22.
+- Provozní a nasazovací dokumentace: [`deploy/VPS.md`](deploy/VPS.md) a [`deploy/RELEASES.md`](deploy/RELEASES.md).
+- Při předání Codexu začít bodem 5; Nginx limity jsou oddělené ve větvi `ops/nginx-write-limits`.
+
 ## Největší přínos
 
 - **Dostupnost při nasazení:** tři produkční restarty 12. 12. trvaly 27, 32 a 33 sekund. Ve stejných minutách Nginx evidoval 120 odpovědí `502` mimo betu.
@@ -23,8 +32,8 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
   - Produkce po nasazení: 62/62 čerstvých odpovědí, `Server-Timing` medián 0,195 ms, p95 0,73 ms, maximum 1 ms. Na localhostu do prvního bajtu medián 6,04 ms, p95 20,58 ms, maximum 71,1 ms. Maximální zpoždění event loopu v posledním minutovém okně 159 ms.
   - Beta před → po (62 dotazů po 1 s, 250 kontrol zdraví po 250 ms, localhost): medián do prvního bajtu 21,87 → 7,26 ms, p95 341,66 → 124,10 ms. Maximum vzrostlo 443 → 1 425 ms, maximum zpoždění event loopu 433 → 816 ms. Cíl obsluhy pod 20 ms bez přenosu nebyl absolutní: `Server-Timing` p95 0,74 ms, maximum 60,43 ms.
   - Kontrolní souběžné měření stejnou zátěží na každé instanci: produkce → beta p95 do prvního bajtu 438,93 → 69,25 ms, maximální zpoždění event loopu 1 106 → 243 ms. Beta `Server-Timing` p95 0,41 ms, maximum 5,45 ms (62/62 pod 20 ms). Příčina ojedinělé špičky v prvním měření nepotvrzena.
-- [ ] **5. Prověřit statistiky a SQL agregace.** Změřit zvlášť čekání na worker, SQLite a CoreScope. Prověřit plán dotazů pro 24h počty advertů, zvážit průběžné součty. Sjednotit sběr v `collectors.mjs` a `metrics-worker.mjs`. Výchozí stav za 24 h: 40 timeoutů statistik, medián pomalých výpočtů advertů 775 ms.
-- [ ] **6. Dávkovat resolver napříč živými pakety.** Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`.
+- [ ] **5. Prověřit statistiky a SQL agregace.** Změřit zvlášť čekání na worker, SQLite a CoreScope. Prověřit plán dotazů pro 24h počty advertů, zvážit průběžné součty. Sjednotit sběr v `collectors.mjs` a `metrics-worker.mjs`. Výchozí stav za 24 h: 40 timeoutů statistik, medián pomalých výpočtů advertů 775 ms. Kontrola 14. 12. 2026: 76 timeoutů statistik za 24 h.
+- [ ] **6. Dávkovat resolver napříč živými pakety.** Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`. Kontrola 14. 12. 2026: 3 121 pomalých `/api/resolve-hops` za 24 h.
 
 ### Postupné rozdělení kódu
 

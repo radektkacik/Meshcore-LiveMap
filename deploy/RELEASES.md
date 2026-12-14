@@ -1,4 +1,7 @@
-# Evidence nasazení a rollback (prod)
+# Evidence nasazení, záloh a rollbacku (produkce a beta)
+
+Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
+[`VPS.md`](VPS.md).
 
 ## Jak zálohy fungují
 

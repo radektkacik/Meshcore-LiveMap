@@ -18,10 +18,13 @@ npm run build
 npm start
 ```
 
-Aktuální VPS instance běží jako systemd služba `meshcore-live-map` v adresáři
-`/opt/meshcore-live-map` a Nginx ji zpřístupňuje na
-`https://mapa.meshcore.cz/` (root). Reprodukovatelné konfigurace jsou
-v adresáři [`deploy`](deploy/). Produkční frontend se sestaví příkazem:
+Aktuální VPS instance běží jako systemd služby `meshcore-live-map` (produkce,
+`/opt/meshcore-live-map`, `https://mapa.meshcore.cz/`) a
+`meshcore-live-map-stage` (beta, `/opt/meshcore-live-map-stage`,
+`https://mapa.meshcore.cz/beta/`). Nginx je zpřístupňuje přes HTTPS.
+Reprodukovatelné konfigurace jsou v adresáři [`deploy`](deploy/); provozní
+postup, topologie, zálohy a rollback popisuje [`deploy/VPS.md`](deploy/VPS.md).
+Produkční frontend se sestaví příkazem:
 
 ```bash
 npm run build
@@ -33,6 +36,22 @@ každý build ani technické detaily bezpečnostních záplat; technický seznam
 v [`deploy/RELEASES.md`](deploy/RELEASES.md). Odkaz „Změny verzí“ je v patičce
 mapy. Pro oddělené testovací prostředí lze použít samostatný `APP_DIR` a
 systemd službu.
+
+## Vývoj a testy
+
+Projekt vyžaduje Node.js 20.19+ (CI testuje Node 20 a 22). Před commitem spusť:
+
+```bash
+npm ci
+npm test
+npm run test:deploy
+npm run build
+```
+
+Kompletní kontrolu lze spustit přes `npm run check`. Na GitHub Actions běží
+stejné kontroly při každém pushi do `main` a u pull requestů. Pravidla pro
+změny, novinky, changelog a refaktor jsou v [`AGENTS.md`](AGENTS.md); plán
+refaktoru a aktuální stav jsou v [`REFACTOR.md`](REFACTOR.md).
 
 ## Instalace na nový VPS
 
@@ -120,7 +139,9 @@ na VPS Linux s `renameat2`, Python 3 a společný souborový systém pro `/opt`
 a aplikaci. Výchozí režim `--auto` porovná obsah serverových modulů, obou
 `package*.json` a storage drop-inu s VPS. Při shodě vymění jen frontend,
 při rozdílu provede plnou aktualizaci. Pro vynucení režimu použij `--frontend`
-(při rozdílu skončí chybou) nebo `--full`. Podrobnosti viz [nasazování](deploy/RELEASES.md).
+(při rozdílu skončí chybou) nebo `--full`. Provozní postup a topologii VPS
+popisuje [`deploy/VPS.md`](deploy/VPS.md), historii nasazení a záloh
+[`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ```bash
 DEPLOY_HOST=root@your-server ./deploy/update-vps.sh
@@ -151,11 +172,14 @@ přihlašovací údaje zůstávají pouze na serveru.
 ## Datový tok
 
 - `/api/nodes?limit=2000` načte všechny známé nody a jejich souřadnice. Bez
-  explicitního limitu CoreScope vrací pouze prvních 50 položek. Nody a souhrnné
-  statistiky se obnovují nezávisle každých 15 minut. Server drží nodovou cache
-  (7 dní) a vydává ji okamžitě (stale-while-revalidate); při cache starší než
-  15 minut odpoví s `X-Data-Stale: 1` a obnovení běží na pozadí. Start stránky
-  tak nečeká na pomalý CoreScope.
+  explicitního limitu CoreScope vrací pouze prvních 50 položek. Sběr z CoreScope
+  a obohacení metrikami, CzHealth telemetrií a 24h počty advertů běží ve
+  workerech (`metrics-worker.mjs` a `nodes-worker.mjs`); `nodes-worker.mjs`
+  připravuje a serializuje hotový JSON mimo webový proces. Server drží
+  poslední připravený snapshot v `nodes-response.mjs` a požadavky obsluhuje
+  bez čekání na CoreScope. Při selhání aktualizace vrátí poslední platnou
+  odpověď s `X-Data-Stale: 1`, neúspěšný sběr se opakuje s rostoucím odstupem.
+  Raw cache nodů se drží 7 dní v `data/nodes-cache.json`.
 - `/api/node-detail?key=<public_key>` sloučí detail z Analyzeru
   (`/api/nodes/<key>`, `/health`, `/neighbors`, `/paths`, `/clock-skew`) do
   jedné odpovědi s cache 5 minut. Klient z něj v detailu nodu zobrazuje total
@@ -220,7 +244,7 @@ přihlašovací údaje zůstávají pouze na serveru.
   spojení používá keepalive 30 s; po výpadku se reconnectuje s backoffem
   3–60 s a jitterem, takže výpadek brokeru nezpůsobí smyčku stovek připojení.
 - `/api/resolve-hops` převádí path prefixy na repeatery a souřadnice.
-- Beta obsahuje panel **Companion · skutečný trace**. Po ručním připojení rádia
+- Aplikace obsahuje panel **Companion · skutečný trace**. Po ručním připojení rádia
   přes Web Bluetooth nebo Web Serial lze klikáním vybrat až 20 hopů v pořadí
   a tlačítkem odeslat skutečný MeshCore TRACE paket. Výsledná cesta a SNR se
   zobrazí v panelu i na mapě; pouhé klikání nic nevysílá. TRACE používá
@@ -577,11 +601,17 @@ Pro 20 km okolí se načítá řádově jednotky MB dlaždic, výsledek je orien
 
 ```bash
 npm test
+npm run test:deploy
+npm run build
 ```
 
-Testy pokrývají SQLite agregaci, parsování path hashů, nedestruktivní filtrování
-tras, deduplikaci souběžných paketů, ranking nodů, MQTT replay buffer a HTTP
-chování při neplatném URL, timeoutu CoreScope a překročení SSE limitu.
+`npm test` pokrývá SQLite agregaci, parsování path hashů, nedestruktivní
+filtrování tras, deduplikaci souběžných paketů, ranking nodů, frontendové
+služby (nastavení, novinky, API klient), živou polohu a trasy, regionální filtr
+nodů, MQTT replay buffer a HTTP chování při neplatném URL, timeoutu CoreScope
+a překročení SSE limitu. `npm run test:deploy` ověřuje transakční nasazení,
+výměnu frontendu a rollback. `npm run check` spustí obojí včetně buildu.
+Stejné kontroly běží v GitHub Actions na Node 20 a 22.
 
 ## Licence
 
