@@ -45,22 +45,38 @@ export function createNeighborQuery(db) {
   };
 }
 
+// Group from the covering time index. The primary key is hash-ordered and
+// otherwise invites a full scan with a table lookup for every observation.
+export const distinctPacketSql = `
+  SELECT COUNT(*) AS total FROM (
+    SELECT hash FROM packet_routes INDEXED BY packet_routes_time_hash
+    WHERE observed_at >= ? GROUP BY hash
+  )
+`;
+
 export function createAdvertCountsQuery(db) {
+  // decoded_json and payload_type both require table rows. Scan them in
+  // storage order instead of visiting the whole archive in hash order.
   const selectAdvertsSince = db.prepare(`
     SELECT hash, MAX(decoded_json) AS decoded_json
-    FROM packet_routes
+    FROM packet_routes NOT INDEXED
     WHERE payload_type = 4 AND observed_at >= ?
     GROUP BY hash
   `);
-  return (sinceMs) => {
+  return (sinceMs, diagnostics) => {
     const counts = new Map();
+    if (diagnostics) Object.assign(diagnostics, { rows: 0, jsonMs: 0 });
     for (const row of selectAdvertsSince.iterate(Math.floor(Number(sinceMs) || 0))) {
+      if (diagnostics) diagnostics.rows++;
       if (!row.hash) continue;
       let decoded;
+      const started = diagnostics && performance.now();
       try {
         decoded = JSON.parse(row.decoded_json || "{}");
       } catch {
         continue;
+      } finally {
+        if (diagnostics) diagnostics.jsonMs += performance.now() - started;
       }
       const key = String(decoded?.pubKey || decoded?.publicKey || decoded?.public_key || "").toLowerCase();
       if (!/^[0-9a-f]{64}$/.test(key)) continue;
@@ -175,9 +191,7 @@ export function createPacketStore(dbPath, {
   let distinctCache = null;
   const oldestRow = db.prepare("SELECT MIN(observed_at) AS oldest FROM packet_routes");
   const newestRow = db.prepare("SELECT MAX(observed_at) AS newest FROM packet_routes");
-  const countDistinctSince = db.prepare(`
-    SELECT COUNT(DISTINCT hash) AS total FROM packet_routes WHERE observed_at >= ?
-  `);
+  const countDistinctSince = db.prepare(distinctPacketSql);
 
   const record = db.transaction((rows) => {
     let stored = 0;

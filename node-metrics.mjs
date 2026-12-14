@@ -116,6 +116,7 @@ export function createNodeMetricsStore(dbPath, {
   statsHourlyRetentionDays = 730,
   statsDailyRetentionDays = 1825,
   statsBucketMs = STATS_BUCKET_MS,
+  incrementalRollups = true,
   readonly = false,
 } = {}) {
   const db = openSqliteStore(dbPath, { readonly });
@@ -265,20 +266,51 @@ export function createNodeMetricsStore(dbPath, {
     FROM stats_daily WHERE bucket_at >= ? ORDER BY bucket_at
   `);
 
+  // Use SQLite's local calendar just like rollupDaily, including 23/25 hour days.
+  const dayBounds = db.prepare(`
+    SELECT
+      strftime('%s', @time / 1000, 'unixepoch', 'localtime', 'start of day', 'utc') * 1000 AS start,
+      strftime('%s', @time / 1000, 'unixepoch', 'localtime', 'start of day', '+1 day', 'utc') * 1000 AS end
+  `);
   let lastHourlyRollup = 0;
   let lastDailyRollup = 0;
+  let changedHour = Infinity;
+  let changedDay = Infinity;
 
-  function rollupStats(now = Date.now()) {
+  // Keep the original partial oldest bucket when retention advances. Rebuild
+  // all retained buckets on first use, then only this edge and the changed tail.
+  function rollupRange(statement, cutoff, end, tail, firstEnd) {
+    if (incrementalRollups && tail > firstEnd && firstEnd < end) {
+      statement.run(cutoff, firstEnd);
+      statement.run(tail, end);
+    } else {
+      statement.run(cutoff, end);
+    }
+  }
+
+  function rollupStats(now = Date.now(), diagnostics) {
     const hourEnd = Math.floor(now / HOUR_MS) * HOUR_MS;
     if (hourEnd > lastHourlyRollup) {
-      rollupHourly.run(now - statsHistoryDays * DAY_MS, hourEnd);
+      const started = diagnostics && performance.now();
+      const cutoff = now - statsHistoryDays * DAY_MS;
+      const tail = Math.min(lastHourlyRollup, changedHour);
+      rollupRange(rollupHourly, cutoff, hourEnd, tail, (Math.floor(cutoff / HOUR_MS) + 1) * HOUR_MS);
+      // The leading partial hour can affect a past daily average.
+      changedDay = Math.min(changedDay, tail, Math.floor(cutoff / HOUR_MS) * HOUR_MS);
+      changedHour = Infinity;
       purgeHourly.run(now - statsHourlyRetentionDays * DAY_MS);
+      if (diagnostics) diagnostics.hourlyMs = performance.now() - started;
       lastHourlyRollup = hourEnd;
     }
     const dayEnd = Math.floor(now / DAY_MS) * DAY_MS;
     if (dayEnd > lastDailyRollup) {
-      rollupDaily.run(now - statsHourlyRetentionDays * DAY_MS, dayEnd);
+      const started = diagnostics && performance.now();
+      const cutoff = now - statsHourlyRetentionDays * DAY_MS;
+      const tail = dayBounds.get({ time: Math.min(lastDailyRollup, changedDay) }).start;
+      rollupRange(rollupDaily, cutoff, dayEnd, tail, dayBounds.get({ time: cutoff }).end);
       purgeDaily.run(now - statsDailyRetentionDays * DAY_MS);
+      if (diagnostics) diagnostics.dailyMs = performance.now() - started;
+      changedDay = Infinity;
       lastDailyRollup = dayEnd;
     }
   }
@@ -388,11 +420,12 @@ export function createNodeMetricsStore(dbPath, {
     return rankings;
   }
 
-  function recordStats(stats, now = Date.now()) {
+  function recordStats(stats, now = Date.now(), diagnostics) {
     const packetsLastHour = finiteNumber(stats?.packetsLastHour);
     const packetsLast24h = finiteNumber(stats?.packetsLast24h);
     if (packetsLastHour == null && packetsLast24h == null) return null;
     const bucketAt = Math.floor(now / statsBucketMs) * statsBucketMs;
+    const started = diagnostics && performance.now();
     upsertStats.run({
       bucket_at: bucketAt,
       packets_last_24h: packetsLast24h,
@@ -402,8 +435,14 @@ export function createNodeMetricsStore(dbPath, {
       total_observers: finiteNumber(stats?.totalObservers),
       total_observations: finiteNumber(stats?.totalObservations),
     });
+    changedHour = Math.min(changedHour, Math.floor(bucketAt / HOUR_MS) * HOUR_MS);
+    const written = diagnostics && performance.now();
     purgeStats.run(now - statsHistoryDays * DAY_MS);
-    rollupStats(now);
+    if (diagnostics) {
+      diagnostics.upsertMs = written - started;
+      diagnostics.pruneMs = performance.now() - written;
+    }
+    rollupStats(now, diagnostics);
     return bucketAt;
   }
 
@@ -437,7 +476,7 @@ export function createNodeMetricsStore(dbPath, {
     decorateNodes,
     history,
     recordNodes: (nodes, now = Date.now()) => recordNodes(nodes, now),
-    recordStats: (stats, now = Date.now()) => recordStats(stats, now),
+    recordStats,
     rollupStats: (now = Date.now()) => rollupStats(now),
     statsRollupSeries,
     statsSeries,

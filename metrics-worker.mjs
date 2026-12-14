@@ -1,18 +1,32 @@
+import { createStatsCollector } from "./stats-collector.mjs";
+import { monitorEventLoopDelay } from "node:perf_hooks";
+import { statsDiagnostics, startTiming } from "./stats-diagnostics.mjs";
 import { parentPort, workerData } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { createNodeMetricsStore } from "./node-metrics.mjs";
-import { createAdvertCountsQuery } from "./packet-store.mjs";
+import { createAdvertCountsQuery, distinctPacketSql } from "./packet-store.mjs";
 
 const {
   nodesEveryMs = 15 * 60_000,
   packetDbPath,
   scoreDbPath,
-  statsEveryMs = 5 * 60_000,
   statsTimeoutMs = 5_000,
   storeOptions = {},
   upstream,
   upstreamTimeoutMs = 15_000,
 } = workerData;
+
+if (statsDiagnostics) {
+  const lag = monitorEventLoopDelay({ resolution: 20 });
+  lag.enable();
+  setInterval(() => {
+    console.log(JSON.stringify({
+      component: "stats-diagnostics", operation: "worker-loop",
+      p95Ms: lag.percentile(95) / 1e6, maxMs: lag.max / 1e6,
+    }));
+    lag.reset();
+  }, 60_000).unref();
+}
 
 const store = createNodeMetricsStore(scoreDbPath, storeOptions);
 let packetDb = null;
@@ -21,7 +35,7 @@ let advertCountsSince = null;
 try {
   if (packetDbPath) {
     packetDb = new Database(packetDbPath, { readonly: true });
-    distinctStmt = packetDb.prepare("SELECT COUNT(DISTINCT hash) AS total FROM packet_routes WHERE observed_at >= ?");
+    distinctStmt = packetDb.prepare(distinctPacketSql);
     advertCountsSince = createAdvertCountsQuery(packetDb);
   }
 } catch (error) {
@@ -32,8 +46,12 @@ function collectAdvertCounts() {
   if (!advertCountsSince) return;
   const now = Date.now();
   try {
-    const counts = advertCountsSince(now - 86_400_000);
+    const timing = statsDiagnostics ? startTiming("adverts") : null;
+    const counts = advertCountsSince(now - 86_400_000, timing?.fields);
+    timing?.mark("queryAndDecodeMs");
     parentPort.postMessage({ type: "advert-counts", counts });
+    timing?.mark("postMs");
+    timing?.finish();
     const duration = Date.now() - now;
     if (duration > 250) console.warn(`Advert 24h counts took ${duration} ms`);
   } catch (error) {
@@ -48,8 +66,12 @@ function collectDistinctCounts() {
   const daySince = Math.floor((now - 86_400_000) / 300_000) * 300_000;
   const hourSince = Math.floor((now - 3_600_000) / 60_000) * 60_000;
   try {
+    const timing = statsDiagnostics ? startTiming("distinct") : null;
     const dayTotal = distinctStmt.get(daySince).total;
+    timing?.mark("dayMs");
     const hourTotal = distinctStmt.get(hourSince).total;
+    timing?.mark("hourMs");
+    timing?.finish();
     parentPort.postMessage({ type: "distinct", dayTotal, hourTotal, at: now });
     const duration = Date.now() - startedAt;
     if (duration > 500) console.warn(`Distinct packet counts took ${duration} ms`);
@@ -58,7 +80,13 @@ function collectDistinctCounts() {
   }
 }
 let nodesActive = false;
-let statsActive = false;
+const collectStats = createStatsCollector({
+  upstream,
+  statsTimeoutMs,
+  store,
+  operation: "metrics-worker",
+  publish: (body, contentType, status) => parentPort.postMessage({ type: "stats", body, contentType, status }),
+});
 let nodesRetryMs = 30_000;
 let nodesRetryTimer = null;
 
@@ -108,39 +136,14 @@ async function collectNodes() {
   }
 }
 
-async function collectStats() {
-  if (statsActive) return;
-  statsActive = true;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), statsTimeoutMs);
-  timeout.unref();
-  try {
-    const response = await fetch(`${upstream}/api/stats`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`CoreScope returned HTTP ${response.status}`);
-    const body = Buffer.from(await response.arrayBuffer());
-    const data = JSON.parse(body.toString("utf8"));
-    const startedAt = Date.now();
-    store.recordStats(data);
-    const writeMs = Date.now() - startedAt;
-    parentPort.postMessage({ type: "stats", body, contentType: response.headers.get("content-type") });
-    if (writeMs > 500) console.warn(`Stats SQLite write took ${writeMs} ms`);
-  } catch (error) {
-    const context = error.name === "AbortError"
-      ? `timeout after ${Math.round(statsTimeoutMs / 1000)} s`
-      : String(error.cause?.code || error.message);
-    console.error(`Stats collection failed: ${context} (${upstream})`);
-  } finally {
-    clearTimeout(timeout);
-    statsActive = false;
-  }
-}
-
 parentPort.on("message", (message) => {
   if (message?.type === "nodes") void collectNodes();
-  else if (message?.type === "stats") void collectStats();
+  else if (message?.type === "stats") {
+    void collectStats(message.trigger, message.sentAt).then(result => {
+      // Successful collections already sent the snapshot via publish().
+      if (result.status >= 300 || result.status < 200) parentPort.postMessage({ type: "stats-error", ...result });
+    });
+  }
 });
 
 collectDistinctCounts();
@@ -151,8 +154,4 @@ setInterval(collectAdvertCounts, 60_000).unref();
 if (nodesEveryMs > 0) {
   void collectNodes();
   setInterval(() => void collectNodes(), nodesEveryMs).unref();
-}
-if (statsEveryMs > 0) {
-  void collectStats();
-  setInterval(() => void collectStats(), statsEveryMs).unref();
 }

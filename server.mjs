@@ -1,3 +1,5 @@
+import { createStatsRefresh, statsFailure } from "./stats-refresh.mjs";
+import { statsDiagnostics } from "./stats-diagnostics.mjs";
 import { createHmac } from "node:crypto";
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -1233,7 +1235,6 @@ const collectors = createCollectors({
   mqttIngest,
   packetCollectionMs: usingIngestProcess ? 0 : packetCollectionMs,
   packetStore,
-  statsCollectMs: metricsWorkerEnabled ? 0 : statsCollectMs,
   statsTimeoutMs,
   storeNodesCache,
   storeStatsCache,
@@ -1246,6 +1247,7 @@ if (!usingIngestProcess) mqttIngest.backfillHealth();
 collectors.start();
 
 let metricsWorker = null;
+let finishStatsRequest;
 let metricsWorkerRestartMs = 3_000;
 let shuttingDown = false;
 function startMetricsWorker() {
@@ -1255,7 +1257,6 @@ function startMetricsWorker() {
       nodesEveryMs: metricsCollectionMs,
       packetDbPath,
       scoreDbPath,
-      statsEveryMs: statsCollectMs,
       statsTimeoutMs,
       storeOptions: {
         statsBucketMs: statsCollectMs || 5 * 60 * 1000,
@@ -1269,7 +1270,12 @@ function startMetricsWorker() {
   });
   metricsWorker.on("message", (message) => {
     if (message?.type === "nodes") storeNodesBody(message.body);
-    else if (message?.type === "stats") storeStatsCache(Buffer.from(message.body), message.contentType);
+    else if (message?.type === "stats" || message?.type === "stats-error") {
+      const body = Buffer.from(message.body);
+      if (message.type === "stats") storeStatsCache(body, message.contentType);
+      finishStatsRequest?.({ status: message.status ?? 200, body, contentType: message.contentType });
+      finishStatsRequest = undefined;
+    }
     else if (message?.type === "advert-counts") nodesResponse.setCounts(message.counts);
     else if (message?.type === "usefulness-changes") cachedUsefulnessChanges = message.data;
     else if (message?.type === "distinct") {
@@ -1281,6 +1287,8 @@ function startMetricsWorker() {
   metricsWorker.on("error", (error) => console.error(`Metrics worker error: ${error.message}`));
   metricsWorker.on("exit", (code) => {
     metricsWorker = null;
+    finishStatsRequest?.(statsFailure());
+    finishStatsRequest = undefined;
     if (shuttingDown) return;
     console.error(`Metrics worker exited (${code}), restarting in ${metricsWorkerRestartMs} ms`);
     setTimeout(startMetricsWorker, metricsWorkerRestartMs).unref();
@@ -1295,11 +1303,24 @@ function requestNodeMetrics() {
   if (metricsWorker) metricsWorker.postMessage({ type: "nodes" });
   else void collectors.collectNodeMetrics();
 }
-function requestStatsRefresh() {
-  if (metricsWorker) metricsWorker.postMessage({ type: "stats" });
-  else void collectors.refreshStatsCache();
-}
+// One scheduler for periodic collection, stale refreshes and concurrent cold readers.
+const statsRefresh = createStatsRefresh({
+  periodicMs: statsCollectMs,
+  collect(trigger, request) {
+    if (!metricsWorker || trigger === "cold") return collectors.refreshStatsCache(trigger, undefined, request);
+    return new Promise(resolve => {
+      finishStatsRequest = resolve;
+      metricsWorker.postMessage({ type: "stats", trigger, ...(statsDiagnostics ? { sentAt: performance.now() } : {}) });
+    });
+  },
+});
 startMetricsWorker();
+let statsInterval;
+if (statsCollectMs > 0) {
+  void statsRefresh.refresh("startup");
+  statsInterval = setInterval(() => void statsRefresh.refresh("interval"), statsCollectMs);
+  statsInterval.unref();
+}
 
 setInterval(() => healthStore.prune(), 6 * 60 * 60 * 1000).unref();
 
@@ -1527,7 +1548,7 @@ const handleRequest = createHttpRequestHandler({
   readBodyBuffer,
   recentPackets,
   redirectAdmin,
-  refreshStatsCache: requestStatsRefresh,
+  refreshStatsCache: statsRefresh.refresh,
   renderAdminLogin,
   renderFeedbackPage,
   renderPhotoPage,
@@ -1560,7 +1581,6 @@ const handleRequest = createHttpRequestHandler({
   statsSoftTtlMs,
   statsTimeoutMs,
   storeNodesCache,
-  storeStatsCache,
   terrainCacheGet: elevationTerrain.terrainCacheGet,
   trustedRepeaterSourceUrl,
   turnstile,
@@ -1607,6 +1627,8 @@ monitor.start();
 
 function shutdown() {
   shuttingDown = true;
+  clearInterval(statsInterval);
+  statsRefresh.stop();
   eventLoopMonitor?.stop();
   ingestChild?.kill("SIGTERM");
   metricsWorker?.terminate();

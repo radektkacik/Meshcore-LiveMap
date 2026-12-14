@@ -196,6 +196,10 @@ test("packet store counts distinct adverts per node in a time window", () => {
       row({ hash: "not-advert", observer_id: "o1", observed_at: 30_000, payload_type: 5, decoded_json: JSON.stringify({ pubKey: keyB }) }),
     ]);
     const counts = store.advertCountsSince(5_000);
+    const detail = {};
+    assert.deepEqual(store.advertCountsSince(5_000, detail), counts);
+    assert.equal(detail.rows, 3);
+    assert.ok(detail.jsonMs >= 0);
     assert.equal(counts.get(keyA), 2);
     assert.equal(counts.get(keyB), 1);
   } finally {

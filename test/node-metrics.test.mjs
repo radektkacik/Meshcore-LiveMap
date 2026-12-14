@@ -129,7 +129,9 @@ test("aggregates five-minute stats into hourly and daily rollups", () => {
     assert.equal(hourly[0].packetsLastHour, 105.5);
     assert.equal(hourly[0].peak, 111);
 
-    store.recordStats({ packetsLastHour: 300 }, start + 24 * 60 * 60_000);
+    const detail = {};
+    store.recordStats({ packetsLastHour: 300 }, start + 24 * 60 * 60_000, detail);
+    for (const field of ["upsertMs", "pruneMs", "hourlyMs", "dailyMs"]) assert.ok(detail[field] >= 0);
     const localDayStart = new Date(start);
     localDayStart.setHours(0, 0, 0, 0);
     const daily = store.statsRollupSeries(localDayStart.getTime(), "day");
@@ -185,5 +187,45 @@ test("negligible previous usefulness never enters the top ten", () => {
     assert.ok(result.rising.every(({ previous }) => previous >= 0.01));
   } finally {
     store.close();
+  }
+});
+
+test("incremental rollups match full rebuilds across retention, DST, gaps and late samples", () => {
+  const dir = mkdtempSync(join(tmpdir(), "meshcore-rollups-"));
+  const options = { statsHistoryDays: 2, statsHourlyRetentionDays: 5 };
+  const path = join(dir, "current.sqlite");
+  const reference = join(dir, "reference.sqlite");
+  let store = createNodeMetricsStore(path, options);
+  let full = createNodeMetricsStore(reference, { ...options, incrementalRollups: false });
+  const hour = 3600000;
+  try {
+    for (const start of [Date.UTC(2026, 2, 26), Date.UTC(2026, 9, 22)]) {
+      for (let i = 0; i < 180; i++) {
+        if (i >= 57 && i < 84) continue;
+        for (const minute of [7, 42]) {
+          const now = start + i * hour + minute * 60000;
+          const sample = { packetsLastHour: i + minute, totalNodes: 10 + i };
+          store.recordStats(sample, now);
+          full.recordStats(sample, now);
+          if (i === 95 && minute === 42) {
+            store.recordStats({ packetsLastHour: 999 }, now - 36 * hour);
+            full.recordStats({ packetsLastHour: 999 }, now - 36 * hour);
+          }
+        }
+        for (const unit of ["hour", "day"]) {
+          assert.deepEqual(store.statsRollupSeries(0, unit), full.statsRollupSeries(0, unit));
+        }
+        if (i === 110) {
+          full.close();
+          full = createNodeMetricsStore(reference, { ...options, incrementalRollups: false });
+          store.close();
+          store = createNodeMetricsStore(path, options);
+        }
+      }
+    }
+  } finally {
+    store.close();
+    full.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

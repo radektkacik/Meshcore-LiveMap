@@ -1,3 +1,4 @@
+import { createStatsRefresh, statsFailure } from "../stats-refresh.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import test from "node:test";
@@ -83,5 +84,64 @@ test("SSE per-IP capacity rejects an extra connection and releases it after disc
     const third = await fetch(`${base}/events/packets?replay=0`, { headers });
     assert.equal(third.status, 200);
     await third.body.cancel();
+  });
+});
+
+test("concurrent stats readers share the cold fetch and retain local and stale fallbacks", async () => {
+  let now = 0;
+  let cache;
+  let calls = 0;
+  let local = true;
+  const refresh = createStatsRefresh({
+    periodicMs: 0, random: () => 0, now: () => now,
+    collect: async () => {
+      calls++;
+      if (calls === 1) return statsFailure(true);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      cache = { at: Date.now(), body: '{"packetsLastHour":42}' };
+      return { status: 200, body: cache.body, contentType: "application/json" };
+    },
+  });
+  await withServer({
+    turnstile: createTurnstile(),
+    allowedApiPaths: ["/api/stats"],
+    statsTimeoutMs: 1000, statsSoftTtlMs: 60000,
+    getStatsCache: () => cache, statsCacheFresh: () => Boolean(cache),
+    refreshStatsCache: refresh.refresh,
+    sendStatsCache: (res, stale) => {
+      if (stale) res.setHeader("X-Data-Stale", "1");
+      res.end(cache.body);
+    },
+    sendStatsFallback: res => {
+      if (!local) return false;
+      res.writeHead(200, { "X-Data-Stale": "1", "X-Data-Source": "local" });
+      res.end('{"partial":true,"packetsLastHour":17}');
+      return true;
+    },
+  }, async base => {
+    const get = () => fetch(base + "/api/stats");
+    const fallback = await get();
+    assert.equal(fallback.headers.get("X-Data-Source"), "local");
+    assert.equal(fallback.headers.get("X-Data-Stale"), "1");
+    assert.equal((await fallback.json()).partial, true);
+    local = false;
+    const timeout = await get();
+    assert.equal(timeout.status, 504);
+    assert.deepEqual(await timeout.json(), { error: "Analyzer API timed out" });
+    assert.equal(calls, 1);
+    now = 15000;
+    const readers = await Promise.all(Array.from({ length: 20 }, get));
+    for (const response of readers) {
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).packetsLastHour, 42);
+    }
+    assert.equal(calls, 2);
+    cache.at = Date.now() - 61000;
+    const stale = await get();
+    assert.equal(stale.headers.get("X-Data-Stale"), "1");
+    assert.equal((await stale.json()).packetsLastHour, 42);
+    assert.equal(calls, 3);
+    await refresh.refresh();
+    refresh.stop();
   });
 });

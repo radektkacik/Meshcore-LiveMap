@@ -1,10 +1,11 @@
+import { createStatsCollector } from "./stats-collector.mjs";
+
 export function createCollectors({
   metricsCollectionMs,
   metricsStore,
   mqttIngest,
   packetCollectionMs,
   packetStore,
-  statsCollectMs,
   statsTimeoutMs,
   storeNodesCache,
   storeStatsCache,
@@ -16,7 +17,13 @@ export function createCollectors({
 }) {
   let metricsActive = false;
   let packetsActive = false;
-  let statsActive = false;
+  const collectStats = createStatsCollector({
+    upstream,
+    statsTimeoutMs,
+    store: metricsStore,
+    operation: "collectors",
+    publish: storeStatsCache,
+  });
 
   async function collectNodeMetrics() {
     if (metricsActive) return;
@@ -43,37 +50,6 @@ export function createCollectors({
     } finally {
       clearTimeout(timeout);
       metricsActive = false;
-    }
-  }
-
-  async function collectStats() {
-    if (statsActive) return;
-    statsActive = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), statsTimeoutMs);
-    timeout.unref();
-    const startedAt = Date.now();
-    try {
-      const response = await fetch(`${upstream}/api/stats`, {
-        headers: { Accept: "application/json" },
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`CoreScope returned HTTP ${response.status}`);
-      const body = Buffer.from(await response.arrayBuffer());
-      const data = JSON.parse(body.toString("utf8"));
-      const writeStartedAt = Date.now();
-      metricsStore.recordStats(data);
-      const writeMs = Date.now() - writeStartedAt;
-      storeStatsCache(body, response.headers.get("content-type"));
-      if (writeMs > 500) console.warn(`Stats SQLite write took ${writeMs} ms`);
-    } catch (error) {
-      const context = error.name === "AbortError"
-        ? `timeout after ${Math.round(statsTimeoutMs / 1000)} s`
-        : String(error.cause?.code || error.message);
-      console.error(`Stats collection failed: ${context} (${upstream})`);
-    } finally {
-      clearTimeout(timeout);
-      statsActive = false;
     }
   }
 
@@ -149,11 +125,6 @@ export function createCollectors({
     if (collectMetrics) {
       void collectNodeMetrics();
       setInterval(collectNodeMetrics, metricsCollectionMs).unref();
-    }
-
-    if (statsCollectMs > 0) {
-      void collectStats();
-      setInterval(collectStats, statsCollectMs).unref();
     }
 
     if (packetCollectionMs > 0) {

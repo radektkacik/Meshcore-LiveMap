@@ -1,3 +1,5 @@
+import { statsFailure } from "./stats-refresh.mjs";
+import { statsDiagnostics, startTiming } from "./stats-diagnostics.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
@@ -131,7 +133,6 @@ export function createHttpRequestHandler(runtime) {
   statsSoftTtlMs,
   statsTimeoutMs,
   storeNodesCache,
-  storeStatsCache,
   terrainCacheGet,
   trustedRepeaterSourceUrl,
   turnstile,
@@ -1909,14 +1910,44 @@ async function handleRequest(request, response) {
       return;
     }
 
+    if (url.pathname === "/api/stats" && !url.search) {
+      const timing = statsDiagnostics ? startTiming("stats-http") : null;
+      if (statsCache && statsCacheFresh()) {
+        const stale = Date.now() - Number(statsCache.at || 0) > statsSoftTtlMs;
+        sendStatsCache(response, stale);
+        timing?.finish(stale ? "stale" : "fresh");
+        if (stale) void refreshStatsCache();
+        return;
+      }
+      // Bound the client wait even when a shared worker is busy with synchronous SQL.
+      let timer;
+      const deadline = new Promise(resolve => {
+        timer = setTimeout(() => resolve(statsFailure(true)), statsTimeoutMs);
+        timer.unref();
+      });
+      const result = await Promise.race([refreshStatsCache("cold"), deadline]);
+      clearTimeout(timer);
+      timing?.finish("cold-" + result.status);
+      if (response.destroyed) return;
+      if (result.status < 200 || result.status >= 300) {
+        if (statsCacheFresh()) return sendStatsCache(response, true);
+        if (sendStatsFallback(response)) return;
+      }
+      response.writeHead(result.status, {
+        "Content-Type": result.contentType || "application/json",
+        "Cache-Control": "no-store",
+      });
+      response.end(result.body);
+      return;
+    }
+
     const controller = new AbortController();
-    const isStatsPath = url.pathname === "/api/stats" && !url.search;
     let clientDisconnected = false;
     let timedOut = false;
     const timeout = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, isStatsPath ? statsTimeoutMs : upstreamTimeoutMs);
+    }, upstreamTimeoutMs);
     timeout.unref();
     const disconnect = () => {
       if (!response.writableEnded) {
@@ -1927,15 +1958,7 @@ async function handleRequest(request, response) {
     response.once("close", disconnect);
 
     const isResolve = url.pathname === "/api/resolve-hops";
-    const isStats = isStatsPath;
     const cacheKey = `${url.pathname}${url.search}`;
-    if (isStats && statsCache && statsCacheFresh()) {
-      const stale = Date.now() - Number(statsCache.at || 0) > statsSoftTtlMs;
-      clearTimeout(timeout);
-      sendStatsCache(response, stale);
-      if (stale) void refreshStatsCache();
-      return;
-    }
     try {
       if (isResolve) {
         const startedAt = performance.now();
@@ -2054,21 +2077,11 @@ async function handleRequest(request, response) {
         return;
       }
       const body = Buffer.from(await upstreamResponse.arrayBuffer());
-      if (upstreamResponse.ok && isStats) {
-        storeStatsCache(body, upstreamResponse.headers.get("content-type"));
-      }
       if (upstreamResponse.ok && isResolve) {
         resolveCacheSet(cacheKey, body, upstreamResponse.headers.get("content-type"));
       }
       if (!upstreamResponse.ok && isNodes && nodesCacheFresh()) {
         sendNodes(response, await nodesResponse.ready(), true);
-        return;
-      }
-      if (!upstreamResponse.ok && isStats && statsCacheFresh()) {
-        sendStatsCache(response, true);
-        return;
-      }
-      if (!upstreamResponse.ok && isStats && sendStatsFallback(response)) {
         return;
       }
       if (!upstreamResponse.ok && isResolve) {
@@ -2092,13 +2105,6 @@ async function handleRequest(request, response) {
       if (clientDisconnected || response.destroyed) return;
       if (isNodes && nodesCacheFresh()) {
         sendNodes(response, await nodesResponse.ready(), true);
-        return;
-      }
-      if (isStats && statsCacheFresh()) {
-        sendStatsCache(response, true);
-        return;
-      }
-      if (isStats && sendStatsFallback(response)) {
         return;
       }
       if (isResolve) {
