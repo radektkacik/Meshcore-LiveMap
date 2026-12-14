@@ -55,7 +55,7 @@ if ! command -v apt-get >/dev/null 2>&1; then
 fi
 
 if [[ "$INSTALL_NGINX" == "1" && "$INSTANCE" != "prod" && "$INSTANCE" != "production" ]]; then
-  echo "Nginx pro beta instanci se neinstaluje automaticky; použijte deploy/nginx-mapa-beta-location.conf." >&2
+  echo "Nginx pro beta instanci se neinstaluje automaticky; použijte deploy/nginx-mapa-beta-location.conf a deploy/nginx-beta-write-limits.conf (do /etc/nginx/conf.d/)." >&2
   exit 1
 fi
 
