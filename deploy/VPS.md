@@ -148,9 +148,10 @@ Provozní zásady:
   SSH, AppArmor je zapnutý a bezpečnostní aktualizace OS jsou automatické.
 - Tajemství patří jen do serverového `.env` (práva omez na vlastníka) a do
   lokálního `.deploy.env`/`cntb`; nikdy do gitu, logů, chatu ani issue.
-- Plné zálohy jsou v `backups/` a obsahují databáze; chraň je před neoprávněným
-  čtením. Občas ověř `PRAGMA quick_check` SQLite databází a jednou za čas zkus
-  obnovu z archivu.
+- Plné zálohy jsou v `backups/` s právy pouze pro root (adresář `700`, archivy
+  `600`); obsahují databáze. Deploy skripty tato práva nastavují automaticky.
+  Občas ověř `PRAGMA quick_check` SQLite databází a jednou za čas zkus obnovu
+  z archivu.
 - Po plném nasazení zkontroluj, že v `backups/` vznikl nový archiv, a poznamenej
   release do `deploy/RELEASES.md`. Významné uživatelské změny patří do
   `CHANGELOG.md`.

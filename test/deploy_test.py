@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import stat
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -39,6 +40,11 @@ class ReleaseTest(unittest.TestCase):
     @patch.object(release, "probe")
     def test_frontend_rollback_preserves_both_asset_sets(self, probe):
         self.deploy()
+        history = self.app / "frontend-backups"
+        backup = history / self.release_id
+        self.assertEqual(stat.S_IMODE(history.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(backup.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE((backup / "backend.sha256").stat().st_mode), 0o600)
         previous = self.release_id
         self.release_id = "20261212T220100Z"
         self.assertEqual(release.manifest(self.app / "dist")["build"], "new")
@@ -46,6 +52,13 @@ class ReleaseTest(unittest.TestCase):
         self.deploy(previous)
         self.assertEqual(release.manifest(self.app / "dist")["build"], "old")
         self.assertTrue((self.app / "dist/assets/new.js").exists())
+
+    def test_restrict_sets_private_mode(self):
+        path = self.root / "secret"
+        path.write_text("x")
+        path.chmod(0o644)
+        release.restrict(path, 0o600)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
 
     @patch.object(release, "probe", side_effect=ValueError("probe failed"))
     def test_failed_probe_restores_original_directory(self, probe):

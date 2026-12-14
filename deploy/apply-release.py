@@ -99,6 +99,12 @@ def probe(port, build, dist, timeout):
             time.sleep(0.2)
 
 
+def restrict(path, mode):
+    os.chmod(path, mode)
+    if os.geteuid() == 0:
+        os.chown(path, 0, 0)
+
+
 def prune(directory, pattern):
     backups = sorted(directory.glob(pattern), reverse=True)
     for path in backups[20:]:
@@ -111,6 +117,7 @@ def prune(directory, pattern):
 def frontend(app, stage, release, signature, port, rollback):
     history = app / "frontend-backups"
     history.mkdir(exist_ok=True)
+    restrict(history, 0o700)
     old, new = app / "dist", stage / "dist"
     if rollback:
         source = history / rollback
@@ -119,8 +126,10 @@ def frontend(app, stage, release, signature, port, rollback):
         shutil.copytree(source / "dist", new)
     build = prepare_assets(old, new)
     backup = history / release
-    backup.mkdir()
+    backup.mkdir(mode=0o700)
+    restrict(backup, 0o700)
     (backup / "backend.sha256").write_text(signature)
+    restrict(backup / "backend.sha256", 0o600)
     run("chown", "-R", "meshcore-map:meshcore-map", new)
     try:
         exchange(old, new)
@@ -163,11 +172,13 @@ def full(app, stage, release, service, port, storage, rollback_script):
     run("chown", "-R", "meshcore-map:meshcore-map", new)
     backups = app / "backups"
     backups.mkdir(exist_ok=True)
+    restrict(backups, 0o700)
     snapshot = backups / (release + ".snapshot")
     archive = backups / (release + ".tar.gz")
     if archive.exists():
         raise FileExistsError(archive)
     snapshot.mkdir(mode=0o700)
+    restrict(snapshot, 0o700)
     for path in runtime_files(app):
         shutil.copy2(path, snapshot)
     shutil.copytree(old, snapshot / "dist")
@@ -232,6 +243,7 @@ def full(app, stage, release, service, port, storage, rollback_script):
     # raw snapshot if compression fails rather than reverting a healthy service.
     partial = archive.with_suffix(".partial")
     run("tar", "-czf", partial, "-C", snapshot, *sorted(p.name for p in snapshot.iterdir()))
+    restrict(partial, 0o600)
     partial.rename(archive)
     shutil.rmtree(snapshot)
     prune(backups, "????????T??????Z.tar.gz")

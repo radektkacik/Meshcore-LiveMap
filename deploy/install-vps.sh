@@ -96,7 +96,8 @@ create_user_and_dirs() {
     useradd --system --gid "$APP_GROUP" --home-dir "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
   fi
   install -d -o "$APP_USER" -g "$APP_GROUP" -m 750 \
-    "$APP_DIR" "$APP_DIR/data" "$APP_DIR/uploads" "$APP_DIR/backups"
+    "$APP_DIR" "$APP_DIR/data" "$APP_DIR/uploads"
+  install -d -o root -g root -m 700 "$APP_DIR/backups" "$APP_DIR/frontend-backups"
 }
 
 copy_application() {
@@ -110,6 +111,7 @@ copy_application() {
     --exclude 'data' \
     --exclude 'uploads' \
     --exclude 'backups' \
+    --exclude 'frontend-backups' \
     --exclude '.env' \
     --exclude '.deploy.env' \
     --exclude 'cntb' \
@@ -136,6 +138,7 @@ build_application() {
   VITE_BASE_PATH="$VITE_BASE_PATH" VITE_BETA="$VITE_BETA" npm run build
   npm prune --omit=dev
   chown -R "$APP_USER:$APP_GROUP" "$APP_DIR"
+  install -d -o root -g root -m 700 "$APP_DIR/backups" "$APP_DIR/frontend-backups"
 }
 
 install_service() {
