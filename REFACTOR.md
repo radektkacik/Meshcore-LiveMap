@@ -3,14 +3,26 @@
 Analýza z 12. 12. 2026. Výchozí verze: beta `4920d07`, produkce `e56a0b9`.
 Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na commit a výsledek ověření.
 
-## Stav před předáním (14. 12. 2026)
+## Stav k 15. 12. 2026
 
-- Kanonická větev: `main` (synchronizováno s GitHubem).
-- Hotové body: 1, 3, 4, 7. Otevřené: 2, 5, 6, 8, 9, 10, 11, 12.
-- Aktuální buildy: produkce `20261213-1559-e9d2a52`, beta `20261213-1558-e9d2a52`.
-- Testy: 265 prošlo, 3 přeskočeny (celkem 268); CI na Node 20 a 22.
-- Provozní a nasazovací dokumentace: [`deploy/VPS.md`](deploy/VPS.md) a [`deploy/RELEASES.md`](deploy/RELEASES.md).
-- Při předání Codexu začít bodem 5; Nginx limity jsou oddělené ve větvi `ops/nginx-write-limits`.
+- Poslední ověřená beta `20261215-0838-94fec64` zahrnuje opravu LOS. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Integrační větev `integration/livemap-refactor-beta` přebírá z `refactor/point-8-panels` následující posloupnost nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští při otevření pull requestu proti `main` nebo ručně.
+
+| Commit | Oblast | Stav |
+| --- | --- | --- |
+| `616e3f2` | 5 – statistiky a SQL | Beta od 14. 12., první měření 5J níže |
+| `4f2579b` | 9A a 9B – backend | Nasazeno na betu |
+| `9dfe66b` | 2 – testy v Chromium | Lokálně ověřeno, zbývá CI |
+| `000a97d` | 6 – resolver | Nasazeno na betu, zbývají provozní metriky |
+| `9233d8f` | 8 – panely | Nasazeno na betu |
+| `ba5e0d4` | 10 – detail nodu, telemetrie, historie a komentáře | Plné nasazení bety 15. 12. |
+| `94fec64` | Oprava LOS | Frontend bety bez restartu |
+
+Poslední lokální kontrola na Node 22 zahrnula 287 úspěšných a 3 přeskočené testy,
+23 scénářů Chromium, 5 testů nasazení a beta build. Další vývoj zahrnuje body
+11 a 12. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
+Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
+Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
 
 ## Největší přínos
 
@@ -209,20 +221,42 @@ jeden záznam pro /beta/ a žádný pro /. Při vypnutém přepínači nevypsala
 
 Node 22.23.2 – 277 testů prošlo, 3 referenční přeskočeny, 0 selhání. Prošel také serverový
 test v režimu workeru, 5 testů nasazovací logiky a malý kontrolní běh benchmarku.
-Před budoucím vydáním ověřit čistý schválený commit včetně všech změn a zopakovat kontrolu
-z něj. Po nasazení vlastníkem ověřit prostředí beta a skutečnou přítomnost záznamů
-stats-diagnostics. Provozní konfigurace na VPS nebyla kontrolována.
+Další ověření popisují kroky 5I a 5J.
 
 ## 5I a 5J – stav bety
 
 Commit `616e3f2` nasazen na betu, build `20261214-2115-616e3f2`.
 Po přechodném stavu degraded dvě kontroly potvrdily ok, připojené MQTT
-a čerstvé statistiky. Zbývá ověřit diagnostické záznamy a vyhodnotit
-24–48 hodin provozu. Bod 5 zůstává otevřený.
+a čerstvé statistiky.
+
+### 5J – průběžné měření z 15. 12. 2026
+
+Z diagnostiky bety bylo zpracováno 2 500 záznamů bez chyby parsování.
+První období pokrývá 14. 12. 21:15:28 až 15. 12. 08:20:00 UTC,
+druhé 15. 12. 08:20:28 až 08:47:46 UTC. Frontend LOS od 08:38:58 UTC
+nezměnil backend. Hodnoty jsou p50 / p95 v ms podle nejbližšího vyššího pořadí.
+
+| Operace | 616e3f2 | ba5e0d4 |
+| --- | ---: | ---: |
+| Obnova celkem (170 / 9 vzorků) | 111,49 / 414,65 | 130,86 / 1766,86 |
+| Fronta workeru | 0,78 / 9,16 | 1,34 / 1334,28 |
+| Čekání na hlavičky CoreScope | 105,21 / 291,70 | 124,55 / 1094,54 |
+| SQLite při sběru statistik | 0,62 / 12,61 | 0,68 / 56,43 |
+| Adverty včetně dekódování (665 / 29) | 311,96 / 743,38 | 394,33 / 764,28 |
+| Unikátní hodnoty (665 / 29) | 176,38 / 276,52 | 203,73 / 448,79 |
+| HTTP statistiky (54 / 8) | 0,45 / 4,28 | 0,32 / 0,60 |
+
+Všech 179 obnov skončilo úspěšně, bez zaznamenaného timeoutu.
+HTTP vrátilo 17 a 6 čerstvých výsledků, 37 a 2 starší výsledky.
+Stav `stale` sám nedokládá chybu ani použití nouzového zdroje.
+Maximum zpoždění smyčky workeru dosáhlo 4,47 a 3,55 s.
+Prověřit časovou shodu špiček s výpočty advertů a denních agregací.
+Po 24–48 hodinách zopakovat měření. Při devíti obnovách je p95 maximem,
+vzorky nelze použít jako důkaz regrese. Obě období již obsahují změny SQL.
 
 ## Bod 2 – lokální ověření v Chromium
 
-Větev `refactor/point-2-browser-tests` navazuje na `616e3f2`.
+Testy jsou v commitu `9dfe66b`.
 Devět scénářů pokrývá mapu a ovládání na desktopu i mobilní šířce,
 filtr rolí, detail a telemetrii, tečky regionálního filtru po načtení,
 přepnutí češtiny do angličtiny, historii a hledání, statistiky a obnovu
@@ -232,11 +266,11 @@ Dva opakované běhy s vizuální kontrolou prošly (18/18). Předlohy
 1440 × 900 a 390 × 844 používají náhradní dlaždice. Nekontrolují externí
 mapové služby ani skutečné dotykové zařízení. Node 22 prošel 277 testy,
 3 referenční testy přeskočeny. Prošlo 5 testů nasazení a beta build.
-Zbývá ověření v CI a doplnění odkazu po schválení commitu.
+Zbývá ověření v CI.
 
 ## Bod 6 – lokální dávkování živých paketů
 
-Na větvi `refactor/point-6-hop-batching` zůstávají i necommitované testy z bodu 2.
+Commit `000a97d` je na betě od buildu `20261215-0820-ba5e0d4`.
 Modul `src/hop-resolver.js` sdílí rozpracované prefixy a čeká od prvního
 chybějícího živého prefixu 50 ms. Plná dávka nebo souběh s historií může
 odeslat požadavek dříve. Limit je 80 prefixů a dva souběžné požadavky.
@@ -278,7 +312,7 @@ modul se zmenšil z 8 139 na 6 787 řádků. Čtyři nové scénáře prošly p�
 přesunem i po něm. Dva další ověřují opravu chybějící funkce
 `loadNodeInfoConfig` a zachování rozepsaného popisu při pozdní odpovědi.
 Chromium 16/16 včetně snímků, Node 283 úspěšných a 3 přeskočené,
-5 testů nasazení i beta build prošly. Čeká na commit a ověření na betě.
+5 testů nasazení i beta build prošly. Commit `9233d8f` byl nasazen v rámci `ba5e0d4`.
 
 ## Bod 9A – lokální rozdělení backendu
 
@@ -295,10 +329,7 @@ na WebP 2000 × 1000 s dočasně rozbaleným ImageMagick 7 a simulovaným
 stažením a úložištěm. Načítání souboru z reálného zdroje nebylo testováno.
 
 Izolovaná kopie pracovního stromu, Node 22 – 285 testů prošlo, 3 přeskočeny,
-5 testů nasazení a beta build prošly. Před nasazením zahrnout všechny tři
-nové moduly do Gitu a ověřit balíček z čisté větve. Skript vybírá kořenové
-moduly přes git ls-files. Zbývá rozdělení veřejných API po oblastech
-a ověření na betě.
+5 testů nasazení a beta build prošly. Body 9A a 9B sdílejí commit `4f2579b`.
 
 ## Bod 9B – lokální rozdělení veřejného API
 
@@ -318,17 +349,12 @@ Lokální kontrola na Node 22 zahrnula 47 kořenových modulů (38 sledovaných
 a devět ručně přidaných do dočasné kopie z bodů 9A a 9B). Z 290 testů
 prošlo 287 a 3 referenční byly přeskočeny. Prošel samostatný serverový
 test v režimu workeru, pět testů nasazení a sestavení pro /beta/.
-Před skutečným nasazením zahrnout všech devět nových modulů do Gitu
-a ověřit balíček z čisté větve. Ověření na VPS zatím neproběhlo.
 
 ### Kontrola výběru modulů po bodu 9B
 
-Devět modulů z bodů 9A a 9B je v lokálním indexu. Výběr přes
-`git ls-files` podle `deploy/update-release.sh` nyní zahrnuje všech 47
-kořenových modulů bez ručních doplňků. Izolovaná kopie z pracovního
-stromu prošla kontrolou syntaxe, testem serveru ve workeru, 287 testy
-Node (3 přeskočeny), 5 testy nasazení a beta buildem. Ostatní změny
-jsou mimo index. Před nasazením zbývá ověřit úplný schválený commit.
+Všech devět modulů je v commitu `4f2579b`. Výběr přes `git ls-files`
+zahrnul všech 47 modulů. Beta po nasazení `ba5e0d4` prošla kontrolou
+verze, zdraví služby, MQTT, SSE, nodů, statistik a souborů frontendu.
 
 ## Bod 10 – detail nodu, telemetrie, historie a komentáře
 
@@ -346,4 +372,4 @@ včetně čtyř nových v `e2e/node-detail.spec.js`, návratu do mapy, změny
 období a porovnání snímků. Simulované požadavky zůstaly lokální.
 Testy modelu tras 14/14 včetně souhrnů spojů a TRACE. Node 22 celkem
 287 úspěšných, 3 referenční přeskočeny. Samostatný serverový test ve workeru,
-5 testů nasazení a sestavení pro /beta/ prošly. Čeká na commit a betu.
+5 testů nasazení a sestavení pro /beta/ prošly. Commit `ba5e0d4` byl nasazen 15. 12. na betu.

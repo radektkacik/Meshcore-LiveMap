@@ -3,6 +3,18 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-15 — Přepočet přímé viditelnosti
+- Prostředí: beta
+- Build: 20261215-0838-94fec64
+- Po změně polohy A nebo B zmizí stará čára i výškový profil. Při rychlém výběru se přepočítá poslední dvojice bodů.
+- Při dočasném omezení výškových dat do dvou minut mapa nabídne informaci o automatickém opakování výpočtu.
+
+## 2026-12-15 — Živé trasy a rozepsané komentáře
+- Prostředí: beta
+- Build: 20261215-0820-ba5e0d4
+- Mapa slučuje dotazy na společné mezihopy při příjmu více živých paketů.
+- Pozdní odpověď po odeslání komentáře už nesmaže další rozepsaný komentář. Při načítání údajů o nodu zůstane zachovaný i rozepsaný popis.
+
 ## 2026-12-13 — Trasy respektují přesun nodu
 - Prostředí: produkce i beta
 - Build: 20261213-1559-e9d2a52

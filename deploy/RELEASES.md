@@ -35,6 +35,15 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ## Přehled změn
 
+### Beta 2026-12-15
+
+- `20261215T083858Z` – frontend `20261215-0838-94fec64`, oprava přepočítání LOS bez restartu. Ověřen nový JS, MQTT, živý paket SSE a po obnovení kompletní statistiky. Interaktivní scénáře LOS prošly lokálně. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261215T083858Z`.
+- `20261215T082010Z` – plné nasazení `20261215-0820-ba5e0d4` se zálohou. Dávkování resolveru, rozdělení backendu a panelů, detail nodu a komentáře. První úspěšná kontrola za 10,64 s. Po počátečním stavu degraded dvě kontroly potvrdily ok, MQTT, příjem SSE a čerstvá data.
+
+### Beta 2026-12-14
+
+- `20261214T211506Z` – plné nasazení `20261214-2115-616e3f2` se zálohou. Optimalizace statistik a SQL, diagnostika pro betu. První úspěšná kontrola za 8,47 s. Po počátečním stavu degraded ověřeny ok, MQTT a čerstvé statistiky.
+
 ### Údržba VPS 2026-12-13
 
 - Oprava po restartu: `20261213T085819Z` (beta) a `20261213T085914Z` (produkce) – build `20261213-0858-8cd1948` / `20261213-0859-8cd1948`. Žebříček změn užitečnosti se po startu dopočítá z uložené cache nodů; neúspěšný sběr se opakuje s rostoucím odstupem od 30 s. Ověřeno: `/api/usefulness-changes?period=24h` vrací 200 okamžitě po restartu, 909 srovnatelných repeaterů. Zálohy `/opt/meshcore-live-map-stage/backups/20261213T085819Z.tar.gz` a `/opt/meshcore-live-map/backups/20261213T085914Z.tar.gz`.
