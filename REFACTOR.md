@@ -20,7 +20,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `eb48506` | 11 – živé pakety a kreslení tras | Ověřeno na betě |
 
 Poslední lokální kontrola na Node 22 zahrnula 293 úspěšných a 3 přeskočené testy,
-23 scénářů Chromium, 5 testů nasazení a beta build. Následuje bod 12. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
+23 scénářů Chromium, 5 testů nasazení a beta build. Bod 12 je lokálně ověřený. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
 Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
 Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
 
@@ -54,7 +54,7 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 - [ ] **9. Rozdělit backend.** Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
 - [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
 - [x] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
-- [ ] **12. Rozdělit `src/style.css` po komponentách.** Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
+- [x] **12. Rozdělit `src/style.css` po komponentách.** Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
 
 ## Ověření každé změny
 
@@ -394,3 +394,22 @@ Chromium kontroluje i chybný příznak „Z cache“ po načtení čerstvých n
 Node.js 293 úspěšných, 3 přeskočené. Prošlo 5 testů nasazovacích nástrojů,
 build pro /beta/ a 23 scénářů Chromium včetně původních snímků 1440 a 390 px.
 Na betě ověřen build `20261215-1730-eb48506` bez restartu. Chromium načetlo mapu a přijalo stav SSE i živý paket bez chyby stránky. CI zbývá.
+
+## Bod 12 – styly komponent
+
+Lokálně ověřeno na integrační větvi nad `20e377e`. `src/style.css` určuje
+pořadí importů z `src/styles/`. Základní styly komponent a pozdější společné
+korekce motivu, typografie a responzivního zobrazení zachovávají pořadí
+původní kaskády. Před sloučením duplicit se shodoval celý syntaktický
+strom CSS včetně pořadí pravidel a deklarací. Osm dvojic sousedních
+pravidel se shodnými deklaracemi nyní sdílí seznam selektorů. Relativní
+odkaz na SVG byl upraven podle umístění modulu.
+
+Chromium porovnalo 12 dočasných snímků před a po změně. Mapa, seznam nodů
+a detail se shodovaly ve světlém i tmavém režimu při 1440 × 900 a 390 × 844,
+s nulovým povoleným počtem odlišných pixelů podle komparátoru Playwright.
+Testy používaly syntetická data a náhradní dlaždice. Původní referenční
+snímky zůstaly beze změny. Prošlo všech 27 scénářů Chromium včetně čtyř
+dočasných, 293 testů Node.js (3 přeskočeny), 5 testů nasazovací logiky
+a build pro `/beta/`. Vite upozornil na velikost balíčků. Zbývá ověření v CI
+a na betě.

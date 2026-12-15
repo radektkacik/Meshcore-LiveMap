@@ -1,0 +1,11 @@
+.qr-dialog { width: min(420px, calc(100vw - 28px)); padding: 20px; border: 1px solid rgba(30, 65, 49, 0.2); border-radius: 15px; color: #263b33; background: #fffef9; box-shadow: 0 24px 70px rgba(20, 42, 32, 0.3); text-align: center; }
+.qr-dialog::backdrop { background: rgba(24, 40, 32, 0.55); backdrop-filter: blur(3px); }
+.qr-dialog-close { position: absolute; top: 9px; right: 9px; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 8px; color: #fff; background: #899990; font-size: calc(20px * var(--font-scale)); line-height: 29px; cursor: pointer; }
+.qr-dialog header { padding: 2px 30px 14px; }
+.qr-dialog h2 { margin: 0; font-size: calc(15px * var(--font-scale)); }
+.qr-dialog header code { display: block; overflow: hidden; margin-top: 5px; color: #49665b; font: calc(11px * var(--font-scale)) "DM Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
+.qr-dialog-code { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #f1f5f3; }
+.qr-dialog canvas { display: block; width: 100% !important; height: auto !important; background: #fff; image-rendering: pixelated; }
+.qr-dialog p { margin: 12px 0 0; color: var(--muted); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
+.profile-qr-url { display: block; overflow-wrap: anywhere; margin-top: 8px; color: var(--green); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
+#profile-qr-download { min-height: 36px; margin-top: 12px; padding: 7px 12px; border: 1px solid rgba(7, 142, 98, 0.35); border-radius: 7px; color: #087a57; background: #edf7f1; font: 600 calc(11px * var(--font-scale)) Manrope, sans-serif; cursor: pointer; }

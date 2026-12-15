@@ -1,0 +1,58 @@
+/* Editable fields: subtle tint so they stand out from surrounding panels */
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="number"],
+input[type="email"],
+input[type="url"],
+input[type="tel"],
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+select,
+textarea { background-color: #f1f7f2 !important; }
+html[data-theme="dark"] input[type="text"],
+html[data-theme="dark"] input[type="search"],
+html[data-theme="dark"] input[type="password"],
+html[data-theme="dark"] input[type="number"],
+html[data-theme="dark"] input[type="email"],
+html[data-theme="dark"] input[type="url"],
+html[data-theme="dark"] input[type="tel"],
+html[data-theme="dark"] input[type="date"],
+html[data-theme="dark"] input[type="datetime-local"],
+html[data-theme="dark"] input[type="time"],
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background-color: #1b2822 !important; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+html[data-theme="dark"] .node-label-health .node-label-values.tone-alert { color: #ff8e82; }
+html[data-theme="dark"] .node-label-health .node-label-values.tone-cold {
+  color: #a6d6ff;
+  text-shadow: -1px 0 #0f1418, 1px 0 #0f1418, 0 -1px #0f1418, 0 1px #0f1418, 0 0 4px #0f1418;
+}
+
+@media (max-width: 700px) {
+  .map-actions > button { min-height: 44px; }
+  .filter-chips label,
+  .filter-chips button,
+  .stats-counts button { min-height: 40px; padding: 7px 9px; }
+  .route-retention-select { min-height: 40px; }
+  .node-detail-tabs button { min-height: 40px; padding: 8px 12px; }
+  .node-detail-shell { touch-action: pan-y; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+  .route-svg-path { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
+}

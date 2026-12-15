@@ -1,0 +1,12 @@
+.export-dialog { width: min(430px, calc(100vw - 28px)); padding: 20px; border: 1px solid rgba(30, 65, 49, 0.2); border-radius: 15px; color: #263b33; background: #fffef9; box-shadow: 0 24px 70px rgba(20, 42, 32, 0.3); }
+.export-dialog::backdrop { background: rgba(24, 40, 32, 0.55); backdrop-filter: blur(3px); }
+.export-dialog header { padding: 0 30px 12px 0; }
+.export-dialog h2 { margin: 0 0 4px; font-size: calc(16px * var(--font-scale)); }
+.export-dialog header p { margin: 0; color: var(--muted); font-size: calc(11px * var(--font-scale)); }
+.export-controls { display: flex; gap: 10px; }
+.export-controls label { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
+.export-controls select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: #263b31; background: #fff; font: calc(12px * var(--font-scale)) Manrope, sans-serif; }
+.export-summary { min-height: 16px; margin: 12px 0; color: #40574c; font: calc(11px * var(--font-scale)) "DM Mono", monospace; }
+.export-actions { display: flex; justify-content: flex-end; }
+.export-actions button { padding: 8px 16px; border: 1px solid var(--green); border-radius: 7px; color: #fff; background: var(--green); font-size: calc(12px * var(--font-scale)); cursor: pointer; }
+.export-actions button:disabled { opacity: 0.55; cursor: default; }

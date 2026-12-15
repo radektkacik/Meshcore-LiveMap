@@ -1,0 +1,71 @@
+/* Readability pass: slightly larger and darker UI text */
+:root { --muted: #4f6458; }
+html:not([data-theme="dark"]) { color: #111f18; }
+html[data-theme="dark"] { --muted: #95a8a0; }
+.hud-title small { font-size: calc(13px * var(--font-scale)); }
+.status-line { font-size: calc(13px * var(--font-scale)); }
+.metrics span { font-size: calc(10px * var(--font-scale)); }
+.metrics strong { font-size: calc(13px * var(--font-scale)); }
+.node-search input { font-size: calc(15px * var(--font-scale)); }
+.search-results strong { font-size: calc(14px * var(--font-scale)); }
+.search-results small { font-size: calc(12px * var(--font-scale)); }
+.map-actions > button { font-size: calc(13px * var(--font-scale)); }
+.filter-block .filter-title,
+.filter-chips label,
+.filter-chips button { font-size: calc(12px * var(--font-scale)); }
+.legend span,
+.source-note { font-size: calc(12px * var(--font-scale)); }
+.viewer-line { font-size: calc(13px * var(--font-scale)); }
+.activity-panel header span { font-size: calc(14px * var(--font-scale)); }
+.activity-panel header small { font-size: calc(12px * var(--font-scale)); }
+.route-feed b, .route-feed time, .route-feed small { font-size: calc(12px * var(--font-scale)); }
+.route-feed p { font-size: calc(13px * var(--font-scale)); }
+.stats-controls label { font-size: calc(12px * var(--font-scale)); }
+.stats-controls select { font-size: calc(13px * var(--font-scale)); }
+.stats-counts button { font-size: calc(12px * var(--font-scale)); }
+.stats-list .stats-name { font-size: calc(13px * var(--font-scale)); }
+.stats-value { font-size: calc(13px * var(--font-scale)); }
+.node-popup-card, .node-detail-shell { color: #111f18; }
+.node-popup-card h3 { font-size: calc(18px * var(--font-scale)); }
+.node-popup-card header small, .node-public-key span { font-size: calc(12px * var(--font-scale)); }
+.node-popup-details h4, .node-health-history-head h4 { font-size: calc(12px * var(--font-scale)); }
+.node-popup-card dt, .node-detail-shell dt,
+.node-popup-card dd, .node-detail-shell dd { font-size: calc(13px * var(--font-scale)); }
+.node-popup-card dt, .node-detail-shell dt { color: #4f6458; }
+.node-popup-card dd, .node-detail-shell dd { color: #111f18; }
+.node-health-badge { font-size: calc(13px * var(--font-scale)); }
+.node-health-series-head span { color: #2f4438; font-size: calc(12px * var(--font-scale)); }
+.node-health-series-head small { font-size: calc(10px * var(--font-scale)); }
+.node-history-head span { font-size: calc(11px * var(--font-scale)); }
+.node-history-head small { font-size: calc(10px * var(--font-scale)); }
+.node-last-route > span, .node-neighbors > span { font-size: calc(12px * var(--font-scale)); }
+.node-last-route strong { font-size: calc(13px * var(--font-scale)); }
+.node-last-route time, .node-last-route small { font-size: calc(12px * var(--font-scale)); }
+.node-last-route p { font-size: calc(13px * var(--font-scale)); }
+.node-route-path li { font-size: calc(12px * var(--font-scale)); }
+.node-route-show { font-size: calc(13px * var(--font-scale)); }
+.node-neighbor { font-size: calc(13px * var(--font-scale)); }
+.node-neighbor small, .node-neighbors > small { font-size: calc(12px * var(--font-scale)); }
+.node-key-copy, .node-public-key code { font-size: calc(12px * var(--font-scale)); }
+.node-qr-toggle { font-size: calc(13px * var(--font-scale)); }
+.node-tooltip, .route-tooltip { font-size: calc(13px * var(--font-scale)) !important; }
+.node-label { font-size: calc(12px * var(--font-scale)); }
+.map-status { font-size: calc(13px * var(--font-scale)); }
+.packet-focus-bar, .packet-focus-bar b, .packet-focus-bar code { font-size: calc(12px * var(--font-scale)); }
+.packet-focus-bar button, .packet-focus-bar .packet-focus-analyzer { font-size: calc(11px * var(--font-scale)); }
+
+@media (max-width: 700px) {
+  .node-popup-card h3 { font-size: calc(19px * var(--font-scale)); }
+  .node-popup-card dt, .node-detail-shell dt,
+  .node-popup-card dd, .node-detail-shell dd { font-size: calc(14px * var(--font-scale)); }
+  .node-popup-details h4, .node-health-history-head h4 { font-size: calc(12px * var(--font-scale)); }
+  .node-health-badge { font-size: calc(13px * var(--font-scale)); }
+  .node-health-series-head span { font-size: calc(13px * var(--font-scale)); }
+  .node-health-series-head small { font-size: calc(11px * var(--font-scale)); }
+  .node-history-head span { font-size: calc(12px * var(--font-scale)); }
+  .node-history-head small { font-size: calc(11px * var(--font-scale)); }
+  .node-last-route > span, .node-neighbors > span { font-size: calc(12px * var(--font-scale)); }
+  .node-route-path li, .node-neighbor { font-size: calc(13px * var(--font-scale)); }
+  .node-neighbor small, .node-neighbors > small { font-size: calc(12px * var(--font-scale)); }
+  .node-label { font-size: calc(12px * var(--font-scale)); }
+}

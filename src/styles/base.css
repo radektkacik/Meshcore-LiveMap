@@ -1,0 +1,31 @@
+:root {
+  --font-scale: 1;
+  font-size: calc(16px * var(--font-scale));
+  color: #182820;
+  background: #e9e8e1;
+  font-family: "Manrope", sans-serif;
+  font-synthesis: none;
+  --paper: rgba(255, 255, 251, 0.95);
+  --line: rgba(30, 65, 49, 0.16);
+  --muted: #667b70;
+  --green: #078e62;
+  --shadow: 0 14px 38px rgba(32, 54, 44, 0.15);
+}
+
+html[data-font-size="xsmall"] { --font-scale: 0.82; }
+html[data-font-size="small"] { --font-scale: 0.9375; }
+html[data-font-size="normal"] { --font-scale: 1; }
+html[data-font-size="large"] { --font-scale: 1.14; }
+html[data-font-size="xlarge"] { --font-scale: 1.28; }
+
+* { box-sizing: border-box; }
+html, body, #app, .map-shell { width: 100%; height: 100%; margin: 0; touch-action: pan-x pan-y; }
+body { overflow: hidden; }
+button, input, select { font: inherit; }
+button { color: inherit; }
+
+.map-shell { position: relative; overflow: hidden; }
+#map { position: absolute; inset: 0; background: #e9e8e1; touch-action: none; }
+.leaflet-container { font-size: calc(12px * var(--font-scale)); }
+.hud, .activity-panel, .stats-panel, .packet-focus-bar, .mobile-sheet, dialog { touch-action: pan-x pan-y; }
+.map-vignette { position: absolute; inset: 0; z-index: 400; pointer-events: none; box-shadow: inset 0 0 75px rgba(41, 63, 53, 0.1); }
