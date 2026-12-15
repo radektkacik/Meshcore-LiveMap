@@ -80,7 +80,6 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     showObservers: false,
     prefixCache: new Map(),
     prefixCacheAt: new Map(),
-    prefixRequests: new Map(),
     retentionMs: initialRetentionMs,
     routeHistoryLoaded: false,
     routeHistoryLoading: false,

@@ -1,3 +1,4 @@
+import { createHopResolver } from "./hop-resolver.js";
 import L from "leaflet";
 import QRCode from "qrcode";
 import { createState, mapStatusKey } from "./app-state.js";
@@ -21,7 +22,6 @@ import {
   packetPathHashBytes,
   parsePath,
   resolveCandidateChain,
-  resolveRetryDelay,
 } from "./route-utils.js";
 import { analyzePath, interpolatePath, nearestOnPath, profilePointAt, haversineKm } from "./los.js";
 import { clampActivitySize } from "./activity-size.js";
@@ -126,9 +126,6 @@ const OBSERVER_REFRESH_MS = 5 * 60 * 1000;
 const BUILD_CHECK_MS = 60_000;
 const BUILD_RELOAD_KEY = "meshcoreAutoReloadBuild";
 const MAX_PENDING_PACKETS = 5_000;
-const MAX_RESOLVE_BATCH = 80;
-const PREFIX_CACHE_LIMIT = 5_000;
-const PREFIX_NULL_TTL_MS = 120_000;
 const ARCHIVE_REFRESH_MS = 60_000;
 const ARCHIVE_MAX_ROUTES = 6000;
 const ROUTE_CACHE_KEY = "meshcoreLiveRouteCache";
@@ -4540,51 +4537,7 @@ function updateAdvertNode(packet, { live = false } = {}) {
   scheduleNodeRefresh();
 }
 
-let resolveBackoffUntil = 0;
-
-async function resolvePrefixes(prefixes) {
-  const now = Date.now();
-  const unique = [...new Set(prefixes)];
-  const missing = now < resolveBackoffUntil ? [] : unique.filter((prefix) => {
-    if (state.prefixRequests.has(prefix)) return false;
-    if (!state.prefixCache.has(prefix)) return true;
-    const cachedAt = state.prefixCacheAt.get(prefix) || 0;
-    return state.prefixCache.get(prefix) == null && now - cachedAt > PREFIX_NULL_TTL_MS;
-  });
-  for (let offset = 0; offset < missing.length; offset += MAX_RESOLVE_BATCH) {
-    const batch = missing.slice(offset, offset + MAX_RESOLVE_BATCH);
-    let request;
-    request = (async () => {
-      try {
-        const response = await getResponse(`/api/resolve-hops?hops=${encodeURIComponent(batch.join(","))}`);
-        if (!response.ok) {
-          resolveBackoffUntil = Math.max(resolveBackoffUntil, Date.now() + resolveRetryDelay(response.headers.get("Retry-After")));
-          void response.body?.cancel().catch(() => {});
-          return;
-        }
-        const data = await response.json();
-        for (const prefix of batch) {
-          state.prefixCache.set(prefix, data.resolved?.[prefix] || null);
-          state.prefixCacheAt.set(prefix, Date.now());
-          if (state.prefixCache.size > PREFIX_CACHE_LIMIT) {
-            const oldest = state.prefixCache.keys().next().value;
-            state.prefixCache.delete(oldest);
-            state.prefixCacheAt.delete(oldest);
-          }
-        }
-      } catch {
-        resolveBackoffUntil = Math.max(resolveBackoffUntil, Date.now() + resolveRetryDelay());
-      } finally {
-        for (const prefix of batch) {
-          if (state.prefixRequests.get(prefix) === request) state.prefixRequests.delete(prefix);
-        }
-      }
-    })();
-    for (const prefix of batch) state.prefixRequests.set(prefix, request);
-  }
-  const requests = unique.map((prefix) => state.prefixRequests.get(prefix)).filter(Boolean);
-  await Promise.all(new Set(requests));
-}
+const resolvePrefixes = createHopResolver(state, getResponse, perf);
 
 function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path)) {
   const maxHopKm = maxRouteHopKm(hashBytes);
@@ -6151,7 +6104,7 @@ async function handlePacket(packet, { live = false } = {}) {
     const routeId = `${packet.hash}:${observerId}`;
     const versionId = `${routeId}:${JSON.stringify(path)}`;
     await routeVersions.run(versionId, async () => {
-      await resolvePrefixes(path);
+      await resolvePrefixes(path, { live });
       const points = packetPoints(packet, path, hashBytes);
       if (!routeSegments(points).length) return false;
       const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
