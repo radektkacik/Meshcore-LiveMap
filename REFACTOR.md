@@ -5,8 +5,8 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261215-0838-94fec64` zahrnuje opravu LOS. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
-- Integrační větev `integration/livemap-refactor-beta` přebírá z `refactor/point-8-panels` následující posloupnost nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští při otevření pull requestu proti `main` nebo ručně.
+- Poslední ověřená beta `20261215-1730-eb48506` zahrnuje bod 11 a opravu LOS. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
 | --- | --- | --- |
@@ -17,10 +17,10 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `9233d8f` | 8 – panely | Nasazeno na betu |
 | `ba5e0d4` | 10 – detail nodu, telemetrie, historie a komentáře | Plné nasazení bety 15. 12. |
 | `94fec64` | Oprava LOS | Frontend bety bez restartu |
+| `eb48506` | 11 – živé pakety a kreslení tras | Ověřeno na betě |
 
-Poslední lokální kontrola na Node 22 zahrnula 287 úspěšných a 3 přeskočené testy,
-23 scénářů Chromium, 5 testů nasazení a beta build. Další vývoj zahrnuje body
-11 a 12. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
+Poslední lokální kontrola na Node 22 zahrnula 293 úspěšných a 3 přeskočené testy,
+23 scénářů Chromium, 5 testů nasazení a beta build. Následuje bod 12. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
 Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
 Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
 
@@ -393,4 +393,4 @@ dávek, výměnu SSE, mizení úseků a mezery v TRACE včetně chybějících m
 Chromium kontroluje i chybný příznak „Z cache“ po načtení čerstvých nodů.
 Node.js 293 úspěšných, 3 přeskočené. Prošlo 5 testů nasazovacích nástrojů,
 build pro /beta/ a 23 scénářů Chromium včetně původních snímků 1440 a 390 px.
-Provozní ověření na betě a CI zbývají.
+Na betě ověřen build `20261215-1730-eb48506` bez restartu. Chromium načetlo mapu a přijalo stav SSE i živý paket bez chyby stránky. CI zbývá.
