@@ -212,3 +212,138 @@ test v režimu workeru, 5 testů nasazovací logiky a malý kontrolní běh benc
 Před budoucím vydáním ověřit čistý schválený commit včetně všech změn a zopakovat kontrolu
 z něj. Po nasazení vlastníkem ověřit prostředí beta a skutečnou přítomnost záznamů
 stats-diagnostics. Provozní konfigurace na VPS nebyla kontrolována.
+
+## 5I a 5J – stav bety
+
+Commit `616e3f2` nasazen na betu, build `20261214-2115-616e3f2`.
+Po přechodném stavu degraded dvě kontroly potvrdily ok, připojené MQTT
+a čerstvé statistiky. Zbývá ověřit diagnostické záznamy a vyhodnotit
+24–48 hodin provozu. Bod 5 zůstává otevřený.
+
+## Bod 2 – lokální ověření v Chromium
+
+Větev `refactor/point-2-browser-tests` navazuje na `616e3f2`.
+Devět scénářů pokrývá mapu a ovládání na desktopu i mobilní šířce,
+filtr rolí, detail a telemetrii, tečky regionálního filtru po načtení,
+přepnutí češtiny do angličtiny, historii a hledání, statistiky a obnovu
+po částečné odpovědi. Po přerušení SSE prohlížeč sám otevře nový stream.
+Test ověří nový paket v aktivitě v režimech Canvas i SVG a geometrii SVG.
+Dva opakované běhy s vizuální kontrolou prošly (18/18). Předlohy
+1440 × 900 a 390 × 844 používají náhradní dlaždice. Nekontrolují externí
+mapové služby ani skutečné dotykové zařízení. Node 22 prošel 277 testy,
+3 referenční testy přeskočeny. Prošlo 5 testů nasazení a beta build.
+Zbývá ověření v CI a doplnění odkazu po schválení commitu.
+
+## Bod 6 – lokální dávkování živých paketů
+
+Na větvi `refactor/point-6-hop-batching` zůstávají i necommitované testy z bodu 2.
+Modul `src/hop-resolver.js` sdílí rozpracované prefixy a čeká od prvního
+chybějícího živého prefixu 50 ms. Plná dávka nebo souběh s historií může
+odeslat požadavek dříve. Limit je 80 prefixů a dva souběžné požadavky.
+Při uvolnění kapacity mají živé prefixy přednost. Pokud oba požadavky
+čekají na síť, může doba čekání překročit 50 ms. Historie a snapshot
+nemají vlastní časové okno. Při chybě se čekající dávky uvolní bez
+přehrávání, probíhající dotazy mohou doběhnout. Další požadavky respektují
+nejdelší platný Retry-After. Limit cache zůstává 5 000 a záporná TTL 120 s.
+
+Lokální měření v Chromium opakuje příkaz
+`npm run test:e2e -- resolver.spec.js --repeat-each=3 --reporter=list`.
+Každý běh posílá přes SSE dvakrát 24 paketů s různými hashi, společným
+prvním a 24 různými druhými hopy. Čas zahrnuje odeslání až po přítomnost
+geometrie všech SVG tras v DOM. Odpovědi resolveru jsou syntetické.
+
+| Metrika | Původní resolver | Dávkování |
+| --- | ---: | ---: |
+| Požadavky za první sérii | 24 | 1 |
+| Požadavky při opakování | 0 | 0 |
+| Čas první série v ms | 72, 79, 76 | 87, 84, 77 |
+| Čas opakování v ms | 24, 26, 25 | 18, 30, 28 |
+| HTTP 429 v tomto scénáři | 0 | 0 |
+
+Šest jednotkových testů pokrývá také vynucenou 429, souběh s historií,
+časování, výpadek sítě, neplatný JSON a expiraci cache. Node 22 prošel
+283 testy, 3 referenční přeskočeny. Prošlo všech 10 scénářů Chromium
+včetně srovnání snímků, beta build i 5 testů nasazení.
+
+Před uzavřením bodu ověřit na schválené betě četnost 429, počet dotazů,
+zásahy cache a p95 doby vykreslení v běžném provozu i při načítání archivu.
+Přehled `?perf` zahrnuje počítadla resolver requests, shared, cache a 429.
+Pokles chybovosti na VPS z lokálního scénáře určit nelze.
+
+## Bod 8 – lokální oddělení panelů
+
+Ve větvi `refactor/point-8-panels` jsou vedle změn bodů 2 a 6 samostatné
+controllery seznamu nodů, grafu historie paketů, LOS a pokrytí. Hlavní
+modul se zmenšil z 8 139 na 6 787 řádků. Čtyři nové scénáře prošly před
+přesunem i po něm. Dva další ověřují opravu chybějící funkce
+`loadNodeInfoConfig` a zachování rozepsaného popisu při pozdní odpovědi.
+Chromium 16/16 včetně snímků, Node 283 úspěšných a 3 přeskočené,
+5 testů nasazení i beta build prošly. Čeká na commit a ověření na betě.
+
+## Bod 9A – lokální rozdělení backendu
+
+Na stejné větvi jako bod 8 vznikly moduly `admin-handler.mjs`,
+`telegram-admin.mjs` a `upstream-caches.mjs`. Administrace zůstává na
+stejném místě ve zpracování požadavku. Telegram registruje webhook až po
+spuštění serveru. Cache resolveru a detailu nodu mají vlastní testy TTL,
+vyřazování a návratu staršího výsledku. Funkce `refreshStatsCache` je
+používaná v obsluze statistik i při sběru mimo worker.
+
+Import obrázků repeaterů používá asynchronní souborové operace a execFile
+s limitem 30 s pro convert. Ověřen místní převod syntetického PNG 2400 × 1200
+na WebP 2000 × 1000 s dočasně rozbaleným ImageMagick 7 a simulovaným
+stažením a úložištěm. Načítání souboru z reálného zdroje nebylo testováno.
+
+Izolovaná kopie pracovního stromu, Node 22 – 285 testů prošlo, 3 přeskočeny,
+5 testů nasazení a beta build prošly. Před nasazením zahrnout všechny tři
+nové moduly do Gitu a ověřit balíček z čisté větve. Skript vybírá kořenové
+moduly přes git ls-files. Zbývá rozdělení veřejných API po oblastech
+a ověření na betě.
+
+## Bod 9B – lokální rozdělení veřejného API
+
+`http-server.mjs` má po rozdělení 342 řádků místo 1 860. Přesné cesty
+obsluhují `node-routes.mjs`, `packet-routes.mjs` a `community-routes.mjs`.
+Fotky, terén a předávání požadavků na upstream mají vlastní moduly
+`photo-handler.mjs`, `terrain-handler.mjs` a `upstream-handler.mjs`.
+Centrální obsluha zachovává kontroly původu, Turnstile, sdílenou funkci
+pro limity čtení, povolené cesty upstreamu, SSE a statické soubory.
+
+Dva nové testy v `test/http-security.test.mjs` prošly před přesunem i po něm.
+Ověřují směrování včetně neznámých cest, metody, hlavičky, výběr limitů
+a kontrolu původu před předáním požadavku. Porovnání syntaktických stromů
+potvrdilo shodu přesunutých těl obslužných funkcí.
+
+Lokální kontrola na Node 22 zahrnula 47 kořenových modulů (38 sledovaných
+a devět ručně přidaných do dočasné kopie z bodů 9A a 9B). Z 290 testů
+prošlo 287 a 3 referenční byly přeskočeny. Prošel samostatný serverový
+test v režimu workeru, pět testů nasazení a sestavení pro /beta/.
+Před skutečným nasazením zahrnout všech devět nových modulů do Gitu
+a ověřit balíček z čisté větve. Ověření na VPS zatím neproběhlo.
+
+### Kontrola výběru modulů po bodu 9B
+
+Devět modulů z bodů 9A a 9B je v lokálním indexu. Výběr přes
+`git ls-files` podle `deploy/update-release.sh` nyní zahrnuje všech 47
+kořenových modulů bez ručních doplňků. Izolovaná kopie z pracovního
+stromu prošla kontrolou syntaxe, testem serveru ve workeru, 287 testy
+Node (3 přeskočeny), 5 testy nasazení a beta buildem. Ostatní změny
+jsou mimo index. Před nasazením zbývá ověřit úplný schválený commit.
+
+## Bod 10 – detail nodu, telemetrie, historie a komentáře
+
+Lokální změny na větvi `refactor/point-8-panels` oddělují čtyři controllery
+v `src/` – `node-detail-controller.js`, `node-health-controller.js`,
+`node-history-controller.js` a `comments-controller.js`. Rozsah `main.js`
+se zmenšil z 6 787 na 5 776 řádků. Opožděné odpovědi historie a analytiky
+odpojených panelů už neaktualizují cache. Starší odpověď o počtu komentářů
+nepřepisuje hodnotu z načteného seznamu. Odpověď na odeslání komentáře
+patří konkrétnímu otevření dialogu, i když jde o tentýž nod.
+
+V Chromium se před opravou podařilo zopakovat ztrátu druhého rozepsaného
+komentáře při pozdním potvrzení prvního. Po opravě prošlo všech 20 scénářů
+včetně čtyř nových v `e2e/node-detail.spec.js`, návratu do mapy, změny
+období a porovnání snímků. Simulované požadavky zůstaly lokální.
+Testy modelu tras 14/14 včetně souhrnů spojů a TRACE. Node 22 celkem
+287 úspěšných, 3 referenční přeskočeny. Samostatný serverový test ve workeru,
+5 testů nasazení a sestavení pro /beta/ prošly. Čeká na commit a betu.

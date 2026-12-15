@@ -1,0 +1,240 @@
+import { escapeHtml } from "../html.mjs";
+import { formatDateTimeShort, formatDecimal, formatNumber, formatPercent, t } from "./i18n.js";
+
+const NODE_HISTORY_TTL_MS = 5 * 60 * 1000;
+const NODE_ANALYTICS_TTL_MS = 5 * 60 * 1000;
+
+export function createNodeHistoryController({ formatNodeDate, getJson }) {
+  const historyCache = new Map();
+  const analyticsCache = new Map();
+
+  function nodeHistory(node) {
+    if (!/^[0-9a-f]{64}$/i.test(node.public_key || "")) return "";
+    return `
+      <div class="node-history" data-node-key="${escapeHtml(node.public_key.toUpperCase())}">
+        <div class="node-history-head"><span>${t("node.historyTitle")}</span><small>${t("node.historyLoading")}</small></div>
+        <div class="node-history-chart"></div>
+      </div>
+    `;
+  }
+
+  function renderNodeHistory(root, samples) {
+    const chart = root.querySelector(".node-history-chart");
+    const summary = root.querySelector(".node-history-head small");
+    if (!chart) return;
+    const points = samples.map((sample) => ({
+      time: Date.parse(sample.sampledAt),
+      value: Number(sample.usefulness),
+    })).filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value));
+    if (points.length < 2) {
+      chart.textContent = t("node.historyEmpty");
+      if (summary) summary.textContent = "";
+      return;
+    }
+    const width = 300;
+    const height = 64;
+    const pad = 5;
+    const firstTime = points[0].time;
+    const timeSpan = Math.max(1, points.at(-1).time - firstTime);
+    const x = (time) => pad + (width - 2 * pad) * ((time - firstTime) / timeSpan);
+    const y = (value) => height - pad - (height - 2 * pad) * Math.min(1, Math.max(0, value));
+    const line = points.map((point) => `${x(point.time).toFixed(1)},${y(point.value).toFixed(1)}`).join(" ");
+    const area = `${pad},${height - pad} ${line} ${width - pad},${height - pad}`;
+    const last = points.at(-1);
+    const min = Math.min(...points.map((point) => point.value));
+    const max = Math.max(...points.map((point) => point.value));
+    chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(t("node.historyTitle"))}">
+      <polygon points="${area}" class="node-history-area"></polygon>
+      <polyline points="${line}" class="node-history-line"></polyline>
+      <circle cx="${x(last.time).toFixed(1)}" cy="${y(last.value).toFixed(1)}" r="3" class="node-history-dot"></circle>
+    </svg>`;
+    const cursor = document.createElement("div");
+    cursor.className = "node-history-cursor";
+    cursor.hidden = true;
+    const tip = document.createElement("div");
+    tip.className = "node-history-tip";
+    tip.hidden = true;
+    chart.append(cursor, tip);
+    const showPoint = (clientX) => {
+      const rect = chart.getBoundingClientRect();
+      if (!rect.width) return;
+      const chartX = Math.max(pad, Math.min(width - pad, ((clientX - rect.left) / rect.width) * width));
+      let nearest = points[0];
+      let best = Infinity;
+      for (const point of points) {
+        const distance = Math.abs(x(point.time) - chartX);
+        if (distance < best) {
+          best = distance;
+          nearest = point;
+        }
+      }
+      const left = (x(nearest.time) / width) * rect.width;
+      cursor.style.left = `${(x(nearest.time) / width) * 100}%`;
+      cursor.hidden = false;
+      tip.textContent = `${formatDateTimeShort(nearest.time)} · ${formatPercent(nearest.value)}`;
+      tip.style.left = `${Math.max(42, Math.min(rect.width - 42, left))}px`;
+      tip.hidden = false;
+    };
+    chart.onpointermove = (event) => showPoint(event.clientX);
+    chart.onpointerdown = (event) => showPoint(event.clientX);
+    chart.onpointerleave = () => {
+      cursor.hidden = true;
+      tip.hidden = true;
+    };
+    if (summary) {
+      summary.textContent = t("node.historyRange", {
+        min: formatPercent(min),
+        max: formatPercent(max),
+        count: points.length,
+      });
+    }
+  }
+
+  async function loadNodeHistory(root, node) {
+    const key = String(node.public_key || "").toUpperCase();
+    const section = root.querySelector(".node-history");
+    if (!key || !section) return;
+    const cached = historyCache.get(key);
+    if (cached && Date.now() - cached.at < NODE_HISTORY_TTL_MS) {
+      renderNodeHistory(root, cached.samples);
+      return;
+    }
+    try {
+      const data = await getJson(`/api/node-history?key=${encodeURIComponent(key)}&days=14`);
+      if (!section.isConnected || !root.contains(section)) return;
+      historyCache.set(key, { at: Date.now(), samples: data.samples || [] });
+      renderNodeHistory(root, data.samples || []);
+    } catch (error) {
+      console.error("Historii nodu se nepodařilo načíst", error);
+      if (!section.isConnected || !root.contains(section)) return;
+      const chart = root.querySelector(".node-history-chart");
+      if (chart) chart.textContent = t("node.historyUnavailable");
+      const summary = root.querySelector(".node-history-head small");
+      if (summary) summary.textContent = "";
+    }
+  }
+
+  function analyticsNumber(value, suffix = "") {
+    const number = Number(value);
+    return Number.isFinite(number) ? `${formatDecimal(number, 1)}${suffix}` : "—";
+  }
+
+  function analyticsCount(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? formatNumber(number) : "—";
+  }
+
+  function renderNodeAnalytics(section, data) {
+    const body = section.querySelector(".node-analytics-body");
+    const status = section.querySelector(".node-analytics-head small");
+    if (!body) return;
+    if (status) status.textContent = data.partial ? t("analytics.partial") : "";
+    const stats = data.health?.stats || {};
+    const clock = data.clockSkew || {};
+    const observers = Array.isArray(data.health?.observers) ? data.health.observers : [];
+    const adverts = Array.isArray(data.detail?.recentAdverts) ? data.detail.recentAdverts : [];
+    const paths = Array.isArray(data.paths?.paths) ? data.paths.paths : [];
+    const advertLimit = 10;
+    const pathLimit = 10;
+    const skew = clock.recentMedianSkewSec ?? clock.medianSkewSec;
+    const metrics = [
+      [t("analytics.totalPackets"), analyticsCount(stats.totalPackets)],
+      [t("analytics.packetsToday"), analyticsCount(stats.packetsToday)],
+      [t("analytics.totalObservations"), analyticsCount(stats.totalObservations)],
+      [t("analytics.avgHops"), analyticsNumber(stats.avgHops)],
+      [t("analytics.avgSnr"), analyticsNumber(stats.avgSnr, " dB")],
+      [t("analytics.relayObservers"), analyticsCount(data.health?.relayObserverCount)],
+      [t("analytics.clockSkew"), analyticsNumber(skew, " s")],
+    ];
+    const analyticsDetails = [
+      observers.length ? `
+        <details class="node-analytics-details">
+          <summary>${t("analytics.directObservers")} (${observers.length})</summary>
+          <ul>${observers.map((observer) => `
+            <li>
+              <span>${escapeHtml(observer.observer_name || t("packet.unknownObserver"))}</span>
+              <small>${escapeHtml(t("analytics.observerLine", {
+                packets: analyticsCount(observer.packetCount),
+                snr: analyticsNumber(observer.avgSnr, " dB"),
+                rssi: analyticsNumber(observer.avgRssi, " dBm"),
+              }))}</small>
+            </li>
+          `).join("")}</ul>
+        </details>
+      ` : "",
+      adverts.length ? `
+        <details class="node-analytics-details">
+          <summary>${t("analytics.recentAdverts")} (${adverts.length})</summary>
+          <ul>${adverts.slice(0, advertLimit).map((advert) => {
+            const kind = advert.advert_kind === "flood" ? t("analytics.flood") : t("analytics.direct");
+            const observer = advert.observer_name || advert.observations?.[0]?.observer_name || t("packet.unknownObserver");
+            const time = formatNodeDate(advert.timestamp || advert.first_seen);
+            return `
+              <li>
+                <b>${escapeHtml(kind)}</b> <span>${escapeHtml(observer)}</span>
+                <small>${escapeHtml(time)} · SNR ${analyticsNumber(advert.snr, " dB")} · RSSI ${analyticsNumber(advert.rssi, " dBm")}</small>
+              </li>
+            `;
+          }).join("")}</ul>
+          ${adverts.length > advertLimit ? `<p class="node-analytics-note">${escapeHtml(t("analytics.limited", { shown: advertLimit, total: adverts.length }))}</p>` : ""}
+        </details>
+      ` : "",
+      paths.length ? `
+        <details class="node-analytics-details">
+          <summary>${t("analytics.paths")} (${paths.length})</summary>
+          <p class="node-analytics-note">${escapeHtml(t("analytics.pathsSummary", {
+            paths: analyticsCount(data.paths?.totalPaths ?? paths.length),
+            transmissions: analyticsCount(data.paths?.totalTransmissions ?? 0),
+          }))}</p>
+          <ul>${paths.slice(0, pathLimit).map((path) => {
+            const chain = path.hops.map((hop) => hop.name || hop.prefix || "?").join(" → ");
+            return `
+              <li>
+                <span title="${escapeHtml(chain)}">${escapeHtml(chain)}</span>
+                <small>${path.count}× · ${escapeHtml(formatNodeDate(path.lastSeen))}</small>
+              </li>
+            `;
+          }).join("")}</ul>
+          ${paths.length > pathLimit ? `<p class="node-analytics-note">${escapeHtml(t("analytics.limited", { shown: pathLimit, total: paths.length }))}</p>` : ""}
+        </details>
+      ` : "",
+    ].filter(Boolean);
+
+    if (!metrics.length && !analyticsDetails.length) {
+      body.textContent = t("analytics.noData");
+      return;
+    }
+    body.innerHTML = `
+      <div class="node-analytics-grid">${metrics.map(([label, value]) => `
+        <div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
+      `).join("")}</div>
+      ${analyticsDetails.join("")}
+    `;
+  }
+
+  async function loadNodeAnalytics(root, node) {
+    const section = root.querySelector(".node-analytics");
+    if (!section) return;
+    const key = String(node.public_key || "").toLowerCase();
+    const cached = analyticsCache.get(key);
+    if (cached && Date.now() - cached.at < NODE_ANALYTICS_TTL_MS) {
+      renderNodeAnalytics(section, cached.data);
+      return;
+    }
+    try {
+      const data = await getJson(`/api/node-detail?key=${encodeURIComponent(key)}`);
+      if (!section.isConnected) return;
+      analyticsCache.set(key, { at: Date.now(), data });
+      renderNodeAnalytics(section, data);
+    } catch (error) {
+      console.error("Analytiku nodu se nepodařilo načíst", error);
+      if (!section.isConnected) return;
+      const status = section.querySelector(".node-analytics-head small");
+      if (status) status.textContent = t("analytics.failed");
+      const body = section.querySelector(".node-analytics-body");
+      if (body) body.textContent = t("analytics.failed");
+    }
+  }
+
+  return { nodeHistory, loadNodeHistory, loadNodeAnalytics };
+}
