@@ -145,3 +145,62 @@ test("concurrent stats readers share the cold fetch and retain local and stale f
     refresh.stop();
   });
 });
+
+test("public API dispatch preserves exact paths, method checks and response headers", async () => {
+  await withServer({
+    turnstile: { enabled: false },
+    allowedApiPaths: [],
+    securityHeaders: { "X-Content-Type-Options": "nosniff" },
+    photoAutoApprove: false,
+    visitStore: { report: (_at, days) => ({ days }) },
+  }, async base => {
+    for (const [path, method, status] of [
+      ["/api/node-info", "GET", 400],
+      ["/api/node-info/delete", "GET", 405],
+      ["/api/comments/count", "POST", 405],
+      ["/api/feedback/public", "POST", 405],
+      ["/api/packet-history", "POST", 405],
+      ["/api/terrain/2/4/0.png", "GET", 400],
+      ["/api/terrain/2/1/1.png", "POST", 405],
+      ["/api/photos/config", "HEAD", 200],
+      ["/api/photos/config/extra", "GET", 404],
+      ["/api/photos-other", "GET", 404],
+      ["/api/node-health/", "GET", 404],
+      ["/api/feedback/unknown", "GET", 404],
+      ["/api/unknown", "GET", 404],
+    ]) {
+      const response = await fetch(base + path, { method });
+      assert.equal(response.status, status, method + " " + path);
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      if (method === "HEAD") assert.equal(await response.text(), "");
+      else await response.arrayBuffer();
+    }
+    const report = await fetch(base + "/api/visit-stats?days=999");
+    assert.deepEqual(await report.json(), { days: 365 });
+  });
+});
+
+test("origin checks precede dispatch and each read uses its own limiter", async () => {
+  const calls = [];
+  const block = name => () => {
+    calls.push(name);
+    return { ok: false, retryAfter: 17 };
+  };
+  await withServer({
+    turnstile: { enabled: false },
+    checkLiveRead: block("live"), checkPacketHistory: block("history"),
+    checkNodeDetail: block("detail"), checkElevation: block("elevation"),
+    checkPhotoList: block("photos"),
+  }, async base => {
+    const rejected = await fetch(base + "/api/recent", { headers: { Origin: "https://foreign.invalid" } });
+    assert.equal(rejected.status, 403);
+    assert.deepEqual(calls, []);
+    for (const path of ["recent", "packet-history", "node-detail", "elevation", "photos/all"]) {
+      const response = await fetch(base + "/api/" + path);
+      assert.equal(response.status, 429, path);
+      assert.equal(response.headers.get("retry-after"), "17");
+      await response.arrayBuffer();
+    }
+    assert.deepEqual(calls, ["live", "history", "detail", "elevation", "photos"]);
+  });
+});

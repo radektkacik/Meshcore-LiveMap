@@ -1,0 +1,161 @@
+import { methodNotAllowed } from "./http-utils.mjs";
+
+export function createPacketRoutes(runtime, enforceReadRate) {
+  const {
+    addLocalDays, checkPacketHistory, historyRowToPacket, metricsStore, packetStore,
+    recentPackets, sendJson, startOfLocalDay, statsCollectMs, statsDailyRetentionDays,
+    statsHistoryDays,
+  } = runtime;
+
+  return {
+    async "/api/search"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const prefix = String(url.searchParams.get("hash") || "").trim();
+      if (!/^[0-9a-fA-F]{2,64}$/.test(prefix)) {
+        response.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify({ error: "Neplatný prefix hashe." }));
+        return;
+      }
+      const limit = Math.min(Math.max(1, Number(url.searchParams.get("limit")) || 20), 50);
+      const body = JSON.stringify({ hashes: packetStore.searchHashPrefix(prefix, limit), prefix });
+      response.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end(body);
+      return;
+    },
+
+    async "/api/packet-routes"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const hash = String(url.searchParams.get("hash") || "").trim().toLowerCase();
+      if (!/^[0-9a-f]{4,64}$/.test(hash)) {
+        sendJson(response, 400, { error: "Neplatný hash paketu." });
+        return;
+      }
+      const packets = packetStore.queryHash(hash).map(historyRowToPacket);
+      response.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end(JSON.stringify({ count: packets.length, packets }));
+      return;
+    },
+
+    async "/api/history"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const sinceParam = url.searchParams.has("since") ? Number(url.searchParams.get("since")) : NaN;
+      const limitParam = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : NaN;
+      const since = Number.isFinite(sinceParam) ? sinceParam : Date.now() - 24 * 60 * 60 * 1000;
+      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(1, limitParam), 20_000) : 4_000;
+      const packets = packetStore.querySince(since, limit).map(historyRowToPacket);
+      response.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end(JSON.stringify({ count: packets.length, packets, since }));
+      return;
+    },
+
+    async "/api/packet-history"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response, checkPacketHistory)) return;
+      const hoursParam = url.searchParams.has("hours") ? Number(url.searchParams.get("hours")) : NaN;
+      const hours = Number.isFinite(hoursParam) ? Math.min(Math.max(1, Math.round(hoursParam)), 8760) : 24;
+      const granularity = hours <= 168 ? "hour" : "day";
+      const bucketMs = granularity === "hour" ? 3_600_000 : 86_400_000;
+      const points = granularity === "hour" ? hours : Math.ceil(hours / 24);
+      const end = granularity === "hour"
+        ? Math.floor(Date.now() / bucketMs) * bucketMs
+        : addLocalDays(startOfLocalDay(Date.now()), -1);
+      const since = granularity === "hour"
+        ? end - (points - 1) * bucketMs
+        : addLocalDays(end, -(points - 1));
+      const series = [];
+      if (granularity === "hour") {
+        const byHour = new Map();
+        for (const sample of metricsStore.statsSeries(since)) {
+          const hour = Math.floor(sample.bucketAt / bucketMs) * bucketMs;
+          const previous = byHour.get(hour);
+          if (!previous || sample.bucketAt > previous.bucketAt) byHour.set(hour, sample);
+        }
+        for (let index = 0; index < points; index += 1) {
+          const hour = since + index * bucketMs;
+          const sample = byHour.get(hour);
+          const value = sample ? Number(sample.packetsLastHour) : NaN;
+          const nodes = sample ? Number(sample.totalNodes) : NaN;
+          const observers = sample ? Number(sample.totalObservers) : NaN;
+          series.push({
+            hour,
+            packets: Number.isFinite(value) ? value : null,
+            nodes: Number.isFinite(nodes) ? nodes : null,
+            observers: Number.isFinite(observers) ? observers : null,
+            sampledAt: sample?.sampledAt || null,
+          });
+        }
+      } else {
+        const byDay = new Map(metricsStore.statsRollupSeries(since, "day").map((sample) => [sample.bucketAt, sample]));
+        for (let index = 0; index < points; index += 1) {
+          const day = addLocalDays(since, index);
+          const sample = byDay.get(day);
+          const value = sample ? Number(sample.packetsLastHour) : NaN;
+          series.push({
+            hour: day,
+            packets: Number.isFinite(value) ? value : null,
+            peak: sample?.peak ?? null,
+            samples: sample?.samples ?? 0,
+            sampledAt: sample?.sampledAt || null,
+          });
+        }
+      }
+      sendJson(response, 200, {
+        bucketMs,
+        collectMs: statsCollectMs,
+        granularity,
+        hours,
+        points: series.length,
+        retentionDays: granularity === "day" ? statsDailyRetentionDays : statsHistoryDays,
+        series,
+        since,
+        source: granularity === "day" ? "stats-daily" : "stats-history",
+      });
+      return;
+    },
+
+    async "/api/recent"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const secondsParam = url.searchParams.has("seconds") ? Number(url.searchParams.get("seconds")) : NaN;
+      const seconds = Number.isFinite(secondsParam) ? Math.min(Math.max(1, secondsParam), 120) : 30;
+      const limitParam = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : NaN;
+      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(1, limitParam), 5_000) : 5_000;
+      const cutoff = Date.now() - seconds * 1000;
+      const packets = recentPackets.values()
+        .filter((packet) => {
+          const observedAt = Date.parse(packet.latest);
+          return Number.isFinite(observedAt) && observedAt >= cutoff;
+        })
+        .slice(-limit);
+      sendJson(response, 200, { count: packets.length, packets, seconds });
+      return;
+    },
+  };
+}
