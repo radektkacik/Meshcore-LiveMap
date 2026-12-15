@@ -37,6 +37,8 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-15
 
+- `20261215T184352Z` – frontend `20261215-1843-66a594c`, diagnostika 6A přes `?perf` bez restartu. Health ok, MQTT připojeno. Chromium ověřilo seznam, dva detaily nodů, graf, LOS, přepnutí na pokrytí, živé trasy a archiv v SVG i Canvas. Návrat na `20261215-1747-59f1d81` přes `--rollback-frontend 20261215T184352Z`.
+
 - `20261215T174708Z` – frontend `20261215-1747-59f1d81`, bod 12 bez restartu. Chromium načetlo CSS a mapu bez chyby stránky a přijalo stav i živý paket SSE. Health ok, MQTT připojeno, nody a statistiky čerstvé. Návrat na `20261215-1730-eb48506` přes `--rollback-frontend 20261215T174708Z`.
 - `20261215T173032Z` – frontend `20261215-1730-eb48506`, bod 11 bez restartu. Chromium ověřilo mapu, MQTT a živý paket SSE. Health ok, statistiky a nody bez příznaku zastaralých dat. Návrat na předchozí frontend přes `--rollback-frontend 20261215T173032Z`.
 - `20261215T083858Z` – frontend `20261215-0838-94fec64`, oprava přepočítání LOS bez restartu. Ověřen nový JS, MQTT, živý paket SSE a po obnovení kompletní statistiky. Interaktivní scénáře LOS prošly lokálně. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261215T083858Z`.

@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261215-1747-59f1d81` zahrnuje bod 12. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261215-1843-66a594c` zahrnuje i diagnostiku 6A. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -13,7 +13,8 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `616e3f2` | 5 – statistiky a SQL | Beta od 14. 12., první měření 5J níže |
 | `4f2579b` | 9A a 9B – backend | Nasazeno na betu |
 | `9dfe66b` | 2 – testy v Chromium | Ověřeno lokálně i v CI |
-| `000a97d` | 6 – resolver | Nasazeno na betu, zbývají provozní metriky |
+| `000a97d` | 6 – resolver | První měření na betě v oddílu 6A |
+| `66a594c` | 6A – diagnostika | Ověřeno na betě |
 | `9233d8f` | 8 – panely | Nasazeno na betu |
 | `ba5e0d4` | 10 – detail nodu, telemetrie, historie a komentáře | Plné nasazení bety 15. 12. |
 | `94fec64` | Oprava LOS | Frontend bety bez restartu |
@@ -21,7 +22,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `59f1d81` | 12 – styly komponent | Ověřeno na betě |
 
 Poslední lokální kontrola na Node 22 zahrnula 297 úspěšných a 3 přeskočené testy,
-25 scénářů Chromium, 5 testů nasazení a oba buildy. Body 12 a 6A jsou lokálně ověřené.
+25 scénářů Chromium, 5 testů nasazení a oba buildy. [CI pro 66a594c](https://github.com/radektkacik/Meshcore-LiveMap/actions/runs/49618437902) prošlo na Node 20 i 22.
 Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
 Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
 
@@ -33,7 +34,7 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 
 ## Pořadí práce
 
-Na GitHubu je [403362d](https://github.com/radektkacik/Meshcore-LiveMap/commit/403362d).
+Výchozí kontrola [403362d](https://github.com/radektkacik/Meshcore-LiveMap/commit/403362d).
 V čisté kopii tohoto commitu na Node 22 prošlo 293 testů (3 přeskočeny),
 5 testů nasazení, build a 23/23 scénářů Chromium. [CI pro 61e9ba6](https://github.com/radektkacik/Meshcore-LiveMap/actions/runs/49616502047) prošlo na Node 20 a 22 včetně Chromia na Node 22.
 V tomto WSL lze použít lokální knihovny přes
@@ -52,7 +53,7 @@ V tomto WSL lze použít lokální knihovny přes
   - Beta před → po (62 dotazů po 1 s, 250 kontrol zdraví po 250 ms, localhost): medián do prvního bajtu 21,87 → 7,26 ms, p95 341,66 → 124,10 ms. Maximum vzrostlo 443 → 1 425 ms, maximum zpoždění event loopu 433 → 816 ms. Cíl obsluhy pod 20 ms bez přenosu nebyl absolutní: `Server-Timing` p95 0,74 ms, maximum 60,43 ms.
   - Kontrolní souběžné měření stejnou zátěží na každé instanci: produkce → beta p95 do prvního bajtu 438,93 → 69,25 ms, maximální zpoždění event loopu 1 106 → 243 ms. Beta `Server-Timing` p95 0,41 ms, maximum 5,45 ms (62/62 pod 20 ms). Příčina ojedinělé špičky v prvním měření nepotvrzena.
 - [ ] **5. Prověřit statistiky a SQL agregace.** Na betě probíhá měření 5J, zbývá porovnání s produkcí za 24–48 h. Změřit zvlášť čekání na worker, SQLite a CoreScope. Prověřit plán dotazů pro 24h počty advertů, zvážit průběžné součty. Sjednotit sběr v `collectors.mjs` a `metrics-worker.mjs`. Výchozí stav za 24 h: 40 timeoutů statistik, medián pomalých výpočtů advertů 775 ms. Kontrola 14. 12. 2026: 76 timeoutů statistik za 24 h.
-- [ ] **6. Dávkovat resolver napříč živými pakety.** Dávkování je na betě, zbývá provozní měření. Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`. Kontrola 14. 12. 2026: 3 121 pomalých `/api/resolve-hops` za 24 h.
+- [ ] **6. Dávkovat resolver napříč živými pakety.** [000a97d](https://github.com/radektkacik/Meshcore-LiveMap/commit/000a97d) – v prvním souběžném měření 65 oproti 90 požadavkům. Zbývá delší měření včetně časů vykreslení. Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`. Kontrola 14. 12. 2026: 3 121 pomalých `/api/resolve-hops` za 24 h.
 
 ### Postupné rozdělení kódu
 
@@ -261,6 +262,23 @@ Prověřit časovou shodu špiček s výpočty advertů a denních agregací.
 Po 24–48 hodinách zopakovat měření. Při devíti obnovách je p95 maximem,
 vzorky nelze použít jako důkaz regrese. Obě období již obsahují změny SQL.
 
+### 5J – společné okno od 14. 12. 21:15:28 do 15. 12. 18:44:00 UTC
+
+Za 21 h 28 min zaznamenaly služby ve stejném okně 1 timeout sběru statistik
+na betě a 10 v produkci. Z 4 722 diagnostických záznamů bety vychází 347
+úspěšných obnov z 348. Jednou vypršel čas při čekání na hlavičky CoreScope.
+Produkce nemá stejnou diagnostiku a služby mají odlišnou zátěž. Z počtů
+timeoutů nelze určit procentuální zrychlení. Zopakovat po 24–48 hodinách.
+
+| Operace | n | p50 (ms) | p95 (ms) | maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Úspěšná obnova | 347 | 116,46 | 471,44 | 3 495,12 |
+| Fronta workeru při úspěchu | 347 | 1,03 | 9,96 | 1 334,28 |
+| Hlavičky CoreScope při úspěchu | 347 | 106,73 | 379,62 | 3 487,89 |
+| SQLite při úspěchu | 347 | 0,64 | 12,61 | 121,63 |
+| Adverty | 1 290 | 334,92 | 767,84 | 1 350,55 |
+| Maxima zpoždění smyčky workeru | 1 288 | 370,67 | 1 155,53 | 5 083,50 |
+
 ## Bod 2 – lokální ověření v Chromium
 
 Testy jsou v commitu `9dfe66b`.
@@ -313,9 +331,34 @@ Pokles chybovosti na VPS z lokálního scénáře určit nelze.
 
 ### 6A – diagnostika resolveru a vykreslení
 
-- [x] Lokální implementace a ověření na Node 22. Provozní měření následuje po nasazení.
-- [ ] Po nasazení ověřit na betě s `?perf` běžný provoz, archiv a opakované načtení.
-  Uvádět délku relace, velikost archivu, režim SVG/Canvas a velikost vzorku.
+- [x] [66a594c](https://github.com/radektkacik/Meshcore-LiveMap/commit/66a594c) – lokálně, CI a frontend bety bez restartu.
+- [x] Chromium 1440 × 900 s `?perf` na betě, živý provoz, archiv a opakované načtení.
+
+V prvních 90 s měl každý režim 60 živých HTTP dotazů bez 429 a 3 645 prefixů.
+Žádný vzorek času živého vykreslení se v této relaci nezapočítal. Příčina
+není potvrzená. V téže relaci do 94 s se načetl dvakrát pětiminutový archiv.
+SVG načetlo 491 a 483 paketů za 294,5 a 268,2 ms, Canvas 492 a 483 za
+375,2 a 267,9 ms. Každý režim potřeboval jeden dotaz resolveru při prvním
+načtení a žádný při druhém. Počet paketů je velikost odpovědi API.
+
+Po novém otevření stránky (31 s) měly oba režimy 54 vzorků živých tras,
+21 živých HTTP dotazů a žádnou 429. Z 762 prefixů bylo v cache 713 v SVG
+a 712 v Canvas. Odhad zobrazení p50 / p95 / max v ms vyšel v SVG
+49,4 / 137,3 / 166,5 a v Canvas 49,5 / 172,4 / 187,3.
+
+Souběžné měření na betě a v produkci 15. 12. kolem 18:47 UTC v oddělených
+kontextech Chromium (Canvas, 1440 × 900, 10 s zahřátí, 90 s měření).
+Síťové události prohlížeče za stejné okno bez otevření archivu:
+
+| Prostředí | Pakety SSE | Prefixy v HTTP dotazech | Požadavky resolveru | 429 |
+| --- | ---: | ---: | ---: | ---: |
+| Beta | 232 | 159 | 65 | 0 |
+| Produkce | 232 | 159 | 90 | 0 |
+
+Beta odeslala o 27,8 % méně požadavků. Při odečtu obě mapy hlásily
+0 aktivních tras a diagnostika bety neměla žádný živý vzorek. Tento běh
+proto neporovnává zpoždění vykreslení. Zopakovat při delším provozu
+s viditelnými trasami a ověřit, jak často vznikají relace bez vzorku.
 
 Nová část přehledu vyžaduje současně beta build a parametr `?perf`.
 Obnovení stránky zahájí novou relaci. Data zůstávají v paměti prohlížeče.
