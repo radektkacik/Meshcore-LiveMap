@@ -7,6 +7,7 @@ const CACHE_LIMIT = 5_000;
 const NULL_TTL_MS = 120_000;
 
 export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, perf) {
+  const counters = perf?.routes?.counters;
   const pending = new Map();
   const liveQueue = new Set();
   const bulkQueue = new Set();
@@ -32,11 +33,18 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
 
   async function send(batch) {
     active++;
+    // Freeze attribution at dispatch. Later joins only count as shared.
+    const source = counters && pending.get(batch[0]).source;
+    const stats = counters && counters[batch.some(prefix => pending.get(prefix).source !== source) ? "mixed" : source];
+    if (stats) stats.requests++;
     try {
       perf?.hit("resolver requests");
       const response = await getResponse("/api/resolve-hops?hops=" + encodeURIComponent(batch.join(",")));
       if (!response.ok) {
-        if (response.status === 429) perf?.hit("resolver 429");
+        if (response.status === 429) {
+          perf?.hit("resolver 429");
+          if (stats) stats.limited++;
+        }
         pause(response.headers.get("Retry-After"));
         void response.body?.cancel().catch(() => {});
         return;
@@ -82,22 +90,34 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
     }
   }
 
-  return async function resolvePrefixes(prefixes, { live = false } = {}) {
+  return async function resolvePrefixes(prefixes, { live = false, archive = false } = {}) {
+    const source = live ? "live" : archive ? "archive" : "other";
+    const stats = counters?.[source];
     const now = Date.now();
     const waits = [];
     for (const prefix of new Set(prefixes)) {
+      if (stats) stats.prefixes++;
       if (pending.has(prefix)) {
+        if (stats) {
+          stats.shared++;
+          const entry = pending.get(prefix);
+          if (entry.source !== source) entry.source = "mixed";
+        }
         if (live && bulkQueue.delete(prefix)) liveQueue.add(prefix);
         perf?.hit("resolver shared");
       } else if (prefixCache.has(prefix) && (prefixCache.get(prefix) != null
         || now - (prefixCacheAt.get(prefix) || 0) <= NULL_TTL_MS)) {
+        if (stats) stats.cache++;
         perf?.hit("resolver cache");
         continue;
       } else {
-        if (now < backoffUntil) continue;
+        if (now < backoffUntil) {
+          if (stats) stats.skipped++;
+          continue;
+        }
         let resolve;
         const promise = new Promise(done => { resolve = done; });
-        pending.set(prefix, { promise, resolve });
+        pending.set(prefix, { promise, resolve, source });
         (live ? liveQueue : bulkQueue).add(prefix);
       }
       waits.push(pending.get(prefix).promise);

@@ -6,13 +6,13 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 ## Stav k 15. 12. 2026
 
 - Poslední ověřená beta `20261215-1747-59f1d81` zahrnuje bod 12. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
-- Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští při otevření pull requestu proti `main` nebo ručně.
+- Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
 | --- | --- | --- |
 | `616e3f2` | 5 – statistiky a SQL | Beta od 14. 12., první měření 5J níže |
 | `4f2579b` | 9A a 9B – backend | Nasazeno na betu |
-| `9dfe66b` | 2 – testy v Chromium | Lokálně ověřeno, zbývá CI |
+| `9dfe66b` | 2 – testy v Chromium | Ověřeno lokálně i v CI |
 | `000a97d` | 6 – resolver | Nasazeno na betu, zbývají provozní metriky |
 | `9233d8f` | 8 – panely | Nasazeno na betu |
 | `ba5e0d4` | 10 – detail nodu, telemetrie, historie a komentáře | Plné nasazení bety 15. 12. |
@@ -20,8 +20,8 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `eb48506` | 11 – živé pakety a kreslení tras | Ověřeno na betě |
 | `59f1d81` | 12 – styly komponent | Ověřeno na betě |
 
-Poslední lokální kontrola na Node 22 zahrnula 293 úspěšných a 3 přeskočené testy,
-23 scénářů Chromium, 5 testů nasazení a beta build. Bod 12 je lokálně ověřený. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
+Poslední lokální kontrola na Node 22 zahrnula 297 úspěšných a 3 přeskočené testy,
+25 scénářů Chromium, 5 testů nasazení a oba buildy. Body 12 a 6A jsou lokálně ověřené.
 Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
 Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
 
@@ -35,14 +35,14 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 
 Na GitHubu je [403362d](https://github.com/radektkacik/Meshcore-LiveMap/commit/403362d).
 V čisté kopii tohoto commitu na Node 22 prošlo 293 testů (3 přeskočeny),
-5 testů nasazení, build a 23/23 scénářů Chromium. Výsledek CI zatím chybí.
+5 testů nasazení, build a 23/23 scénářů Chromium. [CI pro 61e9ba6](https://github.com/radektkacik/Meshcore-LiveMap/actions/runs/49616502047) prošlo na Node 20 a 22 včetně Chromia na Node 22.
 V tomto WSL lze použít lokální knihovny přes
 `LD_LIBRARY_PATH="$PWD/node_modules/.playwright/libs/usr/lib/x86_64-linux-gnu" npm run test:e2e`.
 
 ### Příprava
 
 - [x] **1. Sjednotit betu s produkcí.** [a599411](https://github.com/radektkacik/Meshcore-LiveMap/commit/a599411) – 12. 12. 2026 převzaly beta i `main` produkční kód `c895623` včetně výpočtu advertů ve workeru a diagnostiky `/api/nodes`. Na VPS ověřena shoda kontrolních součtů backendu a souborů závislostí. V prohlížeči ověřeny stejné styly, ovládací prvky, 1 187 nodů a živý příjem na obou instancích. Původní beta je ve větvi `archive/beta-before-align-20261212`.
-- [ ] **2. Doplnit testy v prohlížeči.** Scénáře a snímky ověřeny lokálně, zbývá CI. Použít opakovatelné vzorky paketů. Pokrýt načtení mapy, výpadek a obnovu SSE, trasy, historii, filtry, detail nodu, telemetrii, statistiky, tečky novinek, jazyky a mobilní zobrazení. Pořídit výchozí snímky pro vizuální porovnání.
+- [x] **2. Doplnit testy v prohlížeči.** [9dfe66b](https://github.com/radektkacik/Meshcore-LiveMap/commit/9dfe66b) – Scénáře a snímky prošly lokálně i v CI. Použít opakovatelné vzorky paketů. Pokrýt načtení mapy, výpadek a obnovu SSE, trasy, historii, filtry, detail nodu, telemetrii, statistiky, tečky novinek, jazyky a mobilní zobrazení. Pořídit výchozí snímky pro vizuální porovnání.
 
 ### Dostupnost a výkon
 
@@ -57,11 +57,11 @@ V tomto WSL lze použít lokální knihovny přes
 ### Postupné rozdělení kódu
 
 - [x] **7. Sdílené funkce frontendu.** Beta `f65286b`, produkce `c895623` – `feature-notices.js`, `settings.js` a `api-client.js`. Dne 12. 12. 2026 v obou prostředích ověřeno zachování nastavení a přečtených novinek po obnovení stránky i rychlé přepínání období statistik. Na betě ověřeno také obrácené pořadí odpovědí. Testy: beta 256 úspěšných, produkce 254 úspěšných, v obou 3 přeskočené.
-- [ ] **8. Vyčlenit samostatné panely z `src/main.js`.** Panely jsou na betě, zbývá interaktivní kontrola. Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
-- [ ] **9. Rozdělit backend.** 9A a 9B jsou na betě, import fotografií ověřen jen se simulovaným zdrojem. Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
-- [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Nasazeno na betu, zbývá interaktivní kontrola. Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
-- [ ] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřeno na betě, zbývá CI. Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
-- [ ] **12. Rozdělit `src/style.css` po komponentách.** Ověřeno na betě, zbývá CI. Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
+- [x] **8. Vyčlenit samostatné panely z `src/main.js`.** [9233d8f](https://github.com/radektkacik/Meshcore-LiveMap/commit/9233d8f) – Chromium na betě ověřilo zachování filtru baterie, roční graf paketů, profil LOS a přepnutí na pokrytí. Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
+- [x] **9. Rozdělit backend.** [4f2579b](https://github.com/radektkacik/Meshcore-LiveMap/commit/4f2579b) – 9A a 9B jsou na betě. Lokálně ověřen import z reálného zdroje. Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
+- [x] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** [ba5e0d4](https://github.com/radektkacik/Meshcore-LiveMap/commit/ba5e0d4) – Na betě ověřeny dva nody, přepnutí na 7 dní, graf historie, síť, otevření komentářů a návrat na živou mapu bez zápisu. Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
+- [x] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** [eb48506](https://github.com/radektkacik/Meshcore-LiveMap/commit/eb48506) – Ověřeno na betě a v CI. Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
+- [x] **12. Rozdělit `src/style.css` po komponentách.** [59f1d81](https://github.com/radektkacik/Meshcore-LiveMap/commit/59f1d81) – Ověřeno na betě a v CI. Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
 
 ## Ověření každé změny
 
@@ -273,7 +273,7 @@ Dva opakované běhy s vizuální kontrolou prošly (18/18). Předlohy
 1440 × 900 a 390 × 844 používají náhradní dlaždice. Nekontrolují externí
 mapové služby ani skutečné dotykové zařízení. Node 22 prošel 277 testy,
 3 referenční testy přeskočeny. Prošlo 5 testů nasazení a beta build.
-Zbývá ověření v CI.
+CI prošlo na `61e9ba6`.
 
 ## Bod 6 – lokální dávkování živých paketů
 
@@ -311,6 +311,33 @@ zásahy cache a p95 doby vykreslení v běžném provozu i při načítání arc
 Přehled `?perf` zahrnuje počítadla resolver requests, shared, cache a 429.
 Pokles chybovosti na VPS z lokálního scénáře určit nelze.
 
+### 6A – diagnostika resolveru a vykreslení
+
+- [x] Lokální implementace a ověření na Node 22. Provozní měření následuje po nasazení.
+- [ ] Po nasazení ověřit na betě s `?perf` běžný provoz, archiv a opakované načtení.
+  Uvádět délku relace, velikost archivu, režim SVG/Canvas a velikost vzorku.
+
+Nová část přehledu vyžaduje současně beta build a parametr `?perf`.
+Obnovení stránky zahájí novou relaci. Data zůstávají v paměti prohlížeče.
+Pro živou trasu se čas měří od začátku zpracování živého paketu,
+pro archiv od začátku načítání okna. Po vložení geometrie se čeká na dva
+snímky přes `requestAnimationFrame`. Jde o odhad prvního zobrazení včetně
+sítě a resolveru. Skrytí karty, zrušené načtení nebo chybějící viditelná
+vrstva vzorek vyřadí. Počet, p50, p95 a maximum v ms vycházejí z posledních
+1 000 vzorků každého typu. Percentily používají nejbližší vyšší pořadí.
+
+Počítadla resolveru se sčítají od otevření stránky. `live` označuje živé
+pakety, `archive` načtení časového okna a `other` zahrnuje snapshot
+a další historii. Prefixy se počítají jednou v každém volání po odstranění
+duplicit. `cache` zahrnuje i platnou zápornou cache, `shared` připojení
+k rozpracovanému prefixu a `skipped` nové prefixy přeskočené během backoffu.
+HTTP dávku a případnou 429 počítáme jednou podle zdrojů v okamžiku odeslání.
+Více zdrojů patří do `mixed`. Pozdější připojení už zařazení dávky nemění.
+
+Prošlo `npm run check`, samostatný beta build a všech 25 scénářů Chromium
+včetně měření živé trasy a archivu v SVG i Canvas. Tři referenční testy
+zůstaly přeskočené.
+
 ## Bod 8 – lokální oddělení panelů
 
 Ve větvi `refactor/point-8-panels` jsou vedle změn bodů 2 a 6 samostatné
@@ -333,7 +360,9 @@ používaná v obsluze statistik i při sběru mimo worker.
 Import obrázků repeaterů používá asynchronní souborové operace a execFile
 s limitem 30 s pro convert. Ověřen místní převod syntetického PNG 2400 × 1200
 na WebP 2000 × 1000 s dočasně rozbaleným ImageMagick 7 a simulovaným
-stažením a úložištěm. Načítání souboru z reálného zdroje nebylo testováno.
+stažením a úložištěm. Dne 15. 12. ověřena také funkce `importRepeaterPhoto` s fotografií z meshcore.cz
+(stránka chmelova), ImageMagick 7 a dočasným lokálním úložištěm SQLite.
+Výsledek 958 × 554 px, opakovaný import přeskočen. Bez zápisu na VPS.
 
 Izolovaná kopie pracovního stromu, Node 22 – 285 testů prošlo, 3 přeskočeny,
 5 testů nasazení a beta build prošly. Body 9A a 9B sdílejí commit `4f2579b`.
@@ -400,7 +429,7 @@ dávek, výměnu SSE, mizení úseků a mezery v TRACE včetně chybějících m
 Chromium kontroluje i chybný příznak „Z cache“ po načtení čerstvých nodů.
 Node.js 293 úspěšných, 3 přeskočené. Prošlo 5 testů nasazovacích nástrojů,
 build pro /beta/ a 23 scénářů Chromium včetně původních snímků 1440 a 390 px.
-Na betě ověřen build `20261215-1730-eb48506` bez restartu. Chromium načetlo mapu a přijalo stav SSE i živý paket bez chyby stránky. CI zbývá.
+Na betě ověřen build `20261215-1730-eb48506` bez restartu. Chromium načetlo mapu a přijalo stav SSE i živý paket bez chyby stránky. CI prošlo na `61e9ba6`.
 
 ## Bod 12 – styly komponent
 
@@ -418,7 +447,7 @@ s nulovým povoleným počtem odlišných pixelů podle komparátoru Playwright.
 Testy používaly syntetická data a náhradní dlaždice. Původní referenční
 snímky zůstaly beze změny. Prošlo všech 27 scénářů Chromium včetně čtyř
 dočasných, 293 testů Node.js (3 přeskočeny), 5 testů nasazovací logiky
-a build pro `/beta/`. Vite upozornil na velikost balíčků. Zbývá ověření v CI.
+a build pro `/beta/`. Vite upozornil na velikost balíčků. CI prošlo na `61e9ba6`.
 
 Frontend z commitu `59f1d81` byl nasazen na betu bez restartu jako
 `20261215-1747-59f1d81`. Chromium ověřilo CSS, mapu, MQTT a příjem stavu

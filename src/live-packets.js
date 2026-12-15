@@ -4,10 +4,11 @@ import { routeTimestamp } from "./route-model.js";
 export function createLivePackets({
   state, nowMs, routeVersions, routeStore, observePacket, updateAdvertNode,
   resolvePrefixes, packetPoints, routeSegments, routeRecord, syncRoutePresentation,
-  maxPathLength, maxPending = 5000,
+  routeMetrics, liveStarts, maxPathLength, maxPending = 5000,
 }) {
   async function handlePacket(packet, { live = false } = {}) {
     try {
+      const start = live && !state.routeWindowMs && routeMetrics?.start();
       observePacket(packet);
       updateAdvertNode(packet, { live });
       if (!packet.hash) return;
@@ -28,7 +29,8 @@ export function createLivePackets({
         if (!routeSegments(points).length) return false;
         const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
         route.shownAt = performance.now() - (live ? 0 : Math.max(0, nowMs() - createdAt));
-        routeStore.addLive(route);
+        const added = routeStore.addLive(route);
+        if (added && start) liveStarts.set(versionId, start);
         if (!activeBatches) syncRoutePresentation();
         return true;
       });

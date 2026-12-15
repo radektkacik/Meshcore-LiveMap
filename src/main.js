@@ -377,7 +377,8 @@ const routeStore = new RouteStore({
   capacity: MAX_LIVE_STORED,
 });
 const routeVersions = new RouteVersionState();
-const perf = createPerfMonitor(new URLSearchParams(location.search).has("perf"));
+const perf = createPerfMonitor(new URLSearchParams(location.search).has("perf"), { beta: IS_BETA });
+const liveStarts = perf.routes ? new Map() : null;
 
 const map = L.map("map", {
   center: [49.82, 15.45],
@@ -4324,12 +4325,13 @@ function clearArchivePresentation() {
 }
 
 async function loadArchiveWindow(windowMs, requestId) {
+  const start = perf.routes?.start();
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
   const data = await getJson(`/api/history?${archiveQuery(windowMs, nowMs())}`);
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const { packets, pendingPrefixes } = archivePacketCandidates(data.packets || [], state, MAX_ROUTE_PATH_LENGTH);
-  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes);
+  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true });
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = new Map();
   for (const { hashBytes, packet, path, resolved } of packets) {
@@ -4345,6 +4347,8 @@ async function loadArchiveWindow(windowMs, requestId) {
     state.archiveRoutes.set(route.id, route);
   }
   renderArchive();
+  perf.routes?.presented("archive", start, () =>
+    requestId === state.windowRequestId && state.archiveRendered.size > 0 && map.hasLayer(routeLayer));
 }
 
 function renderArchiveLink(link) {
@@ -4640,6 +4644,8 @@ function updatePerfGauges() {
 
 function syncRoutePresentation(now = nowMs()) {
   perf.measure("syncRoute", () => syncRoutePresentationCore(now));
+  // Do not attribute a later pan, filter change or replay to packet latency.
+  liveStarts?.clear();
 }
 
 function syncRoutePresentationCore(now = nowMs()) {
@@ -4667,7 +4673,11 @@ function syncRoutePresentationCore(now = nowMs()) {
   for (const route of renderedRoutes) {
     if (!state.activeRoutes.has(route.id)) {
       const rendered = renderRoute(route);
-      if (rendered) state.activeRoutes.set(route.id, rendered);
+      if (rendered) {
+        state.activeRoutes.set(route.id, rendered);
+        perf.routes?.presented("live", liveStarts.get(route.versionId), () =>
+          state.activeRoutes.get(route.id) === rendered && map.hasLayer(routeLayer));
+      }
     }
   }
   const previousLastRoutes = state.lastRouteByNodeKey;
@@ -4690,6 +4700,7 @@ function syncRoutePresentationCore(now = nowMs()) {
 }
 
 const { dispatchPacket, processPacketBatch, releasePendingPackets, isReady: packetsReady } = createLivePackets({
+  routeMetrics: perf.routes, liveStarts,
   state, nowMs, routeVersions, routeStore, updateAdvertNode, resolvePrefixes,
   packetPoints, routeSegments, routeRecord, syncRoutePresentation,
   observePacket: (packet) => companionTraceController?.observePacket(packet),

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHopResolver } from "../src/hop-resolver.js";
+import { createRouteMetrics } from "../src/perf.js";
 
 const live = { live: true };
 const prefixes = count => Array.from({ length: count }, (_, i) => i.toString(16).padStart(4, "0"));
 
-function setup(t) {
+function setup(t, routes) {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_800_000_000_000 });
   const state = { prefixCache: new Map(), prefixCacheAt: new Map() };
   const calls = [];
@@ -13,7 +14,7 @@ function setup(t) {
   const resolve = createHopResolver(state, url => new Promise((reply, reject) => {
     const hops = new URL(url, "http://localhost").searchParams.get("hops").split(",");
     calls.push({ hops, reply, reject, ok: (resolved = {}) => reply(Response.json({ resolved })) });
-  }), { hit(key) { hits[key] = (hits[key] ?? 0) + 1; } });
+  }), { routes, hit(key) { hits[key] = (hits[key] ?? 0) + 1; } });
   return { ...state, calls, hits, resolve, tick: ms => t.mock.timers.tick(ms) };
 }
 
@@ -129,4 +130,31 @@ test("only negative entries expire after 120 seconds, eviction removes both keys
   assert.equal(prefixCache.size, 5000);
   assert.equal(prefixCache.has("AA"), false);
   assert.equal(prefixCacheAt.has("AA"), false);
+});
+
+test("mixed HTTP attribution freezes at dispatch while prefix hits follow the caller", async t => {
+  const routes = createRouteMetrics(new EventTarget(), () => {});
+  const { live: stream, archive, mixed, other } = routes.counters;
+  const { calls, resolve } = setup(t, routes);
+  const a = resolve(["AA", "BB", "AA"], live);
+  const b = resolve(["AA", "CC"], { archive: true });
+  assert.equal(mixed.requests, 1);
+  assert.equal(stream.prefixes, 2);
+  assert.equal(archive.shared, 1);
+  calls[0].ok();
+  await Promise.all([a, b]);
+  await resolve(["AA"], { archive: true });
+  assert.equal(archive.cache, 1);
+  const c = resolve(["DD"]);
+  const d = resolve(["DD"], live);
+  calls[1].reply(new Response(null, { status: 429 }));
+  await Promise.all([c, d]);
+  await resolve(["EE"], live);
+  assert.equal(other.requests, 1);
+  assert.equal(other.limited, 1);
+  assert.equal(stream.shared, 1);
+  assert.equal(stream.skipped, 1);
+  assert.equal(stream.requests + archive.requests, 0);
+  assert.match(routes.lines().join("\n"), /other\s+1 \/ 1 \(100.0%\)/);
+  assert.equal(mixed.requests, 1);
 });

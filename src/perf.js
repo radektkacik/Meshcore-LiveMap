@@ -1,4 +1,5 @@
-export function createPerfMonitor(enabled, { windowMs = 1000 } = {}) {
+export function createPerfMonitor(enabled, { windowMs = 1000, beta = false } = {}) {
+  const routes = enabled && beta ? createRouteMetrics() : null;
   const gauges = new Map();
   const timings = new Map();
   const hits = new Map();
@@ -66,6 +67,7 @@ export function createPerfMonitor(enabled, { windowMs = 1000 } = {}) {
       lines.push(`${name} ${entry.last.toFixed(1)} ms (avg ${entry.avg.toFixed(1)}, max ${entry.max.toFixed(1)})`);
     }
     if (hits.size) lines.push([...hits].map(([name, count]) => `${name} ${count}/s`).join(" · "));
+    if (routes) lines.push(...routes.lines());
     element.textContent = lines.join("\n");
   }
 
@@ -85,5 +87,53 @@ export function createPerfMonitor(enabled, { windowMs = 1000 } = {}) {
     hits.clear();
   }
 
-  return { enabled, frame, hit, measure, record, set };
+  return { enabled, routes, frame, hit, measure, record, set };
+}
+
+// Session counters survive the one-second overlay refresh. Only the latency
+// samples roll over, independently for each kind of presentation.
+export function createRouteMetrics(page = document, frame = requestAnimationFrame, now = () => performance.now()) {
+  const sources = ["live", "archive", "other", "mixed"];
+  const counters = Object.fromEntries(sources.map(source => [source, {
+    requests: 0, limited: 0, prefixes: 0, cache: 0, shared: 0, skipped: 0,
+  }]));
+  const samples = { live: [], archive: [] };
+  const started = now();
+  let generation = 0;
+  page.addEventListener("visibilitychange", () => { generation++; });
+
+  function start() {
+    return page.hidden ? null : { at: now(), generation };
+  }
+
+  function presented(source, token, visible) {
+    if (!token || token.generation !== generation || page.hidden || !visible()) return;
+    // Allow a paint opportunity after Leaflet has scheduled its Canvas redraw.
+    frame(() => frame(() => {
+      if (token.generation !== generation || page.hidden || !visible()) return;
+      const values = samples[source];
+      values.push(now() - token.at);
+      if (values.length > 1000) values.shift();
+    }));
+  }
+
+  function lines() {
+    const seconds = Math.floor((now() - started) / 1000);
+    const result = [`6A · ${seconds}s · ms · n / p50 / p95 / max`];
+    for (const [source, values] of Object.entries(samples)) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const stats = [0.5, 0.95, 1].map(q => sorted[Math.ceil(sorted.length * q) - 1]?.toFixed(1) ?? "–");
+      result.push(`${source.padEnd(10)} ${sorted.length} / ${stats.join(" / ")}`);
+    }
+    result.push("Resolver   HTTP / 429 (%) / prefixes / cache / shared / skipped");
+    for (const source of sources) {
+      const c = counters[source];
+      const rate = c.requests ? (100 * c.limited / c.requests).toFixed(1) + "%" : "–";
+      const detail = source === "mixed" ? "" : ` / ${c.prefixes} / ${c.cache} / ${c.shared} / ${c.skipped}`;
+      result.push(`${source.padEnd(10)} ${c.requests} / ${c.limited} (${rate})${detail}`);
+    }
+    return result;
+  }
+
+  return { start, presented, lines, counters };
 }
