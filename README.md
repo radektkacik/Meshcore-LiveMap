@@ -613,6 +613,27 @@ a překročení SSE limitu. `npm run test:deploy` ověřuje transakční nasazen
 výměnu frontendu a rollback. `npm run check` spustí obojí včetně buildu.
 Stejné kontroly běží v GitHub Actions na Node 20 a 22.
 
+### Testy mapy v Chromium
+
+Po `npm ci` stačí jednou nainstalovat prohlížeč. Na Linuxu bez systémových
+knihoven lze při instalaci Playwrightu přidat `--with-deps` (vyžaduje oprávnění správce).
+
+```bash
+npx playwright install chromium --only-shell
+npm run test:e2e
+VISUAL=1 npm run test:e2e
+```
+
+Playwright sestaví dočasnou betu na loopbacku. Používá syntetické nody,
+pakety, místní SSE a jednobarevné dlaždice. Externí požadavky stránky
+zachytí před odesláním. Běžný běh uloží snímky do `test-results/`.
+GitHub Actions spouští funkční scénáře na Node 22 odděleně od `npm run check`.
+
+Režim `VISUAL=1` porovnává snímky s `e2e/baseline/` (Linux, Chromium,
+české prostředí). Při rozdílech nejprve ověř verzi prohlížeče a dostupná
+písma. Po schválené změně vzhledu obnov předlohy příkazem
+`VISUAL=1 npm run test:e2e -- --update-snapshots` a prohlédni změny.
+
 ## Licence
 
 Kód projektu je dostupný pod licencí MIT – viz [`LICENSE`](LICENSE).

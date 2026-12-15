@@ -16,3 +16,5 @@ coverage/
 .opencode/
 cntb
 cntb.pub
+
+/test-results/
