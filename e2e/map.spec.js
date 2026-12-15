@@ -9,6 +9,7 @@ for (const width of [1440, 390]) {
       await expect(map.locator(".leaflet-tile-loaded").first()).toHaveCSS("opacity", "1");
       if (width === 390) await map.locator("#hud-toggle").click();
       await expect(map.locator("#node-list-toggle")).toBeVisible();
+      await expect(map.locator("#data-stale")).toBeHidden();
       if (process.env.VISUAL === "1") {
         await expect(map).toHaveScreenshot("map-" + width + ".png");
       } else {

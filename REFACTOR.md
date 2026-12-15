@@ -53,7 +53,7 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 - [ ] **8. Vyčlenit samostatné panely z `src/main.js`.** Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
 - [ ] **9. Rozdělit backend.** Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
 - [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
-- [ ] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření.
+- [x] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
 - [ ] **12. Rozdělit `src/style.css` po komponentách.** Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
 
 ## Ověření každé změny
@@ -373,3 +373,24 @@ období a porovnání snímků. Simulované požadavky zůstaly lokální.
 Testy modelu tras 14/14 včetně souhrnů spojů a TRACE. Node 22 celkem
 287 úspěšných, 3 referenční přeskočeny. Samostatný serverový test ve workeru,
 5 testů nasazení a sestavení pro /beta/ prošly. Commit `ba5e0d4` byl nasazen 15. 12. na betu.
+
+## Bod 11 – živé pakety a kreslení tras
+
+Lokálně ověřeno 15. 12. 2026. Modul `src/packet-stream.js` spravuje SSE,
+obnovu po pěti minutách nečinnosti a načtení posledních 30 sekund.
+Události z nahrazeného spojení už nemění stav mapy.
+`src/live-packets.js` zpracuje nejprve snímek a frontu ze startu, poté
+předá nově příchozí pakety do živého režimu. Při překryvu dávek se
+závěrečné překreslení vyvolá po dokončení poslední dávky.
+
+`src/route-renderer.js` skládá úseky a vrstvy Leafletu pro živé i archivní
+trasy. `src/route-animation-controller.js` řídí animace SVG a Canvas.
+Těla funkcí pro kreslení a animace byla porovnána s verzí před přesunem.
+Výběr tras, přepínání historie a souhrny archivních spojů zůstaly v main.js.
+
+Šest nových testů pokrývá pořadí při startu, stáří a duplicity, překryv
+dávek, výměnu SSE, mizení úseků a mezery v TRACE včetně chybějících měření.
+Chromium kontroluje i chybný příznak „Z cache“ po načtení čerstvých nodů.
+Node.js 293 úspěšných, 3 přeskočené. Prošlo 5 testů nasazovacích nástrojů,
+build pro /beta/ a 23 scénářů Chromium včetně původních snímků 1440 a 390 px.
+Provozní ověření na betě a CI zbývají.

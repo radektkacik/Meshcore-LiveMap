@@ -1,3 +1,7 @@
+import { createRouteRenderer, routeSegments } from "./route-renderer.js";
+import { createPacketStream } from "./packet-stream.js";
+import { createLivePackets } from "./live-packets.js";
+import { createRouteAnimationController } from "./route-animation-controller.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -20,7 +24,6 @@ import "./style.css";
 import {
   archiveQuery,
   isRouteVisible,
-  liveRouteCreatedAt,
   maxRouteHopKm,
   packetPathHashBytes,
   parsePath,
@@ -28,14 +31,10 @@ import {
 } from "./route-utils.js";
 import { haversineKm } from "./los.js";
 import { clampActivitySize } from "./activity-size.js";
-import { routeHopSnr, routeSegmentSnr } from "./route-snr.js";
+import { routeHopSnr } from "./route-snr.js";
 import { createPerfMonitor } from "./perf.js";
 import {
-  createRouteErasePlan,
   LIVE_ROUTE_DRAW_MS,
-  erasedRouteHops,
-  routeAnimationFps,
-  routeTrimDashOffset,
 } from "./route-animation.js";
 import { observerAnchor } from "./observer-locations.js";
 import { createPhotoGalleryController } from "./photo-gallery-controller.js";
@@ -122,7 +121,6 @@ const BASE_DATA_REFRESH_MS = 15 * 60 * 1000;
 const OBSERVER_REFRESH_MS = 5 * 60 * 1000;
 const BUILD_CHECK_MS = 60_000;
 const BUILD_RELOAD_KEY = "meshcoreAutoReloadBuild";
-const MAX_PENDING_PACKETS = 5_000;
 const ARCHIVE_REFRESH_MS = 60_000;
 const ARCHIVE_MAX_ROUTES = 6000;
 const ROUTE_CACHE_KEY = "meshcoreLiveRouteCache";
@@ -556,6 +554,9 @@ routeRenderer._fillStroke = function fillStroke(ctx, layer) {
   ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset + (layer.options.routeTrimOffset ?? 0) : 0;
   L.Canvas.prototype._fillStroke.call(this, ctx, layer);
 };
+
+const { liveRouteErasureEnabled, updateRouteErasure, updateRouteAnimation } =
+  createRouteAnimationController({ state, map, routeLayer, routeRenderer, perf });
 
 function roleColor(role) {
   if (role === "repeater") return "#3b91d9";
@@ -3263,7 +3264,7 @@ async function loadNodes() {
       }
       applyInitialNode();
       applyInitialDetail();
-      if (!state.routeHistoryLoaded && packetHandlingReady) void loadRouteHistory();
+      if (!state.routeHistoryLoaded && packetsReady()) void loadRouteHistory();
       return true;
     } catch (error) {
       console.error("Nody se nepodařilo načíst", error);
@@ -3468,21 +3469,6 @@ function packetPoints(packet, path, hashBytes = packetPathHashBytes(packet, path
   }
 
   return points;
-}
-
-function routeSegments(points) {
-  const segments = [];
-  let current = [];
-  for (const point of points) {
-    if (point.breakBefore && current.length) {
-      segments.push(current);
-      current = [];
-    }
-    const last = current.at(-1);
-    if (!last || last[0] !== point.lat || last[1] !== point.lon) current.push([point.lat, point.lon]);
-  }
-  if (current.length) segments.push(current);
-  return segments.filter((segment) => segment.length >= 2);
 }
 
 function routeAnomalies(route) {
@@ -3736,146 +3722,10 @@ function rebuildSnrLabels() {
   }
 }
 
-function renderRoute(route, { archive = false } = {}) {
-  const segments = routeSegments(route.points);
-  if (!segments.length) return null;
-  const group = L.layerGroup().addTo(routeLayer);
-  const useSvg = state.animationMode === "svg";
-  const layerRenderer = useSvg ? routeSvgRenderer : routeRenderer;
-  const lineClass = useSvg && !archive ? "route-svg-path" : undefined;
-  const weight = archive ? 2.5 : 4;
-  const opacity = archive ? 0.42 : 1;
-  const dashArray = archive ? "4 8" : "6 10";
-  const erases = !archive && liveRouteErasureEnabled();
-  // Keep the dash origin independent of viewport clipping and path simplification.
-  const trimOptions = erases ? { noClip: true, smoothFactor: 0 } : {};
-  const snrValues = route.snrValues || [];
-  const lines = [];
-  const breakMarkers = [];
-  const traceWithSnr = Number(route.packetType) === 9 && snrValues.length > 0;
-
-  if (traceWithSnr) {
-    for (let index = 1; index < route.points.length; index += 1) {
-      const previous = route.points[index - 1];
-      const point = route.points[index];
-      if (point.breakBefore) {
-        if (!archive) {
-          const marker = L.marker(
-            [(previous.lat + point.lat) / 2, (previous.lon + point.lon) / 2],
-            {
-              icon: L.divIcon({
-                className: "route-break-marker",
-                html: "?",
-                iconAnchor: [8, 8],
-                iconSize: [16, 16],
-              }),
-            },
-          ).bindTooltip(t("route.breakUnknown"), {
-            className: "node-tooltip",
-            direction: "top",
-          }).addTo(group);
-          breakMarkers.push(marker);
-        }
-        continue;
-      }
-      const snr = routeSegmentSnr(route, point, index);
-      lines.push(L.polyline([[previous.lat, previous.lon], [point.lat, point.lon]], {
-        ...trimOptions,
-        renderer: layerRenderer,
-        color: snr != null ? snrColor(snr) : route.color,
-        className: lineClass,
-        dashArray,
-        lineCap: "round",
-        lineJoin: "round",
-        opacity,
-        weight,
-      }).addTo(group));
-    }
-  } else {
-    for (const segment of segments) {
-      lines.push(L.polyline(segment, {
-        ...trimOptions,
-        renderer: layerRenderer,
-        color: route.color,
-        className: lineClass,
-        dashArray,
-        lineCap: "round",
-        lineJoin: "round",
-        opacity,
-        weight,
-      }).addTo(group));
-    }
-    if (!archive) {
-      for (let index = 1; index < route.points.length; index += 1) {
-        const previous = route.points[index - 1];
-        const point = route.points[index];
-        if (!point.breakBefore) continue;
-        const marker = L.marker(
-          [(previous.lat + point.lat) / 2, (previous.lon + point.lon) / 2],
-          {
-            icon: L.divIcon({
-              className: "route-break-marker",
-              html: "?",
-              iconAnchor: [8, 8],
-              iconSize: [16, 16],
-            }),
-          },
-        ).bindTooltip(t("route.breakUnknown"), {
-          className: "node-tooltip",
-          direction: "top",
-        }).addTo(group);
-        breakMarkers.push(marker);
-      }
-    }
-  }
-
-  if (useSvg && !archive) {
-    for (const line of lines) {
-      const element = typeof line.getElement === "function" ? line.getElement() : null;
-      if (!element) continue;
-      element.style.strokeDasharray = dashArray;
-      element.style.animation = state.animationEnabled ? "route-dash 1s linear infinite" : "none";
-    }
-  }
-
-  const lastPoint = route.points.at(-1);
-  const endpoint = L.circleMarker([lastPoint.lat, lastPoint.lon], {
-    renderer: layerRenderer,
-    color: "#ffffff",
-    fillColor: route.color,
-    fillOpacity: 1,
-    radius: archive ? 4 : 6,
-    weight: 2,
-  }).addTo(group);
-
-  const snrText = snrValues.length ? ` · SNR ${snrValues.map((value) => value == null ? "—" : value.toFixed(1)).join(" / ")} dB` : "";
-  const scopeText = route.scope?.trim() ? ` · ${escapeHtml(route.scope.trim())}` : "";
-  lines[0].bindTooltip(`${escapeHtml(route.typeLabel)} · ${formatHops(route.points.length - 1)} · ${route.hashBytes}B${scopeText}${snrText}`, {
-    sticky: true,
-    className: "route-tooltip",
-  });
-
-  const openDetail = (event) => {
-    if (state.losMode) return;
-    L.DomEvent.stopPropagation(event);
-    openRouteDetail(route, event.latlng);
-  };
-  for (const line of lines) line.on("click", openDetail);
-  for (const marker of breakMarkers) marker.on("click", openDetail);
-  endpoint.on("click", openDetail);
-
-  const rendered = { endpoint, group, line: lines[0], lines, versionId: route.versionId };
-  if (erases) {
-    rendered.erasure = {
-      ...createRouteErasePlan(lines.map((line) => line.getLatLngs().map(({ lat, lng }) => [lat, lng]))),
-      shownAt: route.shownAt,
-      firstVisible: 0,
-      removedHops: 0,
-    };
-    updateRouteErasure(rendered, performance.now());
-  }
-  return rendered;
-}
+const renderRoute = createRouteRenderer({
+  L, state, routeLayer, routeRenderer, routeSvgRenderer, liveRouteErasureEnabled,
+  updateRouteErasure, snrColor, openRouteDetail, formatHops, t,
+});
 
 let routeCacheSavedAt = 0;
 
@@ -4839,216 +4689,27 @@ function syncRoutePresentationCore(now = nowMs()) {
   updatePerfGauges();
 }
 
-let routeAnimationFrame = null;
-let lastRouteAnimationAt = 0;
-function liveRouteErasureEnabled() {
-  return state.animationEnabled && state.routeEraseEnabled;
-}
+const { dispatchPacket, processPacketBatch, releasePendingPackets, isReady: packetsReady } = createLivePackets({
+  state, nowMs, routeVersions, routeStore, updateAdvertNode, resolvePrefixes,
+  packetPoints, routeSegments, routeRecord, syncRoutePresentation,
+  observePacket: (packet) => companionTraceController?.observePacket(packet),
+  maxPathLength: MAX_ROUTE_PATH_LENGTH,
+});
 
-function routeAnimationEnabled() {
-  return state.animationEnabled
-    && map.hasLayer(routeLayer)
-    && state.activeRoutes.size > 0
-    && !document.hidden;
-}
-
-function projectRouteDashPoint(point, zoom) {
-  return map.project(point, zoom).round();
-}
-
-function updateRouteErasure(rendered, timestamp) {
-  const erasure = rendered.erasure;
-  const removedHops = erasedRouteHops(erasure.hops, timestamp - erasure.shownAt);
-  const zoom = map.getZoom();
-  if (!removedHops || removedHops < erasure.removedHops
-    || (removedHops === erasure.removedHops && zoom === erasure.zoom)) return;
-  erasure.removedHops = removedHops;
-  erasure.zoom = zoom;
-  while (erasure.firstVisible < erasure.segments.length
-    && removedHops >= erasure.segments[erasure.firstVisible].end) {
-    rendered.lines[erasure.firstVisible].setLatLngs([]);
-    erasure.firstVisible += 1;
-  }
-  const segment = erasure.segments[erasure.firstVisible];
-  if (segment && removedHops > segment.start) {
-    const line = rendered.lines[erasure.firstVisible];
-    const firstHop = removedHops - segment.start;
-    const dashOffset = routeTrimDashOffset(segment, firstHop, zoom, projectRouteDashPoint) % 16;
-    line.options.routeTrimOffset = dashOffset;
-    line.setLatLngs(segment.points.slice(firstHop));
-    line.getElement?.()?.style.setProperty("--route-trim-offset", `${dashOffset}px`);
-  }
-}
-
-function animateRoutes(timestamp) {
-  routeAnimationFrame = null;
-  if (!routeAnimationEnabled()) return;
-  const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
-  if (timestamp - lastRouteAnimationAt >= targetInterval) {
-    const canvas = state.animationMode !== "svg";
-    if (canvas) routeRenderer._dashOffset = -((timestamp / 75) % 16);
-    for (const [id, rendered] of state.activeRoutes) {
-      if (!rendered.erasure) continue;
-      if (timestamp - rendered.erasure.shownAt >= LIVE_ROUTE_DRAW_MS) {
-        routeLayer.removeLayer(rendered.group);
-        state.activeRoutes.delete(id);
-      } else {
-        updateRouteErasure(rendered, timestamp);
-      }
-    }
-    if (canvas) perf.measure("canvas", () => routeRenderer._redraw());
-    perf.hit("kresba");
-    lastRouteAnimationAt = timestamp;
-  }
-  if (routeAnimationEnabled()) routeAnimationFrame = requestAnimationFrame(animateRoutes);
-}
-
-function applyLineAnimation(lines, animated) {
-  for (const line of lines || []) {
-    const element = typeof line.getElement === "function" ? line.getElement() : null;
-    if (element) element.style.animation = animated ? "route-dash 1s linear infinite" : "none";
-  }
-}
-
-function updateRouteAnimation() {
-  const animated = routeAnimationEnabled();
-  if (state.animationMode === "svg") {
-    for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
-  }
-  if (!animated || (state.animationMode === "svg" && !state.routeEraseEnabled)) {
-    if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
-    routeAnimationFrame = null;
-    return;
-  }
-  if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
-}
-
-async function handlePacket(packet, { live = false } = {}) {
-  try {
-    companionTraceController?.observePacket(packet);
-    updateAdvertNode(packet, { live });
-    if (!packet.hash) return;
-    const path = parsePath(packet);
-    if (path.length > MAX_ROUTE_PATH_LENGTH) return;
-    const hashBytes = packetPathHashBytes(packet, path);
-    if (!path.length) return;
-    const now = nowMs();
-    const packetTime = routeTimestamp(packet, now);
-    const createdAt = liveRouteCreatedAt(packetTime, now, state.retentionMs);
-    if (createdAt == null) return;
-    const observerId = packet.observer_id || "observer";
-    const routeId = `${packet.hash}:${observerId}`;
-    const versionId = `${routeId}:${JSON.stringify(path)}`;
-    await routeVersions.run(versionId, async () => {
-      await resolvePrefixes(path, { live });
-      const points = packetPoints(packet, path, hashBytes);
-      if (!routeSegments(points).length) return false;
-      const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
-      route.shownAt = performance.now() - (live ? 0 : Math.max(0, nowMs() - createdAt));
-      routeStore.addLive(route);
-      if (!suppressRoutePresentation) syncRoutePresentation();
-      return true;
-    });
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-function connectPacketStream() {
-  if (state.packetSource) {
-    state.packetSource.close();
-    state.packetSource = null;
-  }
-  const source = new EventSource(appPath("/events/packets?replay=0"));
-  state.packetSource = source;
-  state.packetStreamStartedAt = Date.now();
-  source.addEventListener("status", (event) => {
-    const status = JSON.parse(event.data);
-    reloadForServerBuild(status.build);
-    state.packetStreamState = "open";
-    state.mqttConnected = Boolean(status.connected);
-    setConnection(status.connected, status.connected ? t("connection.mqttOnline") : t("connection.mqttOffline"));
+const { connectPacketStream, watchPacketStream, loadRecentPackets } = createPacketStream({
+  state, getJson, dispatchPacket, processPacketBatch, reloadForServerBuild,
+  updatePacketAge, updateMapStatus,
+  openSource: () => new EventSource(appPath("/events/packets?replay=0")),
+  onConnection(connected) {
+    const key = connected === null ? "map.streamInterrupted"
+      : connected ? "connection.mqttOnline" : "connection.mqttOffline";
+    setConnection(Boolean(connected), t(key));
     updateMapStatus();
-    if (Number.isFinite(Number(status.time))) state.serverSkewMs = Number(status.time) - Date.now();
-    if (Number.isFinite(Number(status.viewers))) {
-      elements.viewerCount.textContent = formatNumber(Number(status.viewers));
-    }
-  });
-  source.addEventListener("packet", (event) => {
-    const packet = JSON.parse(event.data);
-    state.packetStreamState = "open";
-    const first = !state.lastPacketAt;
-    state.lastPacketAt = Date.now();
-    if (first) {
-      updatePacketAge();
-      updateMapStatus();
-    }
-    dispatchPacket(packet);
-  });
-  source.onerror = () => {
-    state.packetStreamState = "interrupted";
-    setConnection(false, t("map.streamInterrupted"));
-    updateMapStatus();
-  };
-}
-
-const STREAM_STALL_MS = 300_000;
-async function refreshRecentSnapshot() {
-  try {
-    const data = await getJson("/api/recent?seconds=30");
-    await processPacketBatch(data.packets || []);
-  } catch (error) {
-    console.error("Snapshot posledních paketů se nepodařilo načíst", error);
-  }
-}
-
-function watchPacketStream() {
-  if (!state.mqttConnected) return;
-  const lastActivity = Math.max(state.lastPacketAt, state.packetStreamStartedAt);
-  if (Date.now() - lastActivity < STREAM_STALL_MS) return;
-  console.warn("SSE stream se zasekl, obnovuji připojení");
-  state.packetStreamState = "interrupted";
-  setConnection(false, t("map.streamInterrupted"));
-  updateMapStatus();
-  connectPacketStream();
-  void refreshRecentSnapshot();
-}
-
-let packetHandlingReady = false;
-let suppressRoutePresentation = false;
-const pendingPackets = [];
-
-function dispatchPacket(packet) {
-  if (packetHandlingReady) {
-    void handlePacket(packet, { live: true });
-    return;
-  }
-  if (pendingPackets.length >= MAX_PENDING_PACKETS) pendingPackets.shift();
-  pendingPackets.push(packet);
-}
-
-async function processPacketBatch(packets) {
-  if (!packets.length) return;
-  suppressRoutePresentation = true;
-  try {
-    await resolvePrefixes(packets.flatMap((packet) => parsePath(packet)));
-  } catch (error) {
-    console.error("Cache tras se nepodařilo připravit", error);
-  }
-  try {
-    for (const packet of packets) await handlePacket(packet);
-  } finally {
-    suppressRoutePresentation = false;
-  }
-  syncRoutePresentation();
-}
-
-async function releasePendingPackets(snapshotPackets = []) {
-  const packets = [...snapshotPackets, ...pendingPackets.splice(0)];
-  await processPacketBatch(packets);
-  packetHandlingReady = true;
-  for (const packet of pendingPackets.splice(0)) void handlePacket(packet, { live: true });
-}
+  },
+  onViewers(count) {
+    elements.viewerCount.textContent = formatNumber(count);
+  },
+});
 
 function refreshAfterFilterChange() {
   clearCachedRoutes();
@@ -5725,10 +5386,7 @@ async function start() {
   void checkServerBuild();
   restoreRouteCache();
   connectPacketStream();
-  const snapshotPromise = getJson("/api/recent?seconds=30").catch((error) => {
-    console.error("Snapshot posledních paketů se nepodařilo načíst", error);
-    return null;
-  });
+  const snapshotPromise = loadRecentPackets();
   const nodesPromise = loadNodes();
   void loadPhotoNodes();
   void loadObservers();
@@ -5750,7 +5408,7 @@ async function start() {
   updateRouteAnimation();
   const nodesLoaded = await nodesPromise;
   const snapshot = await snapshotPromise;
-  await releasePendingPackets(snapshot?.packets || []);
+  await releasePendingPackets(snapshot);
   void loadRouteHistory();
   if (!nodesLoaded) {
     setDataFreshness(true);
