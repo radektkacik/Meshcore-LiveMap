@@ -33,10 +33,16 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 
 ## Pořadí práce
 
+Na GitHubu je [403362d](https://github.com/radektkacik/Meshcore-LiveMap/commit/403362d).
+V čisté kopii tohoto commitu na Node 22 prošlo 293 testů (3 přeskočeny),
+5 testů nasazení, build a 23/23 scénářů Chromium. Výsledek CI zatím chybí.
+V tomto WSL lze použít lokální knihovny přes
+`LD_LIBRARY_PATH="$PWD/node_modules/.playwright/libs/usr/lib/x86_64-linux-gnu" npm run test:e2e`.
+
 ### Příprava
 
 - [x] **1. Sjednotit betu s produkcí.** [a599411](https://github.com/radektkacik/Meshcore-LiveMap/commit/a599411) – 12. 12. 2026 převzaly beta i `main` produkční kód `c895623` včetně výpočtu advertů ve workeru a diagnostiky `/api/nodes`. Na VPS ověřena shoda kontrolních součtů backendu a souborů závislostí. V prohlížeči ověřeny stejné styly, ovládací prvky, 1 187 nodů a živý příjem na obou instancích. Původní beta je ve větvi `archive/beta-before-align-20261212`.
-- [ ] **2. Doplnit testy v prohlížeči.** Použít opakovatelné vzorky paketů. Pokrýt načtení mapy, výpadek a obnovu SSE, trasy, historii, filtry, detail nodu, telemetrii, statistiky, tečky novinek, jazyky a mobilní zobrazení. Pořídit výchozí snímky pro vizuální porovnání.
+- [ ] **2. Doplnit testy v prohlížeči.** Scénáře a snímky ověřeny lokálně, zbývá CI. Použít opakovatelné vzorky paketů. Pokrýt načtení mapy, výpadek a obnovu SSE, trasy, historii, filtry, detail nodu, telemetrii, statistiky, tečky novinek, jazyky a mobilní zobrazení. Pořídit výchozí snímky pro vizuální porovnání.
 
 ### Dostupnost a výkon
 
@@ -45,17 +51,17 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
   - Produkce po nasazení: 62/62 čerstvých odpovědí, `Server-Timing` medián 0,195 ms, p95 0,73 ms, maximum 1 ms. Na localhostu do prvního bajtu medián 6,04 ms, p95 20,58 ms, maximum 71,1 ms. Maximální zpoždění event loopu v posledním minutovém okně 159 ms.
   - Beta před → po (62 dotazů po 1 s, 250 kontrol zdraví po 250 ms, localhost): medián do prvního bajtu 21,87 → 7,26 ms, p95 341,66 → 124,10 ms. Maximum vzrostlo 443 → 1 425 ms, maximum zpoždění event loopu 433 → 816 ms. Cíl obsluhy pod 20 ms bez přenosu nebyl absolutní: `Server-Timing` p95 0,74 ms, maximum 60,43 ms.
   - Kontrolní souběžné měření stejnou zátěží na každé instanci: produkce → beta p95 do prvního bajtu 438,93 → 69,25 ms, maximální zpoždění event loopu 1 106 → 243 ms. Beta `Server-Timing` p95 0,41 ms, maximum 5,45 ms (62/62 pod 20 ms). Příčina ojedinělé špičky v prvním měření nepotvrzena.
-- [ ] **5. Prověřit statistiky a SQL agregace.** Změřit zvlášť čekání na worker, SQLite a CoreScope. Prověřit plán dotazů pro 24h počty advertů, zvážit průběžné součty. Sjednotit sběr v `collectors.mjs` a `metrics-worker.mjs`. Výchozí stav za 24 h: 40 timeoutů statistik, medián pomalých výpočtů advertů 775 ms. Kontrola 14. 12. 2026: 76 timeoutů statistik za 24 h.
-- [ ] **6. Dávkovat resolver napříč živými pakety.** Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`. Kontrola 14. 12. 2026: 3 121 pomalých `/api/resolve-hops` za 24 h.
+- [ ] **5. Prověřit statistiky a SQL agregace.** Na betě probíhá měření 5J, zbývá porovnání s produkcí za 24–48 h. Změřit zvlášť čekání na worker, SQLite a CoreScope. Prověřit plán dotazů pro 24h počty advertů, zvážit průběžné součty. Sjednotit sběr v `collectors.mjs` a `metrics-worker.mjs`. Výchozí stav za 24 h: 40 timeoutů statistik, medián pomalých výpočtů advertů 775 ms. Kontrola 14. 12. 2026: 76 timeoutů statistik za 24 h.
+- [ ] **6. Dávkovat resolver napříč živými pakety.** Dávkování je na betě, zbývá provozní měření. Vyzkoušet společnou frontu 50–100 ms, slučování překryvů a omezení souběhu. Zachovat `Retry-After`. Měřit počet dotazů, zásahy cache, `429` i zpoždění vykreslení. Výchozí stav za 24 h: 70 808 požadavků, 42 odpovědí `429`. Kontrola 14. 12. 2026: 3 121 pomalých `/api/resolve-hops` za 24 h.
 
 ### Postupné rozdělení kódu
 
 - [x] **7. Sdílené funkce frontendu.** Beta `f65286b`, produkce `c895623` – `feature-notices.js`, `settings.js` a `api-client.js`. Dne 12. 12. 2026 v obou prostředích ověřeno zachování nastavení a přečtených novinek po obnovení stránky i rychlé přepínání období statistik. Na betě ověřeno také obrácené pořadí odpovědí. Testy: beta 256 úspěšných, produkce 254 úspěšných, v obou 3 přeskočené.
-- [ ] **8. Vyčlenit samostatné panely z `src/main.js`.** Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
-- [ ] **9. Rozdělit backend.** Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
-- [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
-- [x] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
-- [x] **12. Rozdělit `src/style.css` po komponentách.** Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
+- [ ] **8. Vyčlenit samostatné panely z `src/main.js`.** Panely jsou na betě, zbývá interaktivní kontrola. Postupně seznam nodů, grafy statistik, LOS a pokrytí. Navázat na stávající controllery a modely.
+- [ ] **9. Rozdělit backend.** 9A a 9B jsou na betě, import fotografií ověřen jen se simulovaným zdrojem. Z `http-server.mjs` vyčlenit obsluhu API po oblastech, ponechat společné kontroly metod, oprávnění, původu a limitů. Ze `server.mjs` oddělit Telegram a cache, prověřit nepoužívaný `refreshStatsCache()` a blokující převod fotografií.
+- [ ] **10. Vyčlenit komentáře, telemetrii, detail nodu a historii.** Nasazeno na betu, zbývá interaktivní kontrola. Ověřit přepínání nodů a období během načítání, návrat do živé mapy a správnost souhrnů spojů.
+- [ ] **11. Oddělit živý příjem, zpracování paketů a vykreslování.** Ověřeno na betě, zbývá CI. Ověřit pořadí při startu a obnově spojení, věk paketu, stav přerušení a načítání historie. Zachovat tři režimy tras, rychlost čárkování a mizení po celých úsecích. Nepřemosťovat neznámé hopy, nepřidělovat jim souřadnice, u TRACE ukazovat jen doložená měření. Lokálně ověřeno, viz bod 11 níže.
+- [ ] **12. Rozdělit `src/style.css` po komponentách.** Ověřeno na betě, zbývá CI. Nejprve zachovat pořadí pravidel, pak odstranit duplicity. Porovnat světlý a tmavý režim na počítači i mobilu.
 
 ## Ověření každé změny
 
