@@ -13,12 +13,12 @@ export function createLosController({
     abortController: null,
     chartScale: null,
     computeId: 0,
+    timer: null,
     cursorMarker: null,
     endpoints: null,
     fraction: 0.6,
     markers: [],
     nodeKeys: [null, null],
-    points: [],
     profile: null,
     recomputeButton: document.querySelector("#los-recompute"),
     samples: null,
@@ -96,13 +96,14 @@ export function createLosController({
     }
     const container = map.getContainer();
     marker.on("dragstart", () => {
+      invalidateLos();
       container.classList.add("los-dragging");
       marker.unbindTooltip();
       los.nodeKeys[index] = null;
       LOS_NODE_INPUTS[index].value = "";
     });
     marker.on("dragend", () => {
-      void computeLos();
+      scheduleLos();
       // Až po kliknutí (mouseup) zase povolíme vrstvy, aby nod pod kurzorem nechytil klik.
       setTimeout(() => container.classList.remove("los-dragging"), 0);
     });
@@ -178,16 +179,39 @@ export function createLosController({
     });
   }
 
-  function setLosEndpoint(index, latlng, node = null) {
-    if (los.abortController) los.abortController.abort();
+  function cancelLos() {
+    los.computeId++;
+    clearTimeout(los.timer);
+    los.timer = null;
+    los.abortController?.abort();
+    los.abortController = null;
+  }
+
+  function invalidateLos() {
+    cancelLos();
     los.profile = null;
     los.samples = null;
     los.endpoints = null;
-    clearLosDrawing();
+    los.chartScale = null;
     clearLosCursor();
+    clearLosDrawing();
+    elements.losSummary.textContent = "";
+    elements.losChart.replaceChildren();
+    renderLosBudget();
+  }
+
+  function scheduleLos() {
+    if (!los.markers[0] || !los.markers[1]) return;
+    clearTimeout(los.timer);
+    setLosStatus(t("los.calculating"));
+    los.timer = setTimeout(() => void computeLos(), 150);
+  }
+
+  function setLosEndpoint(index, latlng, node = null) {
+    invalidateLos();
     createLosMarker(latlng, index === 0 ? "A" : "B", index, node);
     if (los.markers[0] && los.markers[1]) {
-      void computeLos();
+      scheduleLos();
     } else if (index === 0) {
       setLosStatus(node
         ? t("los.pointA", {
@@ -499,10 +523,10 @@ export function createLosController({
     updateLosActions();
   }
 
-  async function computeLos() {
-    if (!los.markers[0] || !los.markers[1]) return;
-    const computeId = (los.computeId += 1);
-    if (los.abortController) los.abortController.abort();
+  async function computeLos(allowRetry = true) {
+    if (!state.losMode || !los.markers[0] || !los.markers[1]) return;
+    cancelLos();
+    const computeId = los.computeId;
     los.abortController = new AbortController();
     const a = los.markers[0].getLatLng();
     const b = los.markers[1].getLatLng();
@@ -526,11 +550,18 @@ export function createLosController({
       renderLosResult(los.endpoints[0], los.endpoints[1], analyzePath(samples, losOptions()));
       setLosStatus(t("los.dragHint"));
     } catch (error) {
-      if (error?.name === "AbortError") return;
+      if (computeId !== los.computeId || error?.name === "AbortError") return;
       console.error("LOS se nepodařilo spočítat", error);
       if (error instanceof ElevationError && error.retryAfterMs > 0) {
         const seconds = Math.max(1, Math.ceil(error.retryAfterMs / 1000));
-        setLosStatus(t("los.rateLimited", { seconds }));
+        if (allowRetry && error.status === 429 && error.retryAfterMs <= 120_000) {
+          setLosStatus(t("los.retryScheduled", { seconds }));
+          los.timer = setTimeout(() => {
+            if (computeId === los.computeId) void computeLos(false);
+          }, error.retryAfterMs + 50);
+        } else {
+          setLosStatus(t("los.rateLimited", { seconds }));
+        }
       } else {
         setLosStatus(t("los.loadFailed"));
       }
@@ -539,13 +570,6 @@ export function createLosController({
 
   async function handleLosClick(latlng, node = null) {
     if (los.markers[0] && los.markers[1]) {
-      los.profile = null;
-      los.samples = null;
-      los.endpoints = null;
-      los.points = [];
-      if (los.abortController) los.abortController.abort();
-      clearLosCursor();
-      clearLosDrawing();
       clearLosMarkers();
       if (elements.losDialog.open) elements.losDialog.close();
     }
@@ -563,18 +587,10 @@ export function createLosController({
     elements.losToggle.setAttribute("aria-pressed", String(state.losMode));
     elements.losHint.hidden = !state.losMode;
     map.getContainer().style.cursor = state.losMode ? "crosshair" : "";
-    los.points = [];
-    los.profile = null;
-    los.samples = null;
-    los.endpoints = null;
-    if (los.abortController) los.abortController.abort();
-    clearLosDrawing();
+    invalidateLos();
     clearLosMarkers();
     if (elements.losDialog.open) elements.losDialog.close();
     if (state.losMode) {
-      elements.losSummary.textContent = "";
-      elements.losChart.replaceChildren();
-      elements.losHover.textContent = "";
       setLosStatus(t("los.firstHint"));
       elements.losDialog.show();
     }
