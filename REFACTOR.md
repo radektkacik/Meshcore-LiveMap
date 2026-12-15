@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261215-1730-eb48506` zahrnuje bod 11 a opravu LOS. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261215-1747-59f1d81` zahrnuje bod 12. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -18,6 +18,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `ba5e0d4` | 10 – detail nodu, telemetrie, historie a komentáře | Plné nasazení bety 15. 12. |
 | `94fec64` | Oprava LOS | Frontend bety bez restartu |
 | `eb48506` | 11 – živé pakety a kreslení tras | Ověřeno na betě |
+| `59f1d81` | 12 – styly komponent | Ověřeno na betě |
 
 Poslední lokální kontrola na Node 22 zahrnula 293 úspěšných a 3 přeskočené testy,
 23 scénářů Chromium, 5 testů nasazení a beta build. Bod 12 je lokálně ověřený. U nasazených změn zbývá ověřit interaktivní scénáře na betě.
@@ -411,5 +412,9 @@ s nulovým povoleným počtem odlišných pixelů podle komparátoru Playwright.
 Testy používaly syntetická data a náhradní dlaždice. Původní referenční
 snímky zůstaly beze změny. Prošlo všech 27 scénářů Chromium včetně čtyř
 dočasných, 293 testů Node.js (3 přeskočeny), 5 testů nasazovací logiky
-a build pro `/beta/`. Vite upozornil na velikost balíčků. Zbývá ověření v CI
-a na betě.
+a build pro `/beta/`. Vite upozornil na velikost balíčků. Zbývá ověření v CI.
+
+Frontend z commitu `59f1d81` byl nasazen na betu bez restartu jako
+`20261215-1747-59f1d81`. Chromium ověřilo CSS, mapu, MQTT a příjem stavu
+i živého paketu přes SSE. Health byl `ok`, nody a statistiky čerstvé.
+Rollback ID `20261215T174708Z` vrací frontend `20261215-1730-eb48506`.
