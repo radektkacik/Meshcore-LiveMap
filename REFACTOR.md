@@ -1,11 +1,10 @@
 # MeshCore CZ Live Map – plán refaktoru
 
 Analýza z 12. 12. 2026. Výchozí verze: beta `4920d07`, produkce `e56a0b9`.
-Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na commit a výsledek ověření.
+Aktuální stav a další kroky uvádí [ROADMAP-2.0.md](ROADMAP-2.0.md). Nasazené buildy eviduje [deploy/RELEASES.md](deploy/RELEASES.md).
 
-## Stav k 15. 12. 2026
+## Historický přehled commitů k 15. 12. 2026
 
-- Poslední ověřená beta `20261216-2146-3543793` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -21,7 +20,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 | `eb48506` | 11 – živé pakety a kreslení tras | Ověřeno na betě |
 | `59f1d81` | 12 – styly komponent | Ověřeno na betě |
 
-Poslední lokální kontrola na Node 22 zahrnula 297 úspěšných a 3 přeskočené testy,
+Tehdejší lokální kontrola na Node 22 zahrnula 297 úspěšných a 3 přeskočené testy,
 25 scénářů Chromium, 5 testů nasazení a oba buildy. [CI pro 66a594c](https://github.com/radektkacik/Meshcore-LiveMap/actions/runs/49618437902) prošlo na Node 20 i 22.
 Historické výsledky jednotlivých kroků níže odpovídají době jejich realizace.
 Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní postupy](deploy/VPS.md).
@@ -32,7 +31,7 @@ Podrobnosti uvádějí [evidence nasazení](deploy/RELEASES.md) a [provozní pos
 - **Rychlost `/api/nodes`:** za 24 h do 21:57 CET bylo na produkci 1 149 sestavení cache nad prahem 250 ms. Jen u těchto pomalých sestavení byl medián 344 ms, p95 677 ms a maximum 3 292 ms. Nejvíc času zabralo přidávání metrik a telemetrie.
 - **Údržba frontendu:** `src/main.js` měl 8 479 řádků a měnil se ve 44 z posledních 100 neslučovacích commitů. Začít samostatnými panely, živé trasy nechat nakonec.
 
-## Pořadí práce
+## Technické zadání a ověření bodů 1–12
 
 Výchozí kontrola [403362d](https://github.com/radektkacik/Meshcore-LiveMap/commit/403362d).
 V čisté kopii tohoto commitu na Node 22 prošlo 293 testů (3 přeskočeny),
@@ -497,25 +496,7 @@ Frontend z commitu `59f1d81` byl nasazen na betu bez restartu jako
 i živého paketu přes SSE. Health byl `ok`, nody a statistiky čerstvé.
 Rollback ID `20261215T174708Z` vrací frontend `20261215-1730-eb48506`.
 
-## Roadmapa MeshCore LiveMap 2.0
-
-Úplný plán s původním číslováním je v [ROADMAP-2.0.md](ROADMAP-2.0.md).
-Praktické předání je v [HANDOFF.md](HANDOFF.md).
-
-| Krok | Výsledek | Kritérium dokončení |
-| --- | --- | --- |
-| 5J.3 a 6C | Časování sběru nodů, pomalých požadavků resolveru a klientské fronty | Regresní testy a benchmark režie. Po schváleném nasazení na betu vyhodnotit 24–48 hodin provozu, určit fáze nejdelších prodlev a uzavřít nebo evidovat zbývající práci v bodech 5 a 6. |
-| 13. Výchozí měření mapy | Reprodukovatelný vzorek SSE a historie pro Leaflet Canvas a SVG | Na mobilu a desktopu měřit p95 vykreslení, dlouhé úlohy, paměť, čas načtení a přenos dlaždic. Uchovat referenční snímky a počty tras. |
-| 14. Topografický podklad | Vektorový podklad ve stylu Winter v existující vrstvě MapLibre GL | Porovnat dostupné zdroje, pokrytí ČR a okolí, licence, atribuci a provozní cenu. Ověřit vrstevnice, stínování, čitelnost tras a možnost návratu k současnému podkladu. |
-| 15. Renderer tras | Prototyp vrstev MapLibre GL nad stejným modelem tras | Porovnat Canvas a MapLibre se stejnými daty i podkladem. Ověřit živé a archivní trasy, výběr, čárkování, mizení po úsecích, mezery neznámých hopů a TRACE/SNR. Podle výsledků zvolit renderer a ponechat přepínač pro betu. |
-| 16. UI a UX | Moderní mapa, panely a ovládání na mobilu | Ověřit typické scénáře pro nody, aktivitu, filtry, historii, LOS a pokrytí. Zkontrolovat ovládání klávesnicí, kontrast a oba motivy. |
-| 17. Analytika a vydání | Časová osa, přehrávání historie a analytické pohledy na síť | Nejprve ověřit správnost dat a výkon dotazů, následně ověřit funkce na betě a připravit návrat na předchozí verzi. |
-
-Dnešní Leaflet už načítá vektorové podklady OpenFreeMap a VersaTiles přes MapLibre GL.
-Prototyp podkladu proto může využít stávající integraci. Přechod rendereru živých
-tras má vlastní srovnání, aby šlo přiřadit dopad na výkon konkrétní změně.
-
-### Lokální ověření 5J.3B, 6C.2 a 6C.3
+## Lokální ověření 5J.3B, 6C.2 a 6C.3
 
 Worker měří sběr nodů po jednotlivých fázích. Backend resolveru na betě
 přidává Server-Timing a nejvýše 20 podrobných záznamů za minutu.

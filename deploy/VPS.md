@@ -1,8 +1,7 @@
 # Provoz VPS a nasazování
 
-Tento dokument popisuje produkční a beta instanci MeshCore CZ Live Map. Neobsahuje
-skutečný `DEPLOY_HOST`, SSH klíče ani hodnoty z `.env`. Ty zůstávají pouze
-v lokálním gitignorovaném `.deploy.env`, v `cntb` a v serverovém `.env`.
+Postup pro produkční a beta instanci MeshCore CZ Live Map. Nasazené buildy,
+ověření a ID rollbacku jsou v [RELEASES.md](RELEASES.md).
 
 ## Topologie
 
@@ -19,8 +18,8 @@ v lokálním gitignorovaném `.deploy.env`, v `cntb` a v serverovém `.env`.
 
 Obě instance běží pod uživatelem `meshcore-map`, používají Node.js 20.19+ a
 sdílejí doménu i `localStorage` v prohlížeči, ale mají oddělené databáze,
-služby a adresáře. Produkce a beta mají být na stejné verzi kódu; rozdíl je
-pouze v základu URL a označení bety. `main` je společný zdroj pro obě prostředí.
+služby a adresáře. `main` je společný zdroj pro obě prostředí. Schválený
+beta build může předcházet vydání do produkce.
 
 Repozitář spravuje pouze mapu. Jiné aplikace na VPS nejsou součástí této
 dokumentace ani deploy skriptů.
@@ -35,20 +34,57 @@ dokumentace ani deploy skriptů.
 - `nodes-worker.mjs` + `nodes-response.mjs` – čtou SQLite pouze pro čtení,
   připravují obohacený JSON `/api/nodes` a drží poslední platnou odpověď.
 - `neighbors-worker.mjs` – výpočty 24h sousedů mimo webový proces.
-- Runtime moduly jsou verzované `.mjs` soubory v kořeni repozitáře. Nový modul
-  musí být přidán do Gitu před nasazením, jinak se do runtime nepřenese.
 
 Konfigurace systemd a storage drop-inů je v `deploy/meshcore-live-map*.service`
 a `deploy/meshcore-live-map*-storage.conf`. Storage drop-in nastavuje
 `MQTT_INGEST_MODE=child`, `METRICS_MODE=worker` a `EVENT_LOOP_DIAGNOSTICS=1`
 (diagnostika event loopu je dostupná v `/api/health`).
 
+## Instalace na nový VPS
+
+Na novém Debianu nebo Ubuntu spusť instalační skript jako root. Příklad pro
+produkční instanci s konfigurací Nginx:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git
+sudo git clone https://github.com/radektkacik/Meshcore-LiveMap.git /opt/meshcore-live-map
+cd /opt/meshcore-live-map
+sudo DOMAIN=mapa.example.cz INSTALL_NGINX=1 bash deploy/install-vps.sh
+```
+
+Skript připraví systémové závislosti, uživatele a adresáře, sestaví frontend,
+nainstaluje systemd službu s rollbackem a ověří `/api/health`. Existující
+`.env` a data zachová. Výchozí hodnoty pro produkci:
+
+| Nastavení | Výchozí hodnota |
+| --- | --- |
+| `APP_DIR` | `/opt/meshcore-live-map` |
+| `APP_USER` / `APP_GROUP` | `meshcore-map` |
+| `SERVICE` / `PORT` | `meshcore-live-map.service` / `4173` |
+| `NODE_MAJOR` | `22` |
+| `SKIP_APT` | `0`; hodnota `1` přeskočí instalaci balíčků |
+| `INSTALL_NGINX` | `0`; hodnota `1` vyžaduje `DOMAIN` a produkční instanci |
+| `FORCE_NGINX` | `0`; hodnota `1` povolí přepsání existující konfigurace Nginx |
+
+Doplň serverovou konfiguraci podle `.env.example`, restartuj příslušnou
+službu a ověř [zdraví instance](#kontrola-po-nasazení). Při migraci přenes
+`.env`, `data/` a `uploads/`.
+
+Instalátor připravuje HTTP. Pro HTTPS lze použít balíčky `certbot` a
+`python3-certbot-nginx` a příkaz `sudo certbot --nginx -d mapa.example.cz`.
+Konfigurace reverzní proxy a Cloudflare jsou v `deploy/nginx-*.conf`. Pokud
+se zobrazuje výchozí stránka Nginx, zkontroluj `sites-enabled/default`.
+Cesty vyhrazené v `deploy/nginx-cms-block.conf` vracejí 404 přímo z Nginx.
+Při přidání funkční routy se shodným prefixem uprav tento seznam.
+
 ## Nasazování
 
 Nasazuj vždy z čistého pracovního stromu odpovídajícího commitu. Lokálně
 potřebuješ `DEPLOY_HOST` a SSH klíč (`SSH_KEY`, výchozí `./cntb`); na VPS musí
 být Python 3, Linux s `renameat2` a `/opt` na stejném souborovém systému jako
-aplikace. Skripty samy nenačítají `.deploy.env` do gitu a Nginx nemění.
+aplikace. Pro běžný provoz používej aktualizační skripty. Nasazení a rollback
+téže instance používají společný zámek. Aktualizační skripty Nginx nemění.
 
 ```bash
 # produkce
@@ -70,24 +106,28 @@ Režimy:
 - `--auto` (výchozí) porovná backendový fingerprint (všechny trackované `.mjs`
   v kořeni, `package.json`, `package-lock.json` a storage drop-in). Při shodě
   vymění jen frontend, při rozdílu udělá plný deploy.
-- `--frontend` povolí pouze výměnu `dist/` bez restartu služby a MQTT. Při
+- `--frontend` atomicky vymění `dist/` bez restartu služby a MQTT. Při
   rozdílném backendu skončí chybou. Zachová soubory dvou předchozích buildů
   pro otevřené stránky, ukládá zálohy do `frontend-backups/<RELEASE_ID>/`
   (posledních 20) a po výměně ověří `/`, `/api/version` a `/api/health`.
-- `--full` zastaví službu, zazálohuje `data/` včetně SQLite WAL, vymění runtime
-  a `dist/`, podle potřeby přeinstaluje `node_modules` a spustí službu.
-  Po úspěšném startu zkomprimuje snapshot do `backups/<RELEASE_ID>.tar.gz`
-  (retence 20). Při selhání vrátí předchozí verzi a data; Nginx se nemění.
+  Při neúspěšné kontrole výměnu vrátí. Prohlížeč po zjištění nové verze
+  automaticky obnoví stránku.
+- `--full` připraví kód a závislosti, zastaví službu a uloží předchozí verzi
+  a `data/` včetně SQLite WAL do `backups/<RELEASE_ID>.snapshot/`. Během
+  kopírování nesmí do dat zapisovat jiný proces. Potom vymění runtime a
+  frontend a spustí službu. Po úspěšné kontrole uloží
+  `backups/<RELEASE_ID>.tar.gz` (retence 20). Při chybě komprese ponechá
+  snapshot. Při neúspěšném startu obnoví předchozí verzi i data a data
+  neúspěšného běhu uchová v `<RELEASE_ID>.failed-data/`.
 - `--rollback-frontend RELEASE_ID` vrátí frontend ze zálohy; vyžaduje shodný
   backend. Ruční návrat celé instance z archivu řeší `deploy/rollback-vps.sh`.
 
-Plné zálohy obsahují aplikaci a `data/`, ale ne `node_modules/`; `.env` a
-`uploads/` se do záloh nezahrnují. Při změně lockfile se závislosti doinstalují
-přes `npm ci --omit=dev`. Plný deploy aktualizuje `/root/rollback-meshcore.sh`
-(produkce) nebo `/root/rollback-meshcore-stage.sh` (beta).
-
-Bootstrap nové instance řeší `deploy/install-vps.sh` (viz README). Běžný
-provoz používej přes `deploy/update-vps*.sh`, ne instalační skript.
+Plné zálohy zachycují stav před releasem. Obsahují aplikaci a `data/`.
+`node_modules/`, `.env` a `uploads/` jsou mimo archiv. Při shodném lockfile
+rollback ponechá závislosti, při změně je nainstaluje přes `npm ci --omit=dev`.
+Ruční rollback z archivu ponechá současná data. Plný deploy aktualizuje
+`/root/rollback-meshcore.sh` pro produkci nebo `/root/rollback-meshcore-stage.sh`
+pro betu.
 
 ### Nový modul nebo změna schématu
 
@@ -121,6 +161,8 @@ Kontroluj:
 
 Veřejně ověř `https://mapa.meshcore.cz/api/version` a
 `https://mapa.meshcore.cz/beta/api/version`, případně načti mapu v prohlížeči.
+Při chybě veřejné kontroly po úspěšné interní kontrole ověř `/api/version`
+před opakováním nasazení.
 Beta a produkce sdílejí `localStorage`; při ručním testu ukládej a obnov jen
 konkrétní změněné klíče a nepublikuj skutečné komentáře ani fotky.
 

@@ -4,170 +4,31 @@
 MQTT; veřejné API služby [CoreScope](https://analyzer.meshcore.cz/) poskytuje
 seznam nodů, statistiky a resolver hop prefixů.
 
-## Spuštění
+## Spuštění a vývoj
 
-```bash
-npm install
-npm run dev
-```
-
-Produkční sestavení:
-
-```bash
-npm run build
-npm start
-```
-
-Aktuální VPS instance běží jako systemd služby `meshcore-live-map` (produkce,
-`/opt/meshcore-live-map`, `https://mapa.meshcore.cz/`) a
-`meshcore-live-map-stage` (beta, `/opt/meshcore-live-map-stage`,
-`https://mapa.meshcore.cz/beta/`). Nginx je zpřístupňuje přes HTTPS.
-Reprodukovatelné konfigurace jsou v adresáři [`deploy`](deploy/); provozní
-postup, topologie, zálohy a rollback popisuje [`deploy/VPS.md`](deploy/VPS.md).
-Produkční frontend se sestaví příkazem:
-
-```bash
-npm run build
-```
-
-Build zároveň vygeneruje stránku `/changelog` z ručně udržovaného
-[`CHANGELOG.md`](CHANGELOG.md). Ten obsahuje jen významné funkční změny, ne
-každý build ani technické detaily bezpečnostních záplat; technický seznam všech nasazení zůstává
-v [`deploy/RELEASES.md`](deploy/RELEASES.md). Odkaz „Změny verzí“ je v patičce
-mapy. Pro oddělené testovací prostředí lze použít samostatný `APP_DIR` a
-systemd službu.
-
-## Vývoj a testy
-
-Projekt vyžaduje Node.js 20.19+ (CI testuje Node 20 a 22). Před commitem spusť:
+Projekt vyžaduje Node.js 20.19+.
 
 ```bash
 npm ci
-npm test
-npm run test:deploy
-npm run build
+npm run dev
 ```
 
-Kompletní kontrolu lze spustit přes `npm run check`. Na GitHub Actions běží
-stejné kontroly při každém pushi do `main` a u pull requestů. Pravidla pro
-změny, novinky, changelog a refaktor jsou v [`AGENTS.md`](AGENTS.md); plán
-refaktoru a aktuální stav jsou v [`REFACTOR.md`](REFACTOR.md).
+Mobilní i desktopové Preview spustíš přes `VITE_BETA=1 npm run dev` a parametr
+`?preview=2`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
 
-## Instalace na nový VPS
+Pro lokální spuštění serveru sestav frontend přes `npm run build` a spusť
+`npm start`. Server je dostupný na `http://localhost:4173` a port lze změnit
+proměnnou `PORT`. MQTT nastav v místní konfiguraci podle `.env.example`.
+Build vytváří stránku `/changelog` z [CHANGELOG.md](CHANGELOG.md).
 
-Pro nový Debian/Ubuntu VPS slouží `deploy/install-vps.sh`. Předpokládá, že je
-repozitář naklonovaný na serveru a skript se spouští jako root:
+Pravidla práce jsou v [AGENTS.md](AGENTS.md).
+Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.md](REFACTOR.md).
 
-```bash
-sudo apt-get update
-sudo apt-get install -y git
-sudo git clone https://github.com/radektkacik/Meshcore-LiveMap.git /opt/meshcore-live-map
-cd /opt/meshcore-live-map
-sudo DOMAIN=mapa.example.cz INSTALL_NGINX=1 bash deploy/install-vps.sh
-```
+## Nasazení
 
-Skript zajistí:
-
-- instalaci systémových závislostí (Node.js 20.19+/22, build nástroje, git,
-  rsync, případně nginx),
-- vytvoření uživatele/skupiny `meshcore-map` a adresářů `data/`, `uploads/`,
-  `backups/`,
-- vytvoření `.env` z `.env.example` (existující `.env` nikdy nepřepíše),
-- instalaci závislostí, build frontendu a odstranění vývojových závislostí,
-- instalaci systemd služby, storage drop-inu a rollback skriptu,
-- volitelnou instalaci nginx konfigurace pro zadaný `DOMAIN`,
-- spuštění služby a ověření `/api/health`.
-
-### Proměnné instalace
-
-| Proměnná | Výchozí | Význam |
-|---|---|---|
-| `APP_DIR` | `/opt/meshcore-live-map` | Adresář aplikace |
-| `APP_USER` / `APP_GROUP` | `meshcore-map` | Systémový uživatel a skupina |
-| `SERVICE` | `meshcore-live-map.service` | Název systemd služby |
-| `PORT` | `4173` | Interní port aplikace |
-| `DOMAIN` | – | Doména pro nginx |
-| `INSTALL_NGINX` | `0` | `1` nainstaluje nginx konfiguraci |
-| `FORCE_NGINX` | `0` | `1` přepíše existující nginx konfiguraci |
-| `SKIP_APT` | `0` | `1` přeskočí instalaci systémových balíčků |
-| `NODE_MAJOR` | `22` | Major verze Node.js při instalaci |
-
-Po instalaci doplňte `.env` a restartujte službu:
-
-```bash
-sudo nano /opt/meshcore-live-map/.env
-sudo systemctl restart meshcore-live-map
-systemctl status meshcore-live-map
-curl -s http://127.0.0.1:4173/api/health
-```
-
-Do `.env` patří zejména MQTT přihlášení, `FEEDBACK_TOKEN` nebo
-`ADMIN_PASSWORD`, volitelně `PHOTO_TOKEN` a Telegram údaje. Hodnoty zůstávají
-pouze na serveru a nejsou součástí repozitáře.
-
-### Nginx a TLS
-
-Instalační skript vytvoří pouze HTTP konfiguraci. Pro HTTPS použijte například
-Certbot:
-
-```bash
-sudo apt-get install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d mapa.example.cz
-```
-
-Konfigurace pro Cloudflare a reverse proxy jsou v `deploy/nginx-*.conf`.
-Pokud na VPS běží výchozí nginx stránka, můžete vypnout
-`/etc/nginx/sites-enabled/default`.
-
-CMS a běžné skenovací cesty (`/wp-*`, `/xmlrpc.php`, `/graphql`,
-`/administrator`, `/.env` apod.) jsou **záměrně blokované** snippetem
-`deploy/nginx-cms-block.conf` a vracejí 404. Mapa je vlastní Node aplikace a
-tyto cesty nepoužívá. Pokud někdy přidáte skutečnou routu s takovým prefixem,
-upravte nejdřív tento seznam; jinak se požadavek do aplikace vůbec nedostane.
-
-### Převod existujících dat
-
-Při přesunu z jiného VPS zkopírujte před instalací nebo po ní `.env`, `data/`
-a `uploads/`. Instalační skript existující data ani `.env` nepřepisuje.
-Pro běžné aktualizace již běžící instance používejte `deploy/update-vps.sh`,
-ne instalační skript.
-
-## Aktualizace VPS
-
-Nasazuj z čistého Git pracovního stromu odpovídající větve. Skripty vyžadují
-na VPS Linux s `renameat2`, Python 3 a společný souborový systém pro `/opt`
-a aplikaci. Výchozí režim `--auto` porovná obsah serverových modulů, obou
-`package*.json` a storage drop-inu s VPS. Při shodě vymění jen frontend,
-při rozdílu provede plnou aktualizaci. Pro vynucení režimu použij `--frontend`
-(při rozdílu skončí chybou) nebo `--full`. Provozní postup a topologii VPS
-popisuje [`deploy/VPS.md`](deploy/VPS.md), historii nasazení a záloh
-[`deploy/RELEASES.md`](deploy/RELEASES.md).
-
-```bash
-DEPLOY_HOST=root@your-server ./deploy/update-vps.sh
-./deploy/update-vps-staging.sh --frontend
-./deploy/update-vps-staging.sh --rollback-frontend RELEASE_ID
-```
-
-Hostitel se v repozitáři záměrně neuvádí. Deploy skript načte `DEPLOY_HOST`
-také z gitignorovaného souboru `.deploy.env` v kořeni repa, pokud proměnná není
-v prostředí:
-
-```bash
-printf 'DEPLOY_HOST=root@your-server\n' > .deploy.env
-chmod 600 .deploy.env
-```
-
-Plné backupy jsou v `/opt/meshcore-live-map/backups`; uchovává se posledních 20.
-Zálohy neobsahují `node_modules` – rollback proto při shodném lockfile ponechá
-stávající závislosti a při změně je doinstaluje. Při neúspěšném startu se
-předchozí verze obnoví automaticky. Soubor `.env` není součástí balíčku ani
-backupu a aktualizace jej nemění. Fotky nodů v `uploads/` se do záloh
-nezahrnují. Plný update může aktualizovat storage drop-in systemd. Nginx nemění.
-
-Aplikace bude dostupná na `http://localhost:4173`. Proměnná `PORT` mění port
-produkčního serveru. MQTT připojení se nastavuje v `.env` podle `.env.example`;
-přihlašovací údaje zůstávají pouze na serveru.
+[Instalace VPS](deploy/VPS.md#instalace-na-nový-vps),
+[aktualizace a rollback](deploy/VPS.md#nasazování) a
+[historie nasazení](deploy/RELEASES.md).
 
 ## Datový tok
 
@@ -599,19 +460,8 @@ Pro 20 km okolí se načítá řádově jednotky MB dlaždic, výsledek je orien
 
 ## Testy
 
-```bash
-npm test
-npm run test:deploy
-npm run build
-```
-
-`npm test` pokrývá SQLite agregaci, parsování path hashů, nedestruktivní
-filtrování tras, deduplikaci souběžných paketů, ranking nodů, frontendové
-služby (nastavení, novinky, API klient), živou polohu a trasy, regionální filtr
-nodů, MQTT replay buffer a HTTP chování při neplatném URL, timeoutu CoreScope
-a překročení SSE limitu. `npm run test:deploy` ověřuje transakční nasazení,
-výměnu frontendu a rollback. `npm run check` spustí obojí včetně buildu.
-Stejné kontroly běží v GitHub Actions na Node 20 a 22.
+`npm run check` spouští testy aplikace, nasazení a build. GitHub Actions
+ověřuje Node 20 a 22. Kontroly před commitem uvádí [AGENTS.md](AGENTS.md).
 
 ### Testy mapy v Chromium
 

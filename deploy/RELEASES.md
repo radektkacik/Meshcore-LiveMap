@@ -1,37 +1,6 @@
 # Evidence nasazení, záloh a rollbacku (produkce a beta)
 
-Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
-[`VPS.md`](VPS.md).
-
-## Jak zálohy fungují
-
-- `./deploy/update-vps.sh` (prod) a `./deploy/update-vps-staging.sh` (beta) volají `update-release.sh`.
-  Seznam modulů pro přenos tvoří verzované `.mjs` v kořeni repozitáře. Na VPS jej z přeneseného
-  adresáře `runtime/` používá `apply-release.py`. Přidej nový modul do Gitu před sestavením.
-- `--frontend` vyžaduje shodu backendu. Vymění celý `dist/` atomicky bez restartu služby.
-  Pro otevřené stránky ponechá i soubory `assets/` dvou předchozích buildů. Po výměně kontroluje
-  `/`, `/api/version` a `/api/health`. Při chybě výměnu vrátí. Prohlížeč po zjištění nové verze
-  automaticky obnoví stránku. Záloha pouze webu: `$APP_DIR/frontend-backups/<RELEASE_ID>/`
-  (posledních 20). Návrat: stejný skript s `--rollback-frontend RELEASE_ID`; vyžaduje shodný backend.
-- `--full` předem připraví kód a závislosti. Při zastavené službě zkopíruje data včetně SQLite WAL
-  do `$APP_DIR/backups/<RELEASE_ID>.snapshot/`. Předpoklad: do dat zapisují pouze procesy této služby.
-  Po spuštění a kontrole nové verze snapshot zkomprimuje do `$APP_DIR/backups/<RELEASE_ID>.tar.gz`.
-  Pokud komprese selže, snapshot zůstává na disku. Při neúspěšném startu se automaticky obnoví
-  předchozí verze včetně dat; data neúspěšného běhu zůstanou v `<RELEASE_ID>.failed-data/`.
-- Bez parametru (`--auto`) se režim volí podle shody backendu. Nasazení a rollback stejné instance
-  jsou chráněny společným zámkem. Při chybě veřejného ověření po úspěšné lokální kontrole zkontroluj
-  `/api/version` před opakováním nasazení.
-- Záloha tedy obsahuje **stav před daným releasem** = verzi, na kterou se dá vrátit.
-- Záloha obsahuje aplikaci a `data/`, ale **neobsahuje `node_modules/`** – archiv je menší o závislosti
-  a vytváří se výrazně rychleji (méně souborů). Objem dat v `data/` zůstává hlavní částí zálohy.
-- Při rollbacku se `node_modules/` ponechá, pokud je `package-lock.json` v záloze shodný s aktuálním.
-  Při změně závislostí se složka odstraní a nainstaluje se znovu přes `npm ci --omit=dev`.
-- Retence: 20 záloh (`prune` v `deploy/apply-release.py`). Starší zálohy vytvořené před tímto
-  omezením mohou `node_modules/` ještě obsahovat, dokud je retence neposune ven.
-- Prod `APP_DIR=/opt/meshcore-live-map`, port 4173, služba `meshcore-live-map`.
-- Stage `APP_DIR=/opt/meshcore-live-map-stage`, port 4174, služba `meshcore-live-map-stage`.
-- Plný deploy aktualizuje `/root/rollback-meshcore.sh` (produkce) nebo `/root/rollback-meshcore-stage.sh`
-  (beta) z `deploy/rollback-vps.sh`. Ruční rollback z archivu ponechá současná data.
+Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
