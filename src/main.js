@@ -1431,12 +1431,12 @@ function openRouteDetail(route, latlng = null) {
   });
 }
 
-map.on("click", () => {
+map.on("click", (event) => {
+  if (!state.coverageMode && !state.losMode && !state.archiveLinkMode && map.hasLayer(routeLayer)
+    && mapLibreRoutePreview?.click(event)) return;
   if (!state.packetFocus) clearSelectedRoute();
   if (state.neighborFocusKey) clearNeighborFocus();
   if (state.archiveNodeFilterKey) clearArchiveNodeFilter();
-});
-map.on("click", (event) => {
   if (state.coverageMode) void handleCoverageClick(event.latlng);
   else if (state.losMode) void handleLosClick(event.latlng);
 });
@@ -4374,12 +4374,14 @@ function rebuildNeighborIndex() {
 }
 
 function clearLivePresentation() {
+  previewRoutes = [];
   for (const rendered of state.activeRoutes.values()) routeLayer.removeLayer(rendered.group);
   state.activeRoutes.clear();
   updateRouteAnimation();
 }
 
 function clearArchivePresentation() {
+  previewRoutes = [];
   for (const rendered of state.archiveRendered.values()) routeLayer.removeLayer(rendered.group);
   state.archiveRendered.clear();
   state.archiveRoutes.clear();
@@ -4441,8 +4443,13 @@ function renderArchiveLink(link) {
   return { group: line, versionId: link.versionId };
 }
 
+let mapLibreRoutePreview;
+let previewRoutes = [];
 function updateArchiveLayers(routes) {
-  const desired = new Map(routes.map((route) => [route.id, route]));
+  previewRoutes = state.archiveLinkMode ? [] : routes;
+  const preview = mapLibreRoutePreview?.update(map.hasLayer(routeLayer) ? previewRoutes : [], { archive: true });
+  const leafletRoutes = preview && !state.archiveLinkMode ? [] : routes;
+  const desired = new Map(leafletRoutes.map((route) => [route.id, route]));
   for (const [id, rendered] of state.archiveRendered) {
     const route = desired.get(id);
     if (!route || route.versionId !== rendered.versionId) {
@@ -4450,7 +4457,7 @@ function updateArchiveLayers(routes) {
       state.archiveRendered.delete(id);
     }
   }
-  for (const route of routes) {
+  for (const route of leafletRoutes) {
     if (!state.archiveRendered.has(route.id)) {
       const rendered = state.archiveLinkMode ? renderArchiveLink(route) : renderRoute(route, { archive: true });
       if (rendered) state.archiveRendered.set(route.id, rendered);
@@ -4724,7 +4731,10 @@ function syncRoutePresentationCore(now = nowMs()) {
     .filter((route) => !eraseRoutes || frameTime - route.shownAt < LIVE_ROUTE_DRAW_MS)
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
-  const desiredById = new Map(renderedRoutes.map((route) => [route.id, route]));
+  previewRoutes = renderedRoutes;
+  const preview = mapLibreRoutePreview?.update(map.hasLayer(routeLayer) ? previewRoutes : [], { erase: eraseRoutes, now: frameTime });
+  const leafletRoutes = preview ? [] : renderedRoutes;
+  const desiredById = new Map(leafletRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
     const desired = desiredById.get(routeId);
     if (!desired || desired.versionId !== rendered.versionId || Boolean(rendered.erasure) !== eraseRoutes) {
@@ -4732,7 +4742,7 @@ function syncRoutePresentationCore(now = nowMs()) {
       state.activeRoutes.delete(routeId);
     }
   }
-  for (const route of renderedRoutes) {
+  for (const route of leafletRoutes) {
     if (!state.activeRoutes.has(route.id)) {
       const rendered = renderRoute(route);
       if (rendered) {
@@ -5471,12 +5481,23 @@ async function start() {
   restoreRouteCache();
   if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
     void import("./maplibre-route-preview.js").then(({ createMapLibreRoutePreview }) => {
-      const update = createMapLibreRoutePreview({
+      mapLibreRoutePreview = createMapLibreRoutePreview({
         getMap: () => currentBaseLayer?.getMaplibreMap?.(),
-        getRoutes: () => !map.hasLayer(routeLayer) ? []
-          : state.routeWindowMs ? state.archiveRendered.values() : state.activeRoutes.values(),
+        snrColor,
+        openRouteDetail,
       });
-      setInterval(update, 250);
+      setInterval(() => {
+        const archive = state.routeWindowMs !== 0;
+        const ready = mapLibreRoutePreview.update(map.hasLayer(routeLayer) ? previewRoutes : [], {
+          archive, erase: !archive && liveRouteErasureEnabled(),
+        });
+        if (archive && !state.archiveLinkMode) {
+          const hasLeafletRoutes = state.archiveRendered.size > 0;
+          if ((ready && hasLeafletRoutes) || (!ready && !hasLeafletRoutes && previewRoutes.length)) {
+            updateArchiveLayers(previewRoutes);
+          }
+        }
+      }, 250);
     });
   }
   connectPacketStream();

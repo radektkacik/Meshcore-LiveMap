@@ -569,3 +569,20 @@ Od beta buildu `20261216-0724-1fe32a9` má Zimní mapa omezený poměr pixelů p
 budovy. Parametr `winterDetail=0` dovoluje srovnat zimní paletu bez
 výškových vrstev. Build prošel, Chromium ověřilo poměr 1 při DPR 2
 a nulové požadavky na výškové dlaždice v režimu bez detailu.
+
+Krok 20 v původní roadmapě má další lokální prototyp. MapLibre získává
+GeoJSON přímo z modelu tras. V experimentálním režimu se po načtení
+vektorového podkladu příslušné čáry Leafletu nevytvářejí. Výběr používá
+dotaz na vykreslené vrstvy MapLibre. Prototyp kreslí statické čárkování
+a odstraňuje celé hopy podle stáří trasy. Archivní souhrny spojů a
+rastrové podklady používají Leaflet. Cílené testy a beta build prošly.
+Ověření klikání a srovnání výkonu v prohlížeči zbývá.
+
+Chromium lokálně ověřilo viditelnou živou i archivní trasu v Canvas a
+MapLibre nad stejným testovacím podkladem. U MapLibre prošlo otevření
+detailu obou typů. Kliknutí na testovací bod čáry Canvas detail neotevřelo,
+a proto srovnání měří viditelnou čáru podle snímku. Orientační jednorázový
+odečet 153 ms pro Canvas a 179 ms pro MapLibre zahrnuje čekání Playwrightu
+a pořízení snímku. Pro výběr cílového rendereru zbývá zkouška s větším
+počtem tras. Geometrie MapLibre se nyní znovu připravuje až při změně dat
+a GeoJSON se odesílá při změně viditelných úseků.
