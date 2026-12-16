@@ -66,11 +66,10 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `b5560d8` otevírá v preview detail trasy a paketu v pravém kontextovém
   panelu místo Leaflet popupu; detail nodu zůstává ukotvený v dialogu vpravo.
   Změna je na betě v buildu `20261216-1807-b5560d8`.
-- Poslední evidovaný beta build je `20261216-1807-b5560d8` s první kostrou
-  2.0 Preview, levou navigací, sbalitelným správcem vrstev a pravým
-  kontextovým panelem. Nasazen pouze frontend, health ok a MQTT připojené.
-  Návrat je evidován jako `20261216T180705Z`. Produkce je vedena samostatně
-  v evidenci nasazení.
+- Poslední evidovaný beta build je `20261216-2022-408d036`. Plné nasazení
+  oprav po auditu zahrnuje správce podkladů, omezení Preview na betu
+  a hlášení zkráceného archivu. Health po zahřátí ok, MQTT připojené.
+  Release `20261216T202234Z` je v evidenci nasazení.
 
 ## Otevři a porovnej
 
