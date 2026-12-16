@@ -1146,7 +1146,7 @@ async function openPacketDetail(route, archiveOccurrences) {
     console.error("Výskyty paketu se nepodařilo načíst", error);
   }
   if (!occurrences.length) occurrences = [route];
-  if (isMobileSheet()) {
+  if (FORCE_MOBILE_SHEET || (isMobileSheet() && !previewContextActive())) {
     showMobileSheet(packetDetailHtml(occurrences));
     bindPacketActions(elements.mobileSheetContent, occurrences, closeMobileSheet);
     return;
@@ -1237,7 +1237,7 @@ function detailPopupAnchor() {
 
 function openRouteDetail(route, latlng = null) {
   if (!route?.points?.length) return;
-  if (isMobileSheet()) {
+  if (FORCE_MOBILE_SHEET || (isMobileSheet() && !previewContextActive())) {
     openRouteSheet(route);
     return;
   }
@@ -4728,15 +4728,22 @@ const initialHudCollapsed = storedHudCollapsed == null
 hud.classList.toggle("collapsed", initialHudCollapsed);
 hudToggle.setAttribute("aria-expanded", String(!initialHudCollapsed));
 
-hudToggle.addEventListener("click", () => {
-  const collapsed = hud.classList.toggle("collapsed");
+function setHudCollapsed(collapsed) {
+  hud.classList.toggle("collapsed", collapsed);
   hudToggle.setAttribute("aria-expanded", String(!collapsed));
+}
+
+hudToggle.addEventListener("click", () => {
+  const collapsed = !hud.classList.contains("collapsed");
+  setHudCollapsed(collapsed);
   settings.set(settingKeys.hudCollapsed, collapsed);
 });
 
 function setActivityVisible(show) {
   activityPanel.hidden = !show;
-  document.querySelector("#activity-toggle-label").textContent = show ? t("activity.hide") : t("activity.show");
+  document.querySelector("#activity-toggle-label").textContent = show && !previewContextActive()
+    ? t("activity.hide")
+    : t("activity.show");
   activityToggle.setAttribute("aria-pressed", String(show));
   if (show) {
     feedState.autoPaused = false;
@@ -4809,6 +4816,10 @@ async function revealSearchObserver(observer) {
   const position = observerPosition(observer);
   if (!position) return;
   map.flyTo([position.lat, position.lon], Math.max(map.getZoom(), 11), { duration: 0.7 });
+  if (previewContextActive() && mobileSheetQuery.matches) {
+    showMobileSheet(observerPopupHtml(observer, position));
+    return;
+  }
   L.popup({ className: "observer-popup", maxWidth: 320, minWidth: 250, autoPan: true })
     .setLatLng([position.lat, position.lon])
     .setContent(observerPopupHtml(observer, position))
@@ -5054,29 +5065,18 @@ function restoreMapAfterResume() {
   });
 }
 
-const previewDesktopQuery = window.matchMedia("(min-width: 701px)");
-
-function syncPreviewMode() {
-  if (!PREVIEW_MODE) return;
-  if (!previewDesktopQuery.matches) {
-    previewShell?.unmount();
-    if (feedState.mode === "live") syncFeedModeUi();
-    return;
-  }
-  if (!previewShell) {
-    previewShell = createPreviewShell({
-      doc: document,
-      initialWindowMs: state.routeWindowMs,
-      onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
-    });
-  }
+if (PREVIEW_MODE) {
+  previewShell = createPreviewShell({
+    doc: document,
+    mobileQuery: mobileSheetQuery,
+    initialWindowMs: state.routeWindowMs,
+    onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
+    setHudCollapsed,
+    setActivityVisible,
+    closeContext: closePreviewContext,
+  });
   previewShell.mount();
   if (feedState.mode === "live") syncFeedModeUi();
-}
-
-if (PREVIEW_MODE) {
-  syncPreviewMode();
-  previewDesktopQuery.addEventListener?.("change", syncPreviewMode);
 }
 
 const initialWindow = parseRouteWindowParam(INITIAL_PARAMS.get("window"));

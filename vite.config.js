@@ -42,9 +42,9 @@ export default defineConfig({
   plugins: [changelogPlugin()],
   server: {
     proxy: {
-      // The public beta enriches the node catalog with telemetry.
+      // These endpoints belong to LiveMap and are available on the public beta.
       ...(process.env.VITE_BETA === "1" ? {
-        "^/api/nodes(?:\\?|$)": {
+        "^/api/(?:nodes|elevation|terrain/\\d{1,2}/\\d+/\\d+\\.png)(?:\\?|$)": {
           target: "https://mapa.meshcore.cz",
           changeOrigin: true,
           rewrite: path => "/beta" + path,

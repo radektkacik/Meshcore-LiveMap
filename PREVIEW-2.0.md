@@ -1,7 +1,8 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
 Stav k 16. 12. 2026. První kostra je na betě v buildu
-`20261216-1807-b5560d8` pod `?preview=2` (zatím jen desktop).
+`20261216-1807-b5560d8` pod `?preview=2`. Veřejná beta má zatím desktopové
+Preview. Mobilní rozvržení je připravené lokálně.
 Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
@@ -15,8 +16,7 @@ aniž by se změnilo výchozí rozhraní, uložené volby nebo stávající API.
   historie, LOS, pokrytí, export i detail nodu zůstávají napojené na stejné
   kontrolery a uložené klíče.
 - **Volitelný režim.** Výchozí UI zůstává beze změny. Preview se zapíná
-  parametrem `?preview=2` (později i uloženou volbou v nastavení) a na malých
-  obrazovkách se zatím nepoužívá, dokud nebude hotový mobilní layout.
+  parametrem `?preview=2` (později i uloženou volbou v nastavení).
 - **Postupné kroky.** Každá část musí projít stávajícími testy, Chromium E2E
   a krátkou kontrolou na veřejné betě.
 
@@ -53,18 +53,29 @@ později k němu přibude vlastní rozsah a přehrávání historie.
   `state.routeWindowMs` a sdílený odkaz přenáší i nové hodnoty `window=15m`
   a `window=6h`.
 
+### Rozvržení do 700 px
+
+- Hledání je v horní liště pod ovládáním motivu, jazyka a nastavení.
+- Vrstvy, Nody a Aktivita jsou na začátku spodní navigace. Další nástroje
+  jsou dostupné vodorovným posunem.
+- Vrstvy, seznam nodů a Aktivita střídají jeden spodní prostor. Detail
+  nodu, trasy či paketu se otevře nad navigací a po zavření vrací přístup
+  k předchozímu panelu. Otočení displeje zachová otevřený seznam a filtry.
+- Hlavní dotykové prvky mají nejméně 44 px a hlavní panely nepoužívají
+  rozmazání pozadí.
+
 ## 3. Vizuální systém
 
-- **Typografie:** Manrope pro ovládání a obsah, DM Mono pro čísla, časy,
-  identifikátory a metrické popisky. Zachovat nastavení velikosti písma přes
-  `--font-scale` a `html[data-font-size]`.
-- **Barvy:** vycházet ze stávajících tokenů `--paper`, `--line`, `--muted`,
-  `--green`, `--shadow` a chybových/semafořících barev zdraví a tierů.
-  Nepřidávat novou paletu; v preview sjednotit průsvitnost povrchů, rámečky
-  a stínování panelů.
-- **Tvary a rytmus:** velké panely 14 px, vnitřní karty 10–12 px, ovládací
-  prvky 7–8 px; základní rytmus 4/8/12/16 px. Akční cíle na mobilu alespoň
-  44 px.
+- **Typografie:** při volbě Normální má rozhraní dvě základní velikosti
+  písma Manrope. Běžný text, popisky i ovládání mají 14 px, nadpisy a hlavní
+  hodnoty 17 px. Poznámky se odlišují barvou, stav a akce váhou písma.
+  Identifikátory mohou zůstat neproporcionální. Volba velikosti písma dál
+  škáluje ovládání i obsah a hledání na mobilu má minimum 16 px.
+- **Barvy:** světlý a tmavý motiv mají společná pravidla pro panely,
+  vnořené sekce a zvýraznění aktivního režimu. Ploché ovládací prvky v
+  navigaci zvýrazňují aktivní panel zeleně.
+- **Odsazení:** navigace a horní lišta mají zaoblení 16 px, vnitřní
+  ovládání 8–10 px. Hlavní dotykové cíle mají alespoň 44 px.
 - **Stavy:** aktivní prvek používá zelenou (`--green`) nebo modrou podle
   významu; novinky zůstávají označené zelenou tečkou
   (`settings-new-dot`, `settings-new-dot-corner`) a stav se ukládá do
@@ -102,8 +113,8 @@ později k němu přibude vlastní rozsah a přehrávání historie.
    rychlé přepínání výsledků hledání a filtrů bez ztráty rozepsaného stavu.
 4. **Časová osa a živý feed (33–34).** Vlastní rozsah, pauza/krok přehrávání,
    nový feed s filtry a jasným oddělením živých a archivních dat.
-5. **Mobil a motivy (35–36).** Spodní navigace, vysouvací detail, větší
-   dotykové cíle, úsporné vykreslování a kontrola obou motivů.
+5. **Mobil a motivy (35–36).** Lokálně funguje spodní navigace, vysouvací
+   detail a větší dotykové cíle. Zbývá ověření obou motivů na telefonu a betě.
 6. **Migrace a beta (37–38).** Uložená volba preview jen na betě, bezpečná
    migrace `meshcore*` klíčů a rychlý návrat na výchozí rozhraní.
 
@@ -115,4 +126,5 @@ později k němu přibude vlastní rozsah a přehrávání historie.
   1280×720 a 1440×900.
 - Přepnutí časového okna v preview aktualizuje mapu, štítek i sdílený odkaz.
 - Změna jazyka, motivu a velikosti písma funguje i v preview.
-- Na mobilu se preview zatím nepoužije a zůstane výchozí rozhraní.
+- Mobilní Preview poskytuje přístup k nástrojům i v šířce 320 px a zachová
+  rozpracované filtry při otočení telefonu.
