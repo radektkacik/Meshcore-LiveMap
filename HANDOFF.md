@@ -39,6 +39,9 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `df8641d` doplňuje bod 16: popisky nadmořské výšky na hlavních vrstevnicích
   Zimní mapy a opravu pořadí vkládání stínování/vrstevnic nad fill vrstvy
   podkladu. Změna je na betě v buildu `20261216-1629-fa87965`.
+- `213476a` lokálně vyčleňuje správce mapových podkladů do
+  `src/basemap-manager.js` (bod 13). Chování podkladů a Zimních vrstev zůstává
+  zachované; změna čeká na nasazení na betu.
 - Poslední evidovaný beta build je `20261216-1629-fa87965` s výškovými popisky
   vrstevnic. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
   evidován jako `20261216T162917Z`. Produkce je vedena samostatně v evidenci
@@ -71,12 +74,12 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-4. **Body 13, 14 a 2.0 Preview.** Dále vyčlenit správce mapových podkladů,
-   oddělit mapové vrstvy od modelu a připravit návrh volitelné 2.0 Preview
-   (kontextový panel, časová osa, navigace). Analytiku a replay rozvíjet podle
-   ROADMAP-2.0.md.
+4. **Bod 13 je hotový lokálně (`213476a`) a čeká na nasazení na betu.**
+   Dále oddělit mapové vrstvy od modelu (bod 14) a připravit návrh volitelné
+   2.0 Preview (kontextový panel, časová osa, navigace). Analytiku a replay
+   rozvíjet podle ROADMAP-2.0.md.
 
-Při ověření `df8641d` prošlo 328 testů Node.js, 3 byly přeskočeny, 5 testů
+Při ověření `213476a` prošlo 332 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
