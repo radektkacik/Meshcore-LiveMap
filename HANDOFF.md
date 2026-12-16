@@ -24,9 +24,9 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   Rastrové podklady a archivní souhrny spojů používají Leaflet. U MapLibre
   prošel výběr živé i archivní trasy v Chromium. Statické čárkování je
   hotové, pohyblivé čárkování zbývá.
-- Poslední evidovaný beta build je `20261216-0859-a4ce9ac`. Nasazen pouze
-  frontend, health ok a MQTT připojené. Návrat je evidován jako
-  `20261216T085956Z`. Produkce je vedena samostatně v evidenci nasazení.
+- Poslední evidovaný beta build je `20261216-1155-1cbebab` s bodem 18.
+  Nasazen pouze frontend, health ok a MQTT připojené. Návrat je evidován jako
+  `20261216T115556Z`. Produkce je vedena samostatně v evidenci nasazení.
 
 ## Otevři a porovnej
 
@@ -41,18 +41,19 @@ Otevři stejnou sadu parametrů na adrese `http://127.0.0.1:5173/`.
 
 ## Kde navázat
 
-1. **Bod 18 původní roadmapy.** Přidat samostatné volby pro reliéf a vrstevnice.
-   Zimní paleta má být použitelná v odlehčené variantě přímo z UI.
-2. **Body 20 a 22.** Porovnat Canvas a MapLibre nad stejným podkladem s více
+Bod 18 je hotový na betě: Zimní mapa má v HUD samostatné přepínače Stínování
+a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrstev.
+
+1. **Body 20 a 22.** Porovnat Canvas a MapLibre nad stejným podkladem s více
    trasami a doplnit pohyblivé čárkování. Zatím proběhla krátká zkouška s
    jednou trasou. Odečet zahrnoval pořízení snímku a mezi běhy kolísal.
-3. **Body 19, 21 a 23.** Podle výsledků vyzkoušet nody a clustery ve WebGL
+2. **Body 19, 21 a 23.** Podle výsledků vyzkoušet nody a clustery ve WebGL
    a vybrat cílový renderer.
-4. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
+3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
    a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
-U předchozího beta buildu prošlo 309 testů Node.js, 3 byly přeskočeny.
-Prošlo také 5 testů nasazení, beta build a 2 cílené scénáře Chromium.
+Při ověření bodu 18 prošlo 311 testů Node.js, 3 byly přeskočeny.
+Prošlo také 5 testů nasazení, beta build a krátký test v Chromium.
 Pro malé kroky uživatel preferuje krátké ověření. Před commitem dodrž
 AGENTS.md. Pro testy s localhostem mohou být potřeba odpovídající
 oprávnění sandboxu. Testy lze spouštět v dočasné kopii zdrojů bez

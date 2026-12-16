@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T115556Z` – frontend `20261216-1155-1cbebab`, samostatné přepínače stínování a vrstevnic Zimní mapy. Bez restartu. Ověřeno zobrazení a uložení voleb, obě varianty bez výškových vrstev i samostatné zapnutí stínování a vrstevnic. Health ok, MQTT připojeno. Návrat na `20261216-0859-a4ce9ac` přes `--rollback-frontend 20261216T115556Z`.
 - `20261216T085956Z` – frontend `20261216-0859-a4ce9ac`, volitelný renderer MapLibre přímo nad modelem tras. Bez restartu. Chromium ověřilo načtení rendereru a mapy, health ok, MQTT připojeno. Návrat přes `--rollback-frontend 20261216T085956Z`.
 - `20261216T072404Z` – frontend `20261216-0724-1fe32a9`, Zimní mapa s omezeným rozlišením plátna a volitelným režimem bez výškových vrstev. Bez restartu. Health ok, MQTT připojeno. Chromium ověřilo poměr pixelů 1 při DPR 2 a funkční načtení obou variant. Návrat přes `--rollback-frontend 20261216T072404Z`.
 - `20261216T071746Z` – frontend `20261216-0717-f27c166`, zimní přehled s méně výškovými operacemi. Bez restartu. Health ok, MQTT připojeno. Chromium při zoomu 8 nepožádalo o výškové dlaždice, při zoomu 13 je úspěšně načetlo. Návrat přes `--rollback-frontend 20261216T071746Z`.

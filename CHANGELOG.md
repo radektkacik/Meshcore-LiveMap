@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-16 — Samostatné vrstvy Zimní mapy
+- Prostředí: beta
+- Build: 20261216-1155-1cbebab
+- Zimní mapa má samostatné přepínače Stínování a Vrstevnice. Volby se pamatují; obě vypnuté dávají odlehčenou variantu bez výškových vrstev.
+
 ## 2026-12-16 — Zimní mapa
 - Prostředí: beta
 - Build: 20261216-0654-0ba5ceb

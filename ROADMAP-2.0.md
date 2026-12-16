@@ -36,7 +36,7 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. První verze Zimní mapy běží na betě. |
 | 16 | Vrstevnice jsou na betě, zbývají výškové kóty a popisky nadmořské výšky. |
 | 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
-| 18 | **Nejbližší změna.** Samostatné přepínače stínování a vrstevnic, později viditelnost a průhlednost tematických vrstev. Základní mapa zůstává výchozí. |
+| 18 | Samostatné přepínače stínování a vrstevnic jsou na betě. Volby se ukládají; obě vypnuté dávají odlehčenou variantu Zimní palety. Základní mapa zůstává výchozí; později viditelnost a průhlednost tematických vrstev. |
 | 19 | Vyzkoušet WebGL vrstvy nodů a observerů nad společným modelem. |
 | 20 | Volitelný MapLibre renderer tras na betě čte přímo model. Podporuje živé a archivní trasy, výběr, statické čárkování a odmazávání po úsecích. Zbývá pohyblivé čárkování a porovnání při větším množství tras. |
 | 21 | Optimalizovat clustery, hustotu a prioritizaci popisků při přiblížení. |
