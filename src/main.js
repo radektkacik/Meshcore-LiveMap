@@ -3,6 +3,7 @@ import { createPacketStream } from "./packet-stream.js";
 import { createLivePackets } from "./live-packets.js";
 import { createRouteAnimationController } from "./route-animation-controller.js";
 import { createBasemapManager } from "./basemap-manager.js";
+import { createMapLayers } from "./map-layers.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -461,37 +462,30 @@ async function updateWinterLayerOptions(nextRelief, nextContours) {
   }
 }
 
-const nodeLayer = L.layerGroup().addTo(map);
-const routeLayer = L.layerGroup().addTo(map);
-const companionTraceLayer = L.layerGroup().addTo(map);
-const observerLayer = L.layerGroup();
-const selectedRouteLayer = L.layerGroup().addTo(map);
-const neighborLayer = L.layerGroup();
-map.createPane("snrLabelPane");
-map.getPane("snrLabelPane").style.zIndex = "450";
-map.getPane("snrLabelPane").style.pointerEvents = "none";
-const snrLabelLayer = L.layerGroup().addTo(map);
+const {
+  nodeLayer,
+  routeLayer,
+  companionTraceLayer,
+  observerLayer,
+  selectedRouteLayer,
+  neighborLayer,
+  snrLabelLayer,
+  nodeLabelLayer,
+  healthLayer,
+  routeRenderer,
+  routeSvgRenderer,
+  setRouteLayerVisible,
+  setSelectedRouteLayerVisible,
+  setObserverLayerVisible,
+  setNeighborLayerVisible,
+} = createMapLayers({ L, map });
 let snrLabelTimer = null;
 let snrLabelSignature = "";
 if (routesSuppressed()) {
-  map.removeLayer(routeLayer);
-  map.removeLayer(selectedRouteLayer);
+  setRouteLayerVisible(false);
+  setSelectedRouteLayerVisible(false);
 }
 elements.hideRoutesToggle.checked = state.hideRoutes;
-const nodeLabelLayer = L.layerGroup().addTo(map);
-const healthLayer = L.layerGroup().addTo(map);
-const routeRenderer = L.canvas({ padding: 0.3, tolerance: 8 });
-const routeSvgRenderer = L.svg({ padding: 0.3 });
-routeRenderer._dashOffset = 0;
-routeRenderer._fillStroke = function fillStroke(ctx, layer) {
-  ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset + (layer.options.routeTrimOffset ?? 0) : 0;
-  L.Canvas.prototype._fillStroke.call(this, ctx, layer);
-};
-const canvasFillStroke = L.Canvas.prototype._fillStroke;
-L.Canvas.prototype._fillStroke = function fillStroke(ctx, layer) {
-  if (layer.options?.webglHitOnly && map.getContainer().classList.contains("webgl-markers-active")) return;
-  canvasFillStroke.call(this, ctx, layer);
-};
 
 const { liveRouteErasureEnabled, updateRouteErasure, updateRouteAnimation } =
   createRouteAnimationController({ state, map, routeLayer, routeRenderer, perf });
@@ -1096,11 +1090,11 @@ async function setObserversVisible(on) {
   state.showObservers = Boolean(on);
   elements.observersToggle.checked = state.showObservers;
   if (!state.showObservers) {
-    map.removeLayer(observerLayer);
+    setObserverLayerVisible(false);
     scheduleWebGLMarkers();
     return;
   }
-  observerLayer.addTo(map);
+  setObserverLayerVisible(true);
   await loadObservers();
   renderObservers();
 }
@@ -1217,7 +1211,7 @@ function showPacketOnMap(occurrences) {
   const newest = occurrences[0];
   const hash = newest?.packetHash || String(newest?.id || "").split(":")[0];
   clearSelectedLayers();
-  if (map.hasLayer(routeLayer)) map.removeLayer(routeLayer);
+  setRouteLayerVisible(false);
   state.packetFocus = { hash, count: occurrences.length };
   state.selectedRouteId = newest?.id || null;
   state.selectedRouteHashBytes = newest?.hashBytes || 0;
@@ -1893,7 +1887,7 @@ async function openNodeInfoDialog(node) {
 
 function clearNeighborFocus() {
   neighborLayer.clearLayers();
-  if (map.hasLayer(neighborLayer)) map.removeLayer(neighborLayer);
+  setNeighborLayerVisible(false);
   state.neighborFocusKey = null;
   elements.neighborFocusBar.hidden = true;
 }
@@ -1946,7 +1940,7 @@ function showNodeNeighborsOnMap(node) {
     ).addTo(neighborLayer);
     bounds.extend([neighbor.lat, neighbor.lon]);
   }
-  neighborLayer.addTo(map);
+  setNeighborLayerVisible(true);
   map.fitBounds(bounds, { maxZoom: 11, padding: [40, 40] });
   state.neighborFocusKey = key;
   elements.neighborFocusTitle.textContent = t("node.neighborsTitle");
@@ -2302,13 +2296,13 @@ function routesSuppressed() {
 function applyRouteVisibility() {
   const hidden = routesSuppressed();
   if (hidden) {
-    if (map.hasLayer(routeLayer)) map.removeLayer(routeLayer);
-    if (map.hasLayer(selectedRouteLayer)) map.removeLayer(selectedRouteLayer);
+    setRouteLayerVisible(false);
+    setSelectedRouteLayerVisible(false);
     snrLabelLayer.clearLayers();
     snrLabelSignature = "";
   } else {
-    if (!state.packetFocus && !map.hasLayer(routeLayer)) routeLayer.addTo(map);
-    if (!map.hasLayer(selectedRouteLayer)) selectedRouteLayer.addTo(map);
+    if (!state.packetFocus) setRouteLayerVisible(true);
+    setSelectedRouteLayerVisible(true);
     scheduleSnrLabels(150);
   }
   updateRouteAnimation();
