@@ -36,12 +36,13 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   Na reálných datech byl ale marker preview pomalejší než původní Leaflet kvůli
   souběhu skrytého Leaflet hit-testu a MapLibre WebGL vrstev, proto byl beta
   build `20261216-1553-f73eb03` vrácen rollbackem `20261216T160154Z`.
-- `df8641d` lokálně doplňuje bod 16: popisky nadmořské výšky na hlavních
-  vrstevnicích Zimní mapy a opravu pořadí vkládání stínování/vrstevnic nad
-  fill vrstvy podkladu. Změna čeká na nasazení na betu.
-- Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
-  čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
-  připojené. Produkce je vedena samostatně v evidenci nasazení.
+- `df8641d` doplňuje bod 16: popisky nadmořské výšky na hlavních vrstevnicích
+  Zimní mapy a opravu pořadí vkládání stínování/vrstevnic nad fill vrstvy
+  podkladu. Změna je na betě v buildu `20261216-1629-fa87965`.
+- Poslední evidovaný beta build je `20261216-1629-fa87965` s výškovými popisky
+  vrstevnic. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
+  evidován jako `20261216T162917Z`. Produkce je vedena samostatně v evidenci
+  nasazení.
 
 ## Otevři a porovnej
 
@@ -62,9 +63,9 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
    Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
    animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
-2. **Bod 16 je hotový lokálně (`df8641d`) a čeká na nasazení na betu.**
+2. **Bod 16 je hotový na betě v buildu `20261216-1629-fa87965`.**
    Výškové popisky vrstevnic a oprava pořadí terénních vrstev jsou ověřené
-   na Krkonoších v prohlížeči; po nasazení doplnit CHANGELOG a RELEASES.
+   na Krkonoších v prohlížeči i na veřejné betě.
 3. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód zůstává
    v historii (`0617254`), ale overlay přes Leaflet Canvas je na reálných datech
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet

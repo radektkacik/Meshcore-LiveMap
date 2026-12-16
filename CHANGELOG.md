@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-16 — Výškové popisky vrstevnic
+- Prostředí: beta
+- Build: 20261216-1629-fa87965
+- Zimní mapa zobrazuje na hlavních vrstevnicích popisky nadmořské výšky (např. `1200 m`). Stínování a vrstevnice se nově kreslí nad fill vrstvami podkladu, takže jsou lépe vidět.
+
 ## 2026-12-16 — Pohyblivé čárkování MapLibre preview
 - Prostředí: beta
 - Build: 20261216-1520-3e132bf
