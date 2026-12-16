@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T211003Z` – frontend `20261216-2110-0b1458d`, pravý panel Aktivity v Preview. Bez restartu. Chromium ověřilo přepnutí mezi Historií a Trasami na mapě, health ok a MQTT připojeno. Návrat přes `--rollback-frontend 20261216T211003Z`.
 - `20261216T210247Z` – frontend `20261216-2102-189a024`, postranní seznam nodů a sdílení nastavení mapy v Preview. Bez restartu. Chromium ověřilo otevření panelu na betě, health ok a MQTT připojeno. Návrat přes `--rollback-frontend 20261216T210247Z`.
 - `20261216T202234Z` – plné nasazení `20261216-2022-408d036`. Opravy přepínání podkladů, omezení Preview a experimentálních markerů, hlášení limitu archivu. Od zastavení po úspěšný probe 15,88 s. Health po zahřátí ok, MQTT připojeno. Chromium ověřilo `truncated: true` při limitu jednoho záznamu.
 - `20261216T180705Z` – frontend `20261216-1807-b5560d8`, 2.0 Preview: pravý kontextový panel pro detail trasy a paketu (detail nodu byl ukotvený již dříve), výchozí Leaflet popupy zůstávají beze změny. Bez restartu. Ověřeno verzí, health ok, build stamp, přítomností skrytého kontextového panelu a čtyřmi sekcemi správce vrstev bez chyby stránky; cílený E2E test ověřil otevření detailu paketu i trasy v tomto panelu. Návrat na `20261216-1742-925dca1` přes `--rollback-frontend 20261216T180705Z`.

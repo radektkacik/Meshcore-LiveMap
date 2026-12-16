@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261216-2102-189a024` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261216-2110-0b1458d` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -810,3 +810,6 @@ výškových vrstev. Běžné odkazy a produkční volby zůstávají kompatibil
 Panel nodů a sdílení pohledu jsou na betě v buildu `20261216-2102-189a024`.
 Prošlo 347 testů Node.js (3 přeskočeny), 5 testů nasazení, beta build a
 7 scénářů Preview v Chromium. Veřejná beta ověřena otevřením panelu.
+
+Panel Aktivity v Preview je na betě v buildu `20261216-2110-0b1458d`.
+Chromium ověřilo přepnutí na Historii a návrat k trasám na mapě.
