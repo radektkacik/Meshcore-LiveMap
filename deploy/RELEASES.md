@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T071746Z` – frontend `20261216-0717-f27c166`, zimní přehled s méně výškovými operacemi. Bez restartu. Health ok, MQTT připojeno. Chromium při zoomu 8 nepožádalo o výškové dlaždice, při zoomu 13 je úspěšně načetlo. Návrat přes `--rollback-frontend 20261216T071746Z`.
 - `20261216T065433Z` – plné nasazení `20261216-0654-0ba5ceb`. Diagnostika workeru a resolveru, Zimní mapa a prototyp rendereru MapLibre. Od zastavení po úspěšný probe 12,9 s. Health po zahřátí ok, MQTT připojeno. Chromium načetlo Zimní mapu i výškové dlaždice.
 
 ### Beta 2026-12-15

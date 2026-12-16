@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261216-0654-0ba5ceb` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261216-0717-f27c166` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -556,7 +556,7 @@ Build pro betu prošel. Vizuální ověření, čárkování a srovnání výkon
 Beta build `20261216-0654-0ba5ceb` nasazen 16. 12. 2026. Chromium ověřilo
 aktivní Zimní mapu a 52 úspěšných odpovědí výškových dlaždic při zoomu 12.
 
-Po zpětné vazbě z bety se lokální Zimní mapa připravuje paralelním načtením
+Po zpětné vazbě se Zimní mapa v beta buildu `20261216-0717-f27c166` připravuje paralelním načtením
 MapLibre, stylu a modulu vrstevnic. Stínování začíná od zoomu 9 a vrstevnice
 od zoomu 13, aby přehled mapy vyžadoval méně výškových dlaždic a výpočtů.
 Provozní přínos ještě nebyl změřen.
