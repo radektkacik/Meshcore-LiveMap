@@ -12,6 +12,13 @@ export function routeAnimationFps(routeCount) {
     : NORMAL_ROUTE_ANIMATION_FPS;
 }
 
+export const ROUTE_DASH_SPEED_MS = 75;
+export const ROUTE_DASH_PHASE_PX = 16;
+
+export function routeDashOffset(timestampMs) {
+  return -((timestampMs / ROUTE_DASH_SPEED_MS) % ROUTE_DASH_PHASE_PX);
+}
+
 export function erasedRouteHops(hops, elapsedMs) {
   if (elapsedMs >= LIVE_ROUTE_DRAW_MS) return hops;
   if (elapsedMs < ROUTE_HOLD_MS || hops <= 1) return 0;

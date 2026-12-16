@@ -68,3 +68,44 @@ for (const renderer of ["canvas", "maplibre"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("maplibre dashes move only while route animation is enabled", async ({ page, app }) => {
+  await page.clock.install({ time: new Date("2026-06-15T12:00:00Z") });
+  await page.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({ json: emptyStyle }));
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(app.origin + "/beta/?base=vector&anim=canvas&routeRenderer=maplibre" + center);
+  const map = page.locator("#map");
+  await expect(map.locator(".maplibregl-canvas")).toBeVisible();
+  await expect.poll(() => app.streams.size).toBe(1);
+  const bounds = await map.boundingBox();
+  const clip = {
+    x: Math.round(bounds.x + bounds.width / 2 - 20),
+    y: Math.round(bounds.y + bounds.height / 2 - 12),
+    width: 40, height: 24,
+  };
+  async function routeVisible() {
+    const screenshot = await page.screenshot({ clip });
+    const { data, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 0; i < data.length; i += info.channels) {
+      if (data[i + 2] > data[i] + 30 && data[i + 2] > data[i + 1] + 12) return true;
+    }
+    return false;
+  }
+  sendPacket([...app.streams][0]);
+  await expect.poll(routeVisible, { intervals: [20, 40, 80], timeout: 5000 }).toBe(true);
+
+  const movingA = await page.screenshot({ clip });
+  await page.clock.runFor(750);
+  const movingB = await page.screenshot({ clip });
+  expect(Buffer.compare(movingA, movingB)).not.toBe(0);
+
+  await page.locator("#animation-toggle").uncheck();
+  await expect(page.locator("#animation-toggle")).not.toBeChecked();
+  await page.clock.runFor(100);
+  const pausedA = await page.screenshot({ clip });
+  await page.clock.runFor(750);
+  const pausedB = await page.screenshot({ clip });
+  expect(Buffer.compare(pausedA, pausedB)).toBe(0);
+  expect(errors).toEqual([]);
+});

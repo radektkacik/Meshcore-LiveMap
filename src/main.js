@@ -4757,7 +4757,7 @@ function syncRoutePresentationCore(now = nowMs()) {
     .filter((route) => routeVisibleIn(viewport, route))
     .slice(0, MAX_LIVE_RENDERED);
   previewRoutes = renderedRoutes;
-  const preview = mapLibreRoutePreview?.update(map.hasLayer(routeLayer) ? previewRoutes : [], { erase: eraseRoutes, now: frameTime });
+  const preview = mapLibreRoutePreview?.update(map.hasLayer(routeLayer) ? previewRoutes : [], { erase: eraseRoutes, animate: state.animationEnabled, now: frameTime });
   const leafletRoutes = preview ? [] : renderedRoutes;
   const desiredById = new Map(leafletRoutes.map((route) => [route.id, route]));
   for (const [routeId, rendered] of state.activeRoutes) {
@@ -5524,7 +5524,9 @@ async function start() {
       setInterval(() => {
         const archive = state.routeWindowMs !== 0;
         const ready = mapLibreRoutePreview.update(map.hasLayer(routeLayer) ? previewRoutes : [], {
-          archive, erase: !archive && liveRouteErasureEnabled(),
+          archive,
+          erase: !archive && liveRouteErasureEnabled(),
+          animate: !archive && state.animationEnabled,
         });
         if (archive && !state.archiveLinkMode) {
           const hasLeafletRoutes = state.archiveRendered.size > 0;

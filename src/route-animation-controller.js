@@ -1,4 +1,4 @@
-import { erasedRouteHops, LIVE_ROUTE_DRAW_MS, routeAnimationFps, routeTrimDashOffset } from "./route-animation.js";
+import { erasedRouteHops, LIVE_ROUTE_DRAW_MS, routeAnimationFps, routeDashOffset, routeTrimDashOffset } from "./route-animation.js";
 
 export function createRouteAnimationController({ state, map, routeLayer, routeRenderer, perf }) {
   let routeAnimationFrame = null;
@@ -48,7 +48,7 @@ export function createRouteAnimationController({ state, map, routeLayer, routeRe
     const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
     if (timestamp - lastRouteAnimationAt >= targetInterval) {
       const canvas = state.animationMode !== "svg";
-      if (canvas) routeRenderer._dashOffset = -((timestamp / 75) % 16);
+      if (canvas) routeRenderer._dashOffset = routeDashOffset(timestamp);
       for (const [id, rendered] of state.activeRoutes) {
         if (!rendered.erasure) continue;
         if (timestamp - rendered.erasure.shownAt >= LIVE_ROUTE_DRAW_MS) {

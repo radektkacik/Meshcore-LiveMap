@@ -8,6 +8,7 @@ import {
   createRouteErasePlan,
   erasedRouteHops,
   routeAnimationFps,
+  routeDashOffset,
   routeTrimDashOffset,
 } from "../src/route-animation.js";
 
@@ -49,6 +50,13 @@ test("erasing a route leaves disconnected sections separate", () => {
   assert.equal(first.end, second.start);
   assert.deepEqual(first.points, [[50, 14], [50, 15]]);
   assert.deepEqual(second.points, [[51, 16], [52, 16]]);
+});
+
+test("the shared dash phase moves forward over one 16px live cycle", () => {
+  assert.equal(routeDashOffset(0), -0);
+  assert.equal(routeDashOffset(750), -10);
+  assert.equal(routeDashOffset(1200), -0);
+  assert.equal(routeDashOffset(1875), -9);
 });
 
 test("the dash phase counts the removed screen distance through turns and zoom changes", () => {
