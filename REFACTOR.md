@@ -774,9 +774,13 @@ ovládání, aktivní okno, časové okno uvnitř levého panelu, přepínání 
 Vrstvy i vypnutí preview na mobilu.
 
 Commit `651f319` přidává levou navigační kolejnici s přesunutými nástroji
-a přepínačem Vrstvy; panel lze v preview skrýt a znovu zobrazit. Při ověření
-`651f319` prošlo `npm run check` (343 úspěšných testů, 3 přeskočené,
-5/5 deploy testů, build) a `npm run test:e2e` (34/34 scénářů Chromium).
-Na veřejné betě build `20261216-1736-651f319` ověřil health `ok`, MQTT,
-správný build stamp, přesun nástrojů do levé lišty, přepínání panelu Vrstvy
-i časové okno uvnitř panelu bez chyby stránky.
+a přepínačem Vrstvy; panel lze v preview skrýt a znovu zobrazit. Commit
+`925dca1` potom v preview seskupuje ovládání v levém panelu do čtyř
+sbalitelných sekcí (Podklad mapy, Nody a zdraví, Trasy a provoz, Legenda
+a stav) pomocí wrapperu a placeholders, takže při vypnutí preview se všechny
+prvky vrátí do původního pořadí. Při ověření `925dca1` prošlo `npm run check`
+(343 úspěšných testů, 3 přeskočené, 5/5 deploy testů, build)
+a `npm run test:e2e` (35/35 scénářů Chromium). Na veřejné betě build
+`20261216-1742-925dca1` ověřil health `ok`, MQTT, správný build stamp
+a čtyři sekce správce vrstev s ovládacími prvky uvnitř levého panelu bez chyby
+stránky.

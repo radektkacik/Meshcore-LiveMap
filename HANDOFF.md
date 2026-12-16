@@ -59,11 +59,14 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `651f319` přidává levou navigační kolejnici s přesunutými nástroji (Nody,
   Aktivita, Statistiky, LOS, Pokrytí, Export, Kniha návštěv) a přepínačem
   Vrstvy pro skrytí či zobrazení levého panelu s filtry a časovým oknem.
-  Změna je na betě v buildu `20261216-1736-651f319`.
-- Poslední evidovaný beta build je `20261216-1736-651f319` s první kostrou
-  2.0 Preview a levou navigací. Nasazen pouze frontend, health ok a MQTT
-  připojené. Návrat je evidován jako `20261216T173606Z`. Produkce je vedena
-  samostatně v evidenci nasazení.
+- `925dca1` sjednocuje ovládání v levém panelu do sbalitelných sekcí
+  Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Při zúžení
+  na mobilní šířku se preview vypne a původní prvky se vrátí do výchozího
+  pořadí. Změna je na betě v buildu `20261216-1742-925dca1`.
+- Poslední evidovaný beta build je `20261216-1742-925dca1` s první kostrou
+  2.0 Preview, levou navigací a sbalitelným správcem vrstev. Nasazen pouze
+  frontend, health ok a MQTT připojené. Návrat je evidován jako
+  `20261216T174227Z`. Produkce je vedena samostatně v evidenci nasazení.
 
 ## Otevři a porovnej
 
@@ -97,14 +100,14 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    Vrstvy, renderery, observery, popisky, markery nodů a zdravotní odznaky
    jsou vyčleněné.
 5. **2.0 Preview má návrh v `PREVIEW-2.0.md` a první kostru na betě v buildu
-   `20261216-1736-651f319` pod `?preview=2` (jen desktop), včetně levé
-   navigační kolejnice a přepínače Vrstvy.** Další krok po zpětné vazbě:
-   plná navigace a správce vrstev (28–29), kontextový panel, seznam nodů
-   a filtry (30–32), vlastní rozsah a nový feed (33–34), mobilní layout a
-   motivy (35–36), uložená volba a migrace nastavení (37–38). Analytiku
-   a replay rozvíjet podle ROADMAP-2.0.md.
+   `20261216-1742-925dca1` pod `?preview=2` (jen desktop), včetně levé
+   navigační kolejnice, přepínače Vrstvy a sbalitelných sekcí správce vrstev.**
+   Další krok: kontextový panel, seznam nodů, hledání a filtry (30–32),
+   vlastní rozsah a nový feed (33–34), mobilní layout a motivy (35–36),
+   uložená volba a migrace nastavení (37–38). Analytiku a replay rozvíjet
+   podle ROADMAP-2.0.md.
 
-Při ověření `651f319` prošlo 343 testů Node.js, 3 byly přeskočeny, 5 testů
+Při ověření `925dca1` prošlo 343 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 34 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
