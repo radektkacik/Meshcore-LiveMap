@@ -30,8 +30,84 @@ export function createPreviewShell({
   const timeLabel = doc.querySelector("#preview-time-label");
   const modeGroup = doc.querySelector("#preview-timeline-modes");
   const buttons = [...timeline.querySelectorAll("[data-preview-window-ms]")];
+  const baseBlock = hud.querySelector("#base-layer-buttons")?.closest(".filter-block");
+  const hashBlock = hud.querySelector("#size-toggle-1")?.closest(".filter-block");
+  const rolesBlock = hud.querySelector("#role-toggle-repeater")?.closest(".filter-block");
+  const nodeLabels = hud.querySelector("#node-labels-toggle")?.closest(".packet-filter");
+  const photosRow = hud.querySelector(".photo-filter-row");
+  const telemetryFilter = hud.querySelector(".telemetry-filter-with-info");
+  const healthBlock = hud.querySelector("#health-status-block");
+  const inactiveFilter = hud.querySelector("#inactive-only-toggle")?.closest(".packet-filter");
+  const otherTypes = hud.querySelector("#other-types-toggle")?.closest(".packet-filter");
+  const animationFilter = hud.querySelector("#animation-toggle")?.closest(".packet-filter");
+  const eraseFilter = hud.querySelector("#route-erase-toggle")?.closest(".packet-filter");
+  const hideRoutes = hud.querySelector("#hide-routes-toggle")?.closest(".packet-filter");
+  const companionTrace = hud.querySelector(".companion-trace-block");
+  const legend = hud.querySelector(".legend");
+  const viewerLine = hud.querySelector(".viewer-line");
+  const layerSections = [
+    { key: "base", labelKey: "preview.sectionBase", elements: [baseBlock] },
+    {
+      key: "nodes",
+      labelKey: "preview.sectionNodes",
+      elements: [hashBlock, rolesBlock, nodeLabels, photosRow, telemetryFilter, healthBlock, inactiveFilter],
+    },
+    {
+      key: "routes",
+      labelKey: "preview.sectionRoutes",
+      elements: [otherTypes, animationFilter, eraseFilter, hideRoutes, companionTrace],
+    },
+    { key: "legend", labelKey: "preview.sectionLegend", elements: [legend, viewerLine] },
+  ]
+    .map((section) => ({ ...section, elements: section.elements.filter(Boolean) }))
+    .filter((section) => section.elements.length);
   let mounted = false;
   let currentWindowMs = Number(initialWindowMs) || 0;
+  let layerWrapper = null;
+  let layerRootMarker = null;
+  const layerPlaceholders = [];
+
+  function mountLayerSections() {
+    if (layerWrapper || !layerSections.length) return;
+    const first = layerSections[0].elements[0];
+    const parent = first?.parentNode;
+    if (!parent) return;
+    layerRootMarker = doc.createComment("preview-layers");
+    parent.insertBefore(layerRootMarker, first);
+    layerWrapper = doc.createElement("div");
+    layerWrapper.className = "preview-layer-sections";
+    for (const section of layerSections) {
+      const details = doc.createElement("details");
+      details.className = "preview-layer-section";
+      details.open = true;
+      details.dataset.previewLayerSection = section.key;
+      const summary = doc.createElement("summary");
+      summary.textContent = t(section.labelKey);
+      details.appendChild(summary);
+      for (const element of section.elements) {
+        const placeholder = doc.createComment(`preview-layer-${section.key}`);
+        element.parentNode.insertBefore(placeholder, element);
+        layerPlaceholders.push({ element, placeholder });
+        details.appendChild(element);
+      }
+      layerWrapper.appendChild(details);
+    }
+    parent.insertBefore(layerWrapper, layerRootMarker);
+  }
+
+  function unmountLayerSections() {
+    if (!layerWrapper) return;
+    for (const { element, placeholder } of layerPlaceholders) {
+      if (!placeholder.parentNode) continue;
+      placeholder.parentNode.insertBefore(element, placeholder);
+      placeholder.parentNode.removeChild(placeholder);
+    }
+    layerPlaceholders.length = 0;
+    layerWrapper.remove();
+    layerWrapper = null;
+    if (layerRootMarker?.parentNode) layerRootMarker.parentNode.removeChild(layerRootMarker);
+    layerRootMarker = null;
+  }
 
   function syncLayersToggle() {
     if (!layersToggle) return;
@@ -89,6 +165,7 @@ export function createPreviewShell({
     if (search && search.parentNode !== searchSlot) searchSlot.appendChild(search);
     if (status && status.parentNode !== statusSlot) statusSlot.appendChild(status);
     if (mapActions && mapActions.parentNode !== navSlot) navSlot.appendChild(mapActions);
+    mountLayerSections();
     topbar.hidden = false;
     nav.hidden = false;
     timeline.hidden = false;
@@ -100,7 +177,8 @@ export function createPreviewShell({
 
   function unmount() {
     if (!mounted) return;
-    for (const { element, parent, next } of originals) {
+    unmountLayerSections();
+    for (const { element, parent, next } of [...originals].reverse()) {
       if (!parent) continue;
       if (next && next.parentNode === parent) parent.insertBefore(element, next);
       else parent.appendChild(element);

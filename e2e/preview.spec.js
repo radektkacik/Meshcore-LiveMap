@@ -21,6 +21,13 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await map.locator("#preview-layers-toggle").click();
   await expect(map.locator("#hud")).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
+  await expect(map.locator(".preview-layer-section")).toHaveCount(4);
+  await expect(map.locator('[data-preview-layer-section="base"] summary')).toContainText("Podklad mapy");
+  await expect(map.locator('[data-preview-layer-section="nodes"] #node-labels-toggle')).toBeVisible();
+  await expect(map.locator('[data-preview-layer-section="routes"] #hide-routes-toggle')).toBeVisible();
+  await map.locator('[data-preview-layer-section="legend"] summary').click();
+  await expect(map.locator('[data-preview-layer-section="legend"]')).not.toHaveAttribute("open");
+  await map.locator('[data-preview-layer-section="legend"] summary').click();
   const timelineBox = await map.locator("#preview-timeline").boundingBox();
   const hudBox = await map.locator("#hud").boundingBox();
   expect(timelineBox.x).toBeGreaterThanOrEqual(hudBox.x);
@@ -41,6 +48,30 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await map.locator(".node-detail-close").click();
 });
 
+test("preview restores the default controls when the viewport becomes narrow", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?anim=canvas&preview=2");
+  await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  await map.setViewportSize({ width: 390, height: 844 });
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  await expect(map.locator("#preview-topbar")).toBeHidden();
+  await expect(map.locator("#preview-nav")).toBeHidden();
+  await expect(map.locator(".preview-layer-sections")).toHaveCount(0);
+  await expect(map.locator("#hud .node-search")).toBeAttached();
+  await expect(map.locator("#hud .map-actions")).toBeAttached();
+  const order = await map.evaluate(() => {
+    const body = document.querySelector("#hud .hud-body");
+    const children = [...body.children];
+    return {
+      headerFirst: document.querySelector("#hud")?.firstElementChild?.classList.contains("hud-header"),
+      statusBeforeMetrics: children.indexOf(document.querySelector(".status-line")) < children.indexOf(document.querySelector(".metrics")),
+      searchBeforeActions: children.indexOf(document.querySelector(".node-search")) < children.indexOf(document.querySelector(".map-actions")),
+      actionsBeforeBase: children.indexOf(document.querySelector(".map-actions")) < children.indexOf(document.querySelector("#base-layer-buttons")?.closest(".filter-block")),
+    };
+  });
+  expect(order).toEqual({ headerFirst: true, statusBeforeMetrics: true, searchBeforeActions: true, actionsBeforeBase: true });
+});
+
 test("preview stays off on narrow screens", async ({ map }) => {
   await map.setViewportSize({ width: 390, height: 844 });
   const base = map.url().split("?")[0];
@@ -50,6 +81,7 @@ test("preview stays off on narrow screens", async ({ map }) => {
   await expect(map.locator("#preview-topbar")).toBeHidden();
   await expect(map.locator("#preview-nav")).toBeHidden();
   await expect(map.locator("#preview-timeline")).toBeHidden();
+  await expect(map.locator(".preview-layer-sections")).toHaveCount(0);
   await expect(map.locator("#hud .map-actions")).toHaveCount(1);
   await map.locator("#hud-toggle").click();
   await expect(map.locator("#hud .map-actions")).toBeVisible();
