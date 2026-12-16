@@ -112,7 +112,7 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
 Při ověření `b5560d8` prošlo 343 testů Node.js, 3 byly přeskočeny, 5 testů
-nasazení, build a 34 scénářů Chromium. Pro malé kroky uživatel preferuje
+nasazení, build a 36 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
 kopii zdrojů bez provozních souborů a se symlinkem na nainstalované
