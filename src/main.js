@@ -12,6 +12,7 @@ import {
   observerPosition as resolveObserverPosition,
 } from "./observer-map-layer.js";
 import { createNodeLabelLayer } from "./node-label-layer.js";
+import { createNodeMapLayer, nodeMarkerStyle, nodeStackRank } from "./node-map-layer.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -495,6 +496,36 @@ const nodeLabelLayerController = createNodeLabelLayer({
 });
 const scheduleNodeLabels = nodeLabelLayerController.schedule;
 const rebuildNodeLabels = nodeLabelLayerController.rebuild;
+const nodeMapLayer = createNodeMapLayer({
+  L,
+  map,
+  state,
+  layer: nodeLayer,
+  healthLayer,
+  now: nowMs,
+  isActive: (node, now) => nodeIsActive(node, now, NODE_ACTIVE_MS),
+  passesFilters: nodePassesFilters,
+  tooltipContent: nodeTooltip,
+  popupContent: (entry) => nodePopup(entry.node, nodeIsActive(entry.node, nowMs(), NODE_ACTIVE_MS)),
+  onPopupOpen: (event, entry) => setupNodePopup(event.popup, entry.node),
+  onClick: handleNodeMarkerClick,
+  afterRefresh: scheduleOpenNodePopupRefresh,
+  healthSnapshot: nodeHealthSnapshot,
+  healthStatus: nodeHealthStatusCode,
+  healthSampleText: nodeHealthSampleText,
+  healthIcon: batteryStatusIcon,
+  locale: getLocale,
+});
+const {
+  add: addNodeMarker,
+  applyMembership: applyNodeMembership,
+  applyStackOrder: applyNodeStackOrder,
+  applyStyle: applyNodeStyle,
+  refreshPresentation: refreshNodePresentation,
+  remove: removeNodeMarker,
+  reveal: revealNodeMarker,
+  syncHealthBadges,
+} = nodeMapLayer;
 let snrLabelTimer = null;
 let snrLabelSignature = "";
 if (routesSuppressed()) {
@@ -505,17 +536,6 @@ elements.hideRoutesToggle.checked = state.hideRoutes;
 
 const { liveRouteErasureEnabled, updateRouteErasure, updateRouteAnimation } =
   createRouteAnimationController({ state, map, routeLayer, routeRenderer, perf });
-
-function roleColor(role) {
-  if (role === "repeater") return "#3b91d9";
-  if (role === "companion") return "#21aa79";
-  if (role === "room") return "#718097";
-  if (role === "sensor") return "#ab5cc8";
-  return "#3b91d9";
-}
-
-const TOP_TIER_COLOR = "#df5064";
-const SECOND_TIER_COLOR = "#efa438";
 
 function nodeHealthStatusCode(node) {
   const status = String(node?.health?.batteryStatus || "").toLowerCase();
@@ -555,38 +575,6 @@ function nodeHealthMatchesFilter(node, filter) {
   if (filter === "below-ok") return status === "warn" || status === "critical";
   if (filter === "problem") return status === "warn" || status === "critical" || status === "stale";
   return status === filter;
-}
-
-function nodeHealthMapTitle(node) {
-  const { health, battery, temperature } = nodeHealthSnapshot(node);
-  if (!health) return "";
-  const status = nodeHealthStatusCode(node);
-  return [
-    battery == null ? null : `${t("node.battery")}: ${formatDecimal(battery / 1000, 2)} V`,
-    status === "unknown" ? t("common.unknown") : t(`node.healthBattery.${status}`),
-    temperature == null ? null : `${t("node.temperature")}: ${formatDecimal(temperature, 1)} °C`,
-    nodeHealthSampleText(node),
-  ].filter(Boolean).join(" · ");
-}
-
-function nodeMarkerStyle(node, tier) {
-  const color = roleColor(node.role);
-  const isNew = isNewNode(node, nowMs());
-  const base = {
-    radius: node.role === "repeater" || node.role === "companion" ? 7 : 6,
-    color: isNew ? "#f59e0b" : "#202a33",
-    fillColor: color,
-    fillOpacity: 1,
-    opacity: 1,
-    weight: isNew ? 3 : 1,
-  };
-  if (tier === "top") {
-    return { ...base, fillColor: TOP_TIER_COLOR };
-  }
-  if (tier === "second") {
-    return { ...base, fillColor: SECOND_TIER_COLOR };
-  }
-  return base;
 }
 
 async function copyText(text) {
@@ -947,7 +935,7 @@ function buildNodeMarkerFeatures() {
   for (const entry of state.nodeMarkers) {
     const node = entry.node;
     if (!validCoords(node.lat, node.lon) || !nodePassesFilters(node)) continue;
-    const style = nodeMarkerStyle(node, entry.tier);
+    const style = nodeMarkerStyle(node, entry.tier, nowMs());
     features.push({
       type: "Feature",
       properties: {
@@ -2508,48 +2496,6 @@ function scheduleOpenNodePopupRefresh(entry) {
   }, 400);
 }
 
-function refreshNodePresentation(entry) {
-  const { marker, node } = entry;
-  entry.active = nodeIsActive(node, nowMs(), NODE_ACTIVE_MS);
-  if (validCoords(node.lat, node.lon)) marker.setLatLng([node.lat, node.lon]);
-  marker.setTooltipContent(() => nodeTooltip(node));
-  applyNodeStyle(entry, entry.tier);
-  syncNodeHealthBadge(entry);
-  const role = node.role || "unknown";
-  if (entry.stackRole !== role) {
-    entry.stackRole = role;
-    if (nodeLayer.hasLayer(marker)) applyNodeStackOrder();
-  }
-  scheduleOpenNodePopupRefresh(entry);
-}
-
-const NODE_ROLE_RANK = { repeater: 0, companion: 1, room: 2, sensor: 3, unknown: 4 };
-const NODE_TIER_RANK = { top: 0, second: 1 };
-
-function nodeStackRank(entry) {
-  return (NODE_TIER_RANK[entry.tier] ?? 2) * 10 + (NODE_ROLE_RANK[entry.node.role] ?? 9);
-}
-
-let nodeStackSignature = "";
-
-function applyNodeStackOrder() {
-  const visible = state.nodeMarkers
-    .filter((entry) => entry.shown && nodeLayer.hasLayer(entry.marker))
-    .sort((a, b) => nodeStackRank(b) - nodeStackRank(a)
-      || String(a.node.name || "").localeCompare(String(b.node.name || ""), getLocale())
-      || String(a.node.public_key || "").localeCompare(String(b.node.public_key || "")));
-  const signature = visible.map((entry) => `${entry.node.public_key}:${entry.node.role || ""}:${entry.tier || ""}`).join(",");
-  if (signature === nodeStackSignature) return;
-  nodeStackSignature = signature;
-  // Lowest priority first leaves top-tier markers on top of the canvas.
-  for (const entry of visible) entry.marker.bringToFront();
-}
-
-function applyNodeStacking(entry) {
-  if (entry.tier) applyNodeStackOrder();
-  else entry.marker.bringToBack();
-}
-
 const NODE_STACK_PX = 10;
 
 function nodeStackEntries(entry) {
@@ -2632,51 +2578,6 @@ function nodePassesFilters(node) {
   return true;
 }
 
-function syncNodeHealthBadge(entry) {
-  const node = entry?.node;
-  const shouldShow = Boolean(state.healthOnly
-    && node
-    && node.health
-    && validCoords(node.lat, node.lon)
-    && nodePassesFilters(node));
-  if (!shouldShow) {
-    if (entry?.healthMarker) {
-      healthLayer.removeLayer(entry.healthMarker);
-      entry.healthMarker = null;
-    }
-    return;
-  }
-  const status = nodeHealthStatusCode(node);
-  const title = nodeHealthMapTitle(node);
-  const icon = L.divIcon({
-    className: "node-health-map-icon",
-    html: `<span class="node-health-map-badge ${status}" title="${escapeHtml(title)}">${batteryStatusIcon(status)}</span>`,
-    iconAnchor: [-4, 4],
-    iconSize: [20, 20],
-  });
-  const latlng = [node.lat, node.lon];
-  if (entry.healthMarker) {
-    entry.healthMarker.setLatLng(latlng);
-    entry.healthMarker.setIcon(icon);
-    return;
-  }
-  entry.healthMarker = L.marker(latlng, {
-    icon,
-    interactive: false,
-    keyboard: false,
-    zIndexOffset: 1000,
-  }).addTo(healthLayer);
-}
-
-function syncHealthBadges() {
-  if (!state.healthOnly) {
-    healthLayer.clearLayers();
-    for (const entry of state.nodeMarkers) entry.healthMarker = null;
-    return;
-  }
-  for (const entry of state.nodeMarkers) syncNodeHealthBadge(entry);
-}
-
 let companionTraceController = null;
 
 function renderCompanionTrace(pathKeys, outcome = null) {
@@ -2714,77 +2615,25 @@ function renderCompanionTrace(pathKeys, outcome = null) {
   }
 }
 
-function addNodeMarker(node) {
-  const active = nodeIsActive(node, nowMs(), NODE_ACTIVE_MS);
-  const entry = { active, healthMarker: null, marker: null, node, shown: false, stackRole: node.role || "unknown", styleKey: nodeStyleKey(node, null), tier: null };
-  const marker = L.circleMarker([node.lat, node.lon], {
-    ...nodeMarkerStyle(node, null),
-    pane: "markerPane",
-    className: "node-circle-marker",
-    webglHitOnly: true,
-  })
-    .bindTooltip(() => nodeTooltip(node), {
-      className: "node-tooltip",
-    })
-    .on("tooltipopen", (event) => {
-      const image = event.tooltip.getElement()?.querySelector(".node-tooltip-photo");
-      if (!image) return;
-      const hideBroken = () => image.remove();
-      if (image.complete && image.naturalWidth === 0) hideBroken();
-      else image.addEventListener("error", hideBroken, { once: true });
-    })
-    .bindPopup(() => nodePopup(entry.node, nodeIsActive(entry.node, nowMs(), NODE_ACTIVE_MS)), {
-      className: "node-popup",
-      maxWidth: 380,
-      minWidth: 300,
-    })
-    .on("popupopen", (event) => {
-      const root = event.popup.getElement();
-      if (root) {
-        L.DomEvent.disableClickPropagation(root);
-        L.DomEvent.disableScrollPropagation(root);
-      }
-      setupNodePopup(event.popup, entry.node);
-    })
-    .on("click", (event) => {
-      L.DomEvent.stopPropagation(event);
-      if (companionTraceController?.isSelecting()) {
-        companionTraceController.addHop(node);
-        return;
-      }
-      if (state.coverageMode) {
-        marker.closePopup();
-        void handleCoverageClick(marker.getLatLng());
-        return;
-      }
-      if (state.losMode) {
-        marker.closePopup();
-        void handleLosClick(marker.getLatLng(), node);
-        return;
-      }
-      const stack = nodeStackEntries(entry);
-      if (stack.length > 1) openNodeStack(stack, marker.getLatLng());
-      else openNodeFromMap(entry);
-    });
-  marker.off("click", marker._openPopup, marker);
-  const key = node.public_key?.toUpperCase();
-  const allowed = nodePassesFilters(node);
-  if (allowed) marker.addTo(nodeLayer);
-  entry.marker = marker;
-  entry.shown = allowed;
-  state.nodeMarkers.push(entry);
-  if (key) state.nodeMarkerByKey.set(key, entry);
-  if (allowed) applyNodeStacking(entry);
-  syncNodeHealthBadge(entry);
-  return entry;
-}
-
-function revealNodeMarker(entry) {
-  if (!nodeLayer.hasLayer(entry.marker)) {
-    entry.marker.addTo(nodeLayer);
-    entry.shown = true;
-    applyNodeStacking(entry);
+function handleNodeMarkerClick(_event, entry) {
+  const { marker, node } = entry;
+  if (companionTraceController?.isSelecting()) {
+    companionTraceController.addHop(node);
+    return;
   }
+  if (state.coverageMode) {
+    marker.closePopup();
+    void handleCoverageClick(marker.getLatLng());
+    return;
+  }
+  if (state.losMode) {
+    marker.closePopup();
+    void handleLosClick(marker.getLatLng(), node);
+    return;
+  }
+  const stack = nodeStackEntries(entry);
+  if (stack.length > 1) openNodeStack(stack, marker.getLatLng());
+  else openNodeFromMap(entry);
 }
 
 function findNodeEntry(key) {
@@ -2867,36 +2716,6 @@ function shareUrlForNode(node) {
   return buildShareUrl(node);
 }
 
-function nodeStyleKey(node, tier) {
-  return `${node.role || "unknown"}:${tier || "none"}:${isNewNode(node, nowMs()) ? "new" : "old"}`;
-}
-
-function applyNodeStyle(entry, tier) {
-  entry.tier = tier || null;
-  const styleKey = nodeStyleKey(entry.node, entry.tier);
-  if (entry.styleKey === styleKey) return;
-  entry.styleKey = styleKey;
-  entry.marker.setStyle(nodeMarkerStyle(entry.node, entry.tier));
-}
-
-function applyNodeMembership() {
-  const bounds = map.getBounds().pad(NODE_CULL_PAD);
-  for (const entry of state.nodeMarkers) {
-    const allowed = nodePassesFilters(entry.node);
-    const shouldShow = allowed
-      && (entry.marker.isPopupOpen() || bounds.contains([entry.node.lat, entry.node.lon]));
-    const shown = nodeLayer.hasLayer(entry.marker);
-    if (shouldShow && !shown) {
-      entry.marker.addTo(nodeLayer);
-      entry.shown = true;
-      applyNodeStacking(entry);
-    } else if (!shouldShow && shown) {
-      nodeLayer.removeLayer(entry.marker);
-      entry.shown = false;
-    }
-  }
-}
-
 function updateHealthLegend() {
   for (const element of document.querySelectorAll(".legend-health")) {
     element.hidden = !state.healthOnly;
@@ -2971,10 +2790,7 @@ function syncNodes(nodes) {
       if (entry) refreshNodePresentation(entry);
       else addNodeMarker(node);
     } else if (entry) {
-      nodeLayer.removeLayer(entry.marker);
-      if (entry.healthMarker) healthLayer.removeLayer(entry.healthMarker);
-      state.nodeMarkerByKey.delete(key);
-      state.nodeMarkers = state.nodeMarkers.filter((candidate) => candidate !== entry);
+      removeNodeMarker(entry);
     }
   }
   if (moved.size) scheduleRoutePositionRefresh(moved);
