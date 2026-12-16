@@ -13,6 +13,8 @@ import {
 } from "./observer-map-layer.js";
 import { createNodeLabelLayer } from "./node-label-layer.js";
 import { createNodeMapLayer, nodeMarkerStyle, nodeStackRank } from "./node-map-layer.js";
+import { previewModeFromParams } from "./preview-mode.js";
+import { createPreviewShell } from "./preview-shell.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -190,6 +192,8 @@ function appPath(path) {
 const { getResponse, getJsonWithResponse, getJson, postJson } = createApiClient(appPath);
 
 const INITIAL_PARAMS = new URLSearchParams(location.search);
+const PREVIEW_MODE = previewModeFromParams(INITIAL_PARAMS);
+let previewShell = null;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
 const ALL_HEALTH_STATUSES = ["full", "ok", "warn", "critical", "stale"];
@@ -2667,16 +2671,25 @@ function applyInitialNode() {
 
 function routeWindowParam(windowMs) {
   if (windowMs === 300000) return "5m";
+  if (windowMs === 900000) return "15m";
   if (windowMs === 3600000) return "1h";
+  if (windowMs === 21600000) return "6h";
   if (windowMs === 86400000) return "24h";
   return null;
 }
 
 function parseRouteWindowParam(value) {
-  const aliases = { live: 0, "5m": 300000, "1h": 3600000, "24h": 86400000 };
+  const aliases = {
+    live: 0,
+    "5m": 300000,
+    "15m": 900000,
+    "1h": 3600000,
+    "6h": 21600000,
+    "24h": 86400000,
+  };
   if (typeof value === "string" && Object.hasOwn(aliases, value)) return aliases[value];
   const number = Number(value);
-  return [0, 300000, 3600000, 86400000].includes(number) ? number : null;
+  return [0, 300000, 900000, 3600000, 21600000, 86400000].includes(number) ? number : null;
 }
 
 function buildShareUrl(node = null) {
@@ -4161,6 +4174,7 @@ async function setRouteWindow(windowMs) {
   for (const button of elements.windowButtons) {
     button.classList.toggle("active", Number(button.dataset.windowMs) === state.routeWindowMs);
   }
+  previewShell?.syncWindow(state.routeWindowMs);
   clearSelectedRoute();
   if (!requestedWindowMs) {
     state.archiveLoading = false;
@@ -4966,6 +4980,29 @@ function restoreMapAfterResume() {
     map.invalidateSize(false);
     applyRouteVisibility();
   });
+}
+
+const previewDesktopQuery = window.matchMedia("(min-width: 701px)");
+
+function syncPreviewMode() {
+  if (!PREVIEW_MODE) return;
+  if (!previewDesktopQuery.matches) {
+    previewShell?.unmount();
+    return;
+  }
+  if (!previewShell) {
+    previewShell = createPreviewShell({
+      doc: document,
+      initialWindowMs: state.routeWindowMs,
+      onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
+    });
+  }
+  previewShell.mount();
+}
+
+if (PREVIEW_MODE) {
+  syncPreviewMode();
+  previewDesktopQuery.addEventListener?.("change", syncPreviewMode);
 }
 
 const initialWindow = parseRouteWindowParam(INITIAL_PARAMS.get("window"));

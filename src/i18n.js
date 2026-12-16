@@ -4,6 +4,15 @@ const LOCALES = ["cs", "en"];
 const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
+  "preview.badge": "2.0 Preview",
+  "preview.timeLabel": "Čas",
+  "preview.timeWindow": "Časové okno tras",
+  "preview.window": "Časové okno",
+  "preview.live": "Živě",
+  "preview.window15m": "15 min",
+  "preview.window1h": "1 h",
+  "preview.window6h": "6 h",
+  "preview.window24h": "24 h",
   "photos.comments": "Komentáře",
   "photos.commentsEmpty": "Zatím bez komentářů.",
   "photos.commentsError": "Akce se nezdařila. Zkus to prosím znovu za chvíli.",
@@ -711,6 +720,15 @@ const cs = {
 };
 
 const en = {
+  "preview.badge": "2.0 Preview",
+  "preview.timeLabel": "Time",
+  "preview.timeWindow": "Route time window",
+  "preview.window": "Time window",
+  "preview.live": "Live",
+  "preview.window15m": "15 min",
+  "preview.window1h": "1 h",
+  "preview.window6h": "6 h",
+  "preview.window24h": "24 h",
   "photos.comments": "Comments",
   "photos.commentsEmpty": "No comments yet.",
   "photos.commentsError": "Something went wrong. Please try again shortly.",

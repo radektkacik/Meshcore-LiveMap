@@ -34,6 +34,23 @@
     <button id="archive-focus-close" type="button"></button>
   </div>
 
+  <div id="preview-topbar" class="preview-topbar" hidden>
+    <div id="preview-header-slot" class="preview-topbar-header"></div>
+    <span id="preview-version-badge" class="preview-version-badge" aria-hidden="true">2.0 Preview</span>
+    <div id="preview-search-slot" class="preview-topbar-search"></div>
+    <div id="preview-status-slot" class="preview-topbar-status"></div>
+  </div>
+  <nav id="preview-timeline" class="preview-timeline" aria-label="Časové okno tras" hidden>
+    <span id="preview-time-label" class="preview-timeline-label">Čas</span>
+    <div id="preview-timeline-modes" class="preview-timeline-modes" role="group" aria-label="Časové okno">
+      <button type="button" data-preview-window-ms="0" class="active" aria-pressed="true">Živě</button>
+      <button type="button" data-preview-window-ms="900000" aria-pressed="false">15 min</button>
+      <button type="button" data-preview-window-ms="3600000" aria-pressed="false">1 h</button>
+      <button type="button" data-preview-window-ms="21600000" aria-pressed="false">6 h</button>
+      <button type="button" data-preview-window-ms="86400000" aria-pressed="false">24 h</button>
+    </div>
+  </nav>
+
   <section id="hud" class="hud" aria-label="Ovládání mapy">
           <header class="hud-header">
             <button id="hud-toggle" class="logo-button settings-new-dot-anchor christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
