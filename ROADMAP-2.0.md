@@ -38,7 +38,7 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
 | 18 | Samostatné přepínače stínování a vrstevnic jsou na betě. Volby se ukládají; obě vypnuté dávají odlehčenou variantu Zimní palety. Základní mapa zůstává výchozí; později viditelnost a průhlednost tematických vrstev. |
 | 19 | Vyzkoušet WebGL vrstvy nodů a observerů nad společným modelem. |
-| 20 | Volitelný MapLibre renderer tras na betě čte přímo model. Podporuje živé a archivní trasy, výběr, čárkování a odmazávání po úsecích. Pohyblivé čárkování je hotové lokálně (`c866801`) a čeká na nasazení na betu; porovnání při 60–80 trasách je v REFACTOR.md. |
+| 20 | Volitelný MapLibre renderer tras na betě čte přímo model. Podporuje živé a archivní trasy, výběr, pohyblivé čárkování a odmazávání po úsecích (beta build `20261216-1520-3e132bf`); porovnání při 60–80 trasách je v REFACTOR.md. |
 | 21 | Optimalizovat clustery, hustotu a prioritizaci popisků při přiblížení. |
 | 22 | Hotovo krátkým měřením lokálně: stejný podklad, geometrie a 60–80 tras v Chromiu se softwarovým WebGL na desktopu i mobilu; Canvas zůstal rychlejší. Čísla jsou v REFACTOR.md, měření na skutečném GPU může výsledek upřesnit. |
 | 23 | Pro 2.0 zůstává výchozí Leaflet Canvas, MapLibre je volitelný experiment na betě. Cesta bez WebGL zůstává zachovaná. |

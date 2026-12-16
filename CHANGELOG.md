@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-16 — Pohyblivé čárkování MapLibre preview
+- Prostředí: beta
+- Build: 20261216-1520-3e132bf
+- Volitelný MapLibre renderer tras (`?routeRenderer=maplibre`) kreslí pohyblivé čárkování živých tras stejnou rychlostí jako výchozí Leaflet Canvas. Archivní trasy zůstávají statické. Výchozí renderer zůstává Leaflet Canvas; MapLibre preview je experiment dostupný na betě.
+
 ## 2026-12-16 — Samostatné vrstvy Zimní mapy
 - Prostředí: beta
 - Build: 20261216-1155-1cbebab

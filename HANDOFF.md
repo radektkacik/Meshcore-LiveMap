@@ -22,18 +22,19 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `a4ce9ac` nasazuje volitelný renderer MapLibre přímo nad modelem tras.
   Geometrii připravuje při změně dat a aktualizuje viditelné úseky.
   Rastrové podklady a archivní souhrny spojů používají Leaflet.
-- `c866801` lokálně doplňuje pohyblivé čárkování MapLibre pomocí vlastní
+- `c866801` doplňuje pohyblivé čárkování MapLibre pomocí vlastní
   WebGL2 vrstvy se stejnou fází jako Leaflet Canvas. Původní vrstva zůstává
   jako neviditelný cíl výběru a záložní statické čárkování při selhání
   shaderu. Živé i archivní trasy, výběr a zimní podklad jsou ověřené
-  v Chromiu; změna zatím není nasazená na betě.
+  v Chromiu; změna je na betě v buildu `20261216-1520-3e132bf`.
 - Porovnání bodu 22 se 60–80 trasami nad stejným podkladem a se softwarovým
   WebGL (desktop i mobil) neukázalo přínos MapLibre nad Leaflet Canvas.
   Výchozím rendererem proto zůstává Leaflet Canvas a MapLibre je volitelný
   experiment na betě; čísla jsou v REFACTOR.md.
-- Poslední evidovaný beta build je `20261216-1155-1cbebab` s bodem 18.
-  Nasazen pouze frontend, health ok a MQTT připojené. Návrat je evidován jako
-  `20261216T115556Z`. Produkce je vedena samostatně v evidenci nasazení.
+- Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
+  čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
+  připojené. Návrat je evidován jako `20261216T152059Z`. Produkce je vedena
+  samostatně v evidenci nasazení.
 
 ## Otevři a porovnej
 
@@ -51,10 +52,9 @@ Otevři stejnou sadu parametrů na adrese `http://127.0.0.1:5173/`.
 Bod 18 je hotový na betě: Zimní mapa má v HUD samostatné přepínače Stínování
 a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrstev.
 
-1. **Body 20 a 22 jsou hotové lokálně (`c866801`) a čekají na nasazení
-   na betu.** Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně
-   zastavení animace a výběru trasy. Před nasazením je potřeba schválení
-   uživatele; po něm doplnit CHANGELOG.md a deploy/RELEASES.md.
+1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
+   Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
+   animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
 2. **Body 19, 21 a 23.** Prozatím zůstává výchozí Leaflet Canvas, MapLibre
    je volitelný experiment. Dál lze zkoušet nody a clustery ve WebGL,
    optimalizovat clustery a popisky a případně přehodnotit volbu po měření

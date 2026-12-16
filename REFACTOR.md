@@ -595,8 +595,8 @@ syntetickými pakety prošly 2 scénáře Chromium, 309 testů Node.js
 (3 přeskočeny), 5 testů nasazení a beta build. Na veřejné betě
 Chromium ověřilo načtení modulu a mapy bez chyby stránky.
 
-Pohyblivé čárkování MapLibre je připravené lokálně v commitu `c866801`
-(zatím nenasazené na betu). Trasy kreslí vlastní WebGL2 vrstva MapLibre:
+Pohyblivé čárkování MapLibre je v commitu `c866801` a na betě od buildu
+`20261216-1520-3e132bf`. Trasy kreslí vlastní WebGL2 vrstva MapLibre:
 segmenty a kulaté spoje se rozšiřují až v shaderu, barvy a šířky zůstávají
 shodné s Leaflet Canvas (živé 4 px / 6–10 px, archivní 2,5 px / 4–8 px).
 Fázový posun se předává jako uniform a řídí se stejnou funkcí
@@ -630,4 +630,5 @@ Lokální ověření `c866801`: `npm run check` (320 úspěšných testů, 3 př
 5/5 deploy testů, build) a `npm run test:e2e` (29/29 scénářů Chromium včetně
 pohybu čárek a zastavení animace). V prohlížeči byly nad syntetickými daty
 ověřeny živé i archivní trasy na vektorovém a zimním podkladu a výběr trasy
-přes transparentní vrstvu.
+přes transparentní vrstvu. Na veřejné betě build `20261216-1520-3e132bf`
+načetl MapLibre preview bez chyby stránky a archivní režim zobrazil 931 tras.
