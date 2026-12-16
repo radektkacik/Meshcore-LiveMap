@@ -632,3 +632,33 @@ pohybu čárek a zastavení animace). V prohlížeči byly nad syntetickými dat
 ověřeny živé i archivní trasy na vektorovém a zimním podkladu a výběr trasy
 přes transparentní vrstvu. Na veřejné betě build `20261216-1520-3e132bf`
 načetl MapLibre preview bez chyby stránky a archivní režim zobrazil 931 tras.
+
+Body 19 a 21 jsou připravené lokálně v commitu `0617254` (čekají na nasazení
+na betu). Experimentální renderer markerů se zapíná na betě parametrem
+`?markerRenderer=maplibre` na vektorovém nebo zimním podkladu. Nody kreslí
+MapLibre GeoJSON zdroj s clusterováním (`clusterRadius` 42 px,
+`clusterMaxZoom` 12): shluky mají vlastní kruhovou vrstvu a při dostupných
+glyfech i počet; kliknutí na shluk přes sdílený callback přiblíží mapu.
+Jednotlivé nody jsou data-driven kruhy se stejnými barvami, poloměry a obrysy
+jako v Leaflet modelu. Observeři mají v MapLibre vrstvy pro přibližné polygony
+25 km a jednotlivé body; DOM ikona observer clusteru zůstává v Leafletu.
+
+Interakce zůstávají v Leaflet Canvasu: kruhy nodů a observerů mají příznak
+`webglHitOnly`, takže Canvas je při aktivní WebGL vrstvě přeskočí při kreslení,
+ale jejich hit test, tooltipy, popupy, stackování i režimy LOS/pokrytí fungují
+dál. Při přepnutí třídy se Canvas překreslí, takže na rastrovém podkladu nebo
+při selhání MapLibre vrstvy se okamžitě vrátí viditelné Leaflet markery.
+
+Popisky nodů jsou nově prioritizované a řízené hustotou podle zoomu. Sdílený
+modul `node-label-layout.js` řadí kandidáty podle tieru, aktivity a role a
+greedy výběrem přeskakuje překrývající se obdélníky; limity jsou 32 / 55 / 90
+/ 140 / 210 / 400 popisků pro pásma zoomu 9–9,99 / 10–10,99 / 11–11,99 /
+12–12,99 / 13–13,99 / 14+. Hodnoty
+zdravotních popisků zůstávají s přesným DOM resolverem kolizí a jsou také
+řazené podle priority.
+
+Ověření `0617254`: `npm run check` (326 úspěšných testů, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+Cílené testy ověřují MapLibre vrstvy, prázdný Leaflet Canvas při aktivní
+WebGL vrstvě, klik na node i observera, shlukování, fallback na rastrový
+podklad a omezení hustoty popisků.

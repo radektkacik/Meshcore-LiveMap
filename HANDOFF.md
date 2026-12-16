@@ -31,6 +31,10 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   WebGL (desktop i mobil) neukázalo přínos MapLibre nad Leaflet Canvas.
   Výchozím rendererem proto zůstává Leaflet Canvas a MapLibre je volitelný
   experiment na betě; čísla jsou v REFACTOR.md.
+- `0617254` lokálně přidává experimentální WebGL vrstvy nodů a observerů
+  (`?markerRenderer=maplibre`), shlukování nodů a prioritizované řídší popisky.
+  Interakce a rastrový fallback zůstávají v Leafletu; změna čeká na nasazení
+  na betu.
 - Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
   čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
   připojené. Návrat je evidován jako `20261216T152059Z`. Produkce je vedena
@@ -55,15 +59,15 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
    Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
    animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
-2. **Body 19, 21 a 23.** Prozatím zůstává výchozí Leaflet Canvas, MapLibre
-   je volitelný experiment. Dál lze zkoušet nody a clustery ve WebGL,
-   optimalizovat clustery a popisky a případně přehodnotit volbu po měření
-   na skutečném GPU.
+2. **Body 19 a 21 jsou hotové lokálně (`0617254`) a čekají na nasazení
+   na betu.** Prozatím zůstává výchozí Leaflet Canvas, MapLibre je volitelný
+   experiment. Po nasazení ověřit markery a shluky na veřejné betě a případně
+   přehodnotit volbu po měření na skutečném GPU.
 3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
    a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
-Při ověření `c866801` prošlo 320 testů Node.js, 3 byly přeskočeny, 5 testů
-nasazení, build a 29 scénářů Chromium. Pro malé kroky uživatel preferuje
+Při ověření `0617254` prošlo 326 testů Node.js, 3 byly přeskočeny, 5 testů
+nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
 kopii zdrojů bez provozních souborů a se symlinkem na nainstalované
