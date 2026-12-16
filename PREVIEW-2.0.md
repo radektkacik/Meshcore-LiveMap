@@ -1,7 +1,7 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
 Stav k 16. 12. 2026. První kostra je na betě v buildu
-`20261216-1728-f660631` pod `?preview=2` (zatím jen desktop).
+`20261216-1736-651f319` pod `?preview=2` (zatím jen desktop).
 Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
@@ -39,10 +39,11 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 
 - **Horní lišta:** brand a utility (nastavení, motiv, jazyk, odkaz na web),
   globální hledání nodu/observeru/paketu/kanálu a stav připojení, MQTT a SSE.
-- **Levá část:** stávající nástroje (Nody, Aktivita, Statistiky, LOS, Pokrytí,
-  Export), časové okno a filtry vrstev/rolí/aktivity. Později je nahradí
-  kompaktní navigační kolejnice s otevíratelnými panely; správce vrstev
-  sjednotí podklad, Zimní vrstvy, role, zdraví a viditelnost do jednoho místa.
+- **Levá část:** navigační kolejnice s nástroji (Nody, Aktivita, Statistiky,
+  LOS, Pokrytí, Export, Kniha návštěv) a přepínačem Vrstvy. Pod ní je
+  otevíratelný panel s časovým oknem a filtry vrstev/rolí/aktivity. Později
+  panel sjednotí podklad, Zimní vrstvy, role, zdraví a viditelnost do
+  jednoho správce vrstev.
 - **Pravá část:** kontextový panel pro vybraný nod nebo trasu. Detail nodu se
   v preview režimu ukotví vpravo místo celoobrazovkového dialogu; záložky
   zůstávají Přehled, Fotky, Komentáře a Síť. Panel nesmí překrýt levé
@@ -79,7 +80,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 | Brand + utility | hlavička HUD | horní lišta, zachované akce a zelené tečky |
 | Hledání | uvnitř HUD | horní lišta, výsledky ukotvené pod polem |
 | Stav dat | uvnitř HUD | horní lišta vedle hledání |
-| Nástroje | mřížka tlačítek v HUD | levá část pod horní lištou |
+| Nástroje | mřížka tlačítek v HUD | levá navigační kolejnice pod horní lištou |
 | Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
 | Detail trasy | Leaflet popup | později stejný pravý panel |

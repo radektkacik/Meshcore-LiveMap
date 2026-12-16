@@ -758,22 +758,25 @@ správný build stamp a Zimní mapu s popisky, zapnutými observery
 a 119 zdravotními odznaky bez chyby stránky.
 
 Body 25–27 mají návrh v `PREVIEW-2.0.md` a první opt-in kostru v commitu
-`f013717`, na betě od buildu `20261216-1728-f660631`. Nový režim se zapíná
+`f013717`, na betě od buildu `20261216-1736-651f319`. Nový režim se zapíná
 parametrem `?preview=2` a na obrazovkách do 700 px se nepoužije, takže
 výchozí rozhraní zůstává beze změny. `src/preview-mode.js` validuje režim
 a mapuje časová okna; `src/preview-shell.js` přesune hlavičku, hledání a stav
-do horní lišty, zobrazí časové okno v levém panelu a při zúžení obrazovky umí
-prvky vrátit zpět; `src/styles/preview.css` drží veškeré nové styly pod
+do horní lišty, nástroje do levé navigační kolejnice, zobrazí časové okno
+v levém panelu a při zúžení obrazovky umí prvky vrátit zpět;
+`src/styles/preview.css` drží veškeré nové styly pod
 `html[data-preview="2"]`. Detail nodu se v preview ukotví vpravo a podklad
 zůstane vidět; výchozí HUD, dialogy a všechny `meshcore*` klíče jsou beze
 změny. Přibyly sdílené parametry `window=15m` a `window=6h`; stávající
 `5m`, `1h` a `24h` fungují dál. Testy `test/preview-mode.test.mjs` ověřují
 validaci parametru a mapování oken; `e2e/preview.spec.js` ověřuje přesun
-ovládání, aktivní okno, časové okno uvnitř levého panelu, nezakrytý levý panel
-i vypnutí preview na mobilu.
+ovládání, aktivní okno, časové okno uvnitř levého panelu, přepínání panelu
+Vrstvy i vypnutí preview na mobilu.
 
-Ověření `f660631`: `npm run check` (343 úspěšných testů, 3 přeskočené,
+Commit `651f319` přidává levou navigační kolejnici s přesunutými nástroji
+a přepínačem Vrstvy; panel lze v preview skrýt a znovu zobrazit. Při ověření
+`651f319` prošlo `npm run check` (343 úspěšných testů, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (34/34 scénářů Chromium).
-Na veřejné betě build `20261216-1728-f660631` ověřil health `ok`, MQTT,
-správný build stamp, preview režim a časové okno uvnitř levého panelu
-bez chyby stránky.
+Na veřejné betě build `20261216-1736-651f319` ověřil health `ok`, MQTT,
+správný build stamp, přesun nástrojů do levé lišty, přepínání panelu Vrstvy
+i časové okno uvnitř panelu bez chyby stránky.

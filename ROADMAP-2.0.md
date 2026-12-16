@@ -54,8 +54,8 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 
 | Bod | Návrh |
 | --- | --- |
-| 25–27 | Návrh v `PREVIEW-2.0.md` a první opt-in kostra na betě v buildu `20261216-1728-f660631` (`?preview=2`, desktop). Čeká na zpětnou vazbu ke schválení ovládání. |
-| 28–29 | Částečně v první kostře: stávající nástroje jsou vlevo pod horní lištou, detail nodu ukotvený vpravo. Plná navigace a správce vrstev zbývají. |
+| 25–27 | Návrh v `PREVIEW-2.0.md` a první opt-in kostra na betě v buildu `20261216-1736-651f319` (`?preview=2`, desktop). Čeká na zpětnou vazbu ke schválení ovládání. |
+| 28–29 | Částečně: v preview je levá navigační kolejnice s nástroji a přepínačem Vrstvy pro skrytí/zobrazení panelu; detail nodu je ukotvený vpravo. Plná navigace a správce vrstev (společné seskupení podkladu, vrstev a filtrů) zbývají. |
 | 30–32 | Částečně: globální hledání v horní liště a ukotvený detail nodu; seznam nodů, filtry a kontextový panel trasy zbývají. |
 | 33–34 | Částečně: časové okno v levém panelu s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; vlastní rozsah a nový živý feed zbývají. |
 | 35–36 | Preview je zatím jen na desktopu; mobilní rozhraní a doladění motivů zbývají. |
