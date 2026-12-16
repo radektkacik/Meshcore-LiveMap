@@ -1,0 +1,100 @@
+# MeshCore LiveMap 2.0
+
+Stav k 16. 12. 2026. Tento dokument používá původní číslování 1–59.
+[REFACTOR.md](REFACTOR.md) obsahuje technické detaily, měření a kratší
+navazující plán s vlastním číslováním. Pro předání práce viz [HANDOFF.md](HANDOFF.md).
+
+## 1. Stabilita a výkon
+
+| Bod | Výsledek a zbývající práce |
+| --- | --- |
+| 1–4 | Sjednocen vývojový základ, zavedeny testy Chromium, odděleno nasazení frontendu a backendu a připravený seznam nodů na pozadí. |
+| 5A–5H | Výchozí měření, sjednocení sběru statistik, obnova s opakováním, SQL agregace advertů, unikátních paketů a historie. Změny a diagnostika běží na betě. |
+| 5J a 5K | Vyhodnotit diagnostiku za 24–48 hodin. Určit fázi pravidelných prodlev workeru kolem sběru nodů a ověřit čerstvost statistik. Pak rozhodnout o zbývající optimalizaci. |
+| 6A–6D | Dávkování resolveru, cache, provozní měření a diagnostika pomalých požadavků jsou na betě. Zbývá vyhodnotit krajní latence a uzavřít bod. |
+| 7 | Sdílené nastavení, API klient a označení novinek jsou hotové. |
+
+Před vydáním ověřit obnovu SSE při skutečném přerušení a delší stabilitu
+prohlížeče i služby. Krátká běžná kontrola postačí u průběžných změn.
+
+## 2. Modularizace
+
+| Bod | Výsledek a zbývající práce |
+| --- | --- |
+| 8 | Vyčleněn seznam nodů, statistiky a grafy, LOS a pokrytí. |
+| 9 | Rozděleno HTTP API, cache a pomocné služby. Přetrvávající blokující operace řeší bod 5. |
+| 10 | Oddělen detail nodu, telemetrie, komentáře a historie. Ošetřeny opožděné odpovědi a rozepsané komentáře. |
+| 11 | Odděleno SSE, zpracování paketů a kreslení tras. |
+| 12 | CSS rozděleno podle komponent, vzhled ověřen v Chromium. |
+
+## 3. Mapová platforma
+
+| Bod | Návrh a stav |
+| --- | --- |
+| 13 | Samostatný správce mapových podkladů. Přepínání existuje, vyčlenění modulu zbývá. |
+| 14 | Oddělit mapové vrstvy od modelu nodů, paketů a tras. Refaktor a přímý renderer tras už poskytují základ. |
+| 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. První verze Zimní mapy běží na betě. |
+| 16 | Vrstevnice jsou na betě, zbývají výškové kóty a popisky nadmořské výšky. |
+| 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
+| 18 | **Nejbližší změna.** Samostatné přepínače stínování a vrstevnic, později viditelnost a průhlednost tematických vrstev. Základní mapa zůstává výchozí. |
+| 19 | Vyzkoušet WebGL vrstvy nodů a observerů nad společným modelem. |
+| 20 | Volitelný MapLibre renderer tras na betě čte přímo model. Podporuje živé a archivní trasy, výběr, statické čárkování a odmazávání po úsecích. Zbývá pohyblivé čárkování a porovnání při větším množství tras. |
+| 21 | Optimalizovat clustery, hustotu a prioritizaci popisků při přiblížení. |
+| 22 | Krátce porovnat Leaflet Canvas a MapLibre se stejným podkladem, geometrií a scénářem. Zahrnout mobil nebo slabší zařízení. |
+| 23 | Podle výsledků zvolit cílový renderer. Zachovat dostupnou cestu pro prohlížeče bez WebGL. |
+| 24 | Volitelný 3D terén až po ověření 2D řešení. |
+
+Vlastní zimní styl má tlumené lesy, ledově modrou vodu, neutrální zástavbu
+a nízkokontrastní reliéf. Ověřit čitelnost tras a popisků, pokrytí ČR a okolí,
+licenci, atribuci a provozní náklady. Na slabších GPU vyzkoušet odlehčený
+vektorový styl nebo předrenderované rastrové dlaždice, pokud zůstane pomalý
+i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatně.
+
+## 4. Rozhraní 2.0 Preview
+
+| Bod | Návrh |
+| --- | --- |
+| 25–27 | Vizuální návrh, schválení ovládání a sjednocení barev, typografie a komponent. |
+| 28–29 | Hlavní navigace a správce vrstev. |
+| 30–32 | Kontextový panel, seznam nodů, globální hledání a filtry. |
+| 33–34 | Časová osa a nový živý feed paketů. |
+| 35–36 | Mobilní rozhraní a světlé i tmavé téma. |
+| 37–38 | Migrace nastavení a volitelná 2.0 Preview na betě. |
+
+Na desktopu ponechat mapu ve středu. Nahoře vyhledávání a stav dat a SSE.
+Vlevo nástroje pro nody, statistiky, historii, LOS, pokrytí, vrstvy a export.
+Vpravo kontextový detail s aktivitou, telemetrií, sousedy, trasami, historií,
+fotkami a komentáři. Dole režimy Živě, 15 min, 1 h, 6 h a 24 h i vlastní rozsah.
+Na mobilu použít spodní navigaci, vysouvací detail, větší dotykové cíle a
+úsporné vykreslování. Zachovat zelené tečky pro novinky a bezpečnou migraci
+nastavení sdílených betou a produkcí.
+
+## 5. Analytika a historie
+
+| Bod | Funkce |
+| --- | --- |
+| 39 | Network Overview. Aktivní nody, repeatery a observery, typy a počty paketů, SNR, počet hopů a dostupnost zdrojů. |
+| 40 | Node Analytics. Aktivita za 24 hodin, 7 a 30 dní, telemetrie, adverty, sousedé, observery, trasy a historické polohy podle dostupnosti dat. |
+| 41–42 | Link Analytics a historie SNR. Počet a směr pozorování, poslední čas, medián a rozptyl SNR, množství vzorků, vzdálenost, profil a LOS. |
+| 43–45 | Mapy intenzity provozu, aktivity nodů a pozorování observerů. Později hustota spojů, telemetrie, SNR a růst sítě. |
+| 46–47 | Přehrávání historie s pauzou, krokem a volitelnou rychlostí. Porovnání časových oken. |
+| 48–49 | Network Health. Stabilita spojů, výpadky a neobvyklé změny s doloženým výpočtem. |
+| 50 | Exporty a reporty podle časového rozsahu a filtrů. |
+
+Při přehrávání číst po časových úsecích a respektovat historickou platnost
+poloh. Označit doložená, odvozená, nejednoznačná, chybějící či zastaralá data.
+U neznámých hopů zachovat mezery. TRACE barvit podle doloženého měření,
+pozorování observerů vést samostatně a odlišovat skutečné pozorování od LOS.
+
+## 6. Vydání
+
+| Bod | Úkol |
+| --- | --- |
+| 51–53 | Regrese, krátké srovnání výkonu desktopu a mobilu, delší kontrola stability SSE a paměti. |
+| 54–55 | Kompatibilita nastavení, zálohy a návrat na předchozí verzi. |
+| 56–57 | Uživatelská a technická dokumentace, ověření celku na betě. |
+| 58–59 | Schválení vydání a produkční vydání 2.0. |
+
+Původní orientační cíle byly první použitelná mapa do 2,5 s, při posunu
+50 FPS na desktopu a 30 FPS na mobilu a p95 pod 250 ms pro lokální
+zpracování známého paketu. Posuzovat je na definovaném zařízení a vzorku.

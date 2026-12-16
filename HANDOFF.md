@@ -1,0 +1,64 @@
+# Předání MeshCore LiveMap
+
+Stav k 16. 12. 2026. Pokračuj na větvi `integration/livemap-refactor-beta`.
+Na začátku přečti [AGENTS.md](AGENTS.md), [ROADMAP-2.0.md](ROADMAP-2.0.md)
+a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
+[deploy/VPS.md](deploy/VPS.md) a [deploy/RELEASES.md](deploy/RELEASES.md).
+
+## Co je hotové
+
+- Základní refaktor do bodu 12. Otevřené provozní vyhodnocení bodů 5 a 6.
+  Navázat na měření a známé limity z REFACTOR.md.
+- Diagnostika workeru 5J.3 a resolveru 6C je na betě od `0ba5ceb`.
+  Server se řídí `STATS_DIAGNOSTICS` a veřejnou beta cestou. Podrobnosti klienta
+  zobrazí parametr `?perf`. Diagnostika pracuje s agregacemi a časováním.
+- Zimní podklad je ve stávající integraci Leaflet a MapLibre. Používá
+  OpenFreeMap a výškové dlaždice Mapzen Terrarium. Úpravy `f27c166` a
+  `1fe32a9` posunuly počáteční zoom reliéfu a vrstevnic a omezily rozlišení
+  plátna na poměr pixelů 1. Uživatel potvrdil subjektivní zrychlení lokálně.
+  Vektorový podklad je na jeho zařízení stále pomalejší než základní raster.
+- Lokální Vite beta přesměrovává čtení `/api/nodes` na veřejnou betu,
+  protože původní vývojový zdroj vracel nody bez rozšířené telemetrie.
+- `a4ce9ac` nasazuje volitelný renderer MapLibre přímo nad modelem tras.
+  Geometrii připravuje při změně dat a aktualizuje viditelné úseky.
+  Rastrové podklady a archivní souhrny spojů používají Leaflet. U MapLibre
+  prošel výběr živé i archivní trasy v Chromium. Statické čárkování je
+  hotové, pohyblivé čárkování zbývá.
+- Poslední evidovaný beta build je `20261216-0859-a4ce9ac`. Nasazen pouze
+  frontend, health ok a MQTT připojené. Návrat je evidován jako
+  `20261216T085956Z`. Produkce je vedena samostatně v evidenci nasazení.
+
+## Otevři a porovnej
+
+- [Základní mapa](https://mapa.meshcore.cz/beta/?base=osm&anim=canvas)
+- [Zimní mapa](https://mapa.meshcore.cz/beta/?base=winter)
+- [Zimní mapa bez výškových vrstev](https://mapa.meshcore.cz/beta/?base=winter&winterDetail=0)
+- [MapLibre renderer tras](https://mapa.meshcore.cz/beta/?base=winter&routeRenderer=maplibre)
+
+Lokální náhled spustíš příkazem
+`VITE_BETA=1 npm run dev -- --host 127.0.0.1 --port 5173`.
+Otevři stejnou sadu parametrů na adrese `http://127.0.0.1:5173/`.
+
+## Kde navázat
+
+1. **Bod 18 původní roadmapy.** Přidat samostatné volby pro reliéf a vrstevnice.
+   Zimní paleta má být použitelná v odlehčené variantě přímo z UI.
+2. **Body 20 a 22.** Porovnat Canvas a MapLibre nad stejným podkladem s více
+   trasami a doplnit pohyblivé čárkování. Zatím proběhla krátká zkouška s
+   jednou trasou. Odečet zahrnoval pořízení snímku a mezi běhy kolísal.
+3. **Body 19, 21 a 23.** Podle výsledků vyzkoušet nody a clustery ve WebGL
+   a vybrat cílový renderer.
+4. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
+   a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
+
+U předchozího beta buildu prošlo 309 testů Node.js, 3 byly přeskočeny.
+Prošlo také 5 testů nasazení, beta build a 2 cílené scénáře Chromium.
+Pro malé kroky uživatel preferuje krátké ověření. Před commitem dodrž
+AGENTS.md. Pro testy s localhostem mohou být potřeba odpovídající
+oprávnění sandboxu. Testy lze spouštět v dočasné kopii zdrojů bez
+provozních souborů a se symlinkem na nainstalované node_modules.
+
+Pracuj česky. Provozní změny ověřuj na betě. Další nasazení vyžaduje souhlas
+uživatele. Nepublikuj tajemství, nepřidávej do Gitu konfiguraci nasazení,
+klíče, databáze, uploady ani zálohy. Při schváleném nasazení používej
+existující beta skript, jehož konfiguraci a klíč obslouží skript.

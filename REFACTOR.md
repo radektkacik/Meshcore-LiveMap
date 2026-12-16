@@ -499,6 +499,9 @@ Rollback ID `20261215T174708Z` vrací frontend `20261215-1730-eb48506`.
 
 ## Roadmapa MeshCore LiveMap 2.0
 
+Úplný plán s původním číslováním je v [ROADMAP-2.0.md](ROADMAP-2.0.md).
+Praktické předání je v [HANDOFF.md](HANDOFF.md).
+
 | Krok | Výsledek | Kritérium dokončení |
 | --- | --- | --- |
 | 5J.3 a 6C | Časování sběru nodů, pomalých požadavků resolveru a klientské fronty | Regresní testy a benchmark režie. Po schváleném nasazení na betu vyhodnotit 24–48 hodin provozu, určit fáze nejdelších prodlev a uzavřít nebo evidovat zbývající práci v bodech 5 a 6. |
