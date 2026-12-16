@@ -594,3 +594,40 @@ Renderer z bodu 20 je na betě v buildu `20261216-0859-a4ce9ac`. Nad
 syntetickými pakety prošly 2 scénáře Chromium, 309 testů Node.js
 (3 přeskočeny), 5 testů nasazení a beta build. Na veřejné betě
 Chromium ověřilo načtení modulu a mapy bez chyby stránky.
+
+Pohyblivé čárkování MapLibre je připravené lokálně v commitu `c866801`
+(zatím nenasazené na betu). Trasy kreslí vlastní WebGL2 vrstva MapLibre:
+segmenty a kulaté spoje se rozšiřují až v shaderu, barvy a šířky zůstávají
+shodné s Leaflet Canvas (živé 4 px / 6–10 px, archivní 2,5 px / 4–8 px).
+Fázový posun se předává jako uniform a řídí se stejnou funkcí
+`routeDashOffset` jako Canvas, tedy 10 fps (7 fps od 120 tras). Po odmazání
+úvodních hopů se do vzdálenosti započítá původní vzdálenost, takže čárky
+neposkočí. Archív zůstává statický. Původní GeoJSON vrstva MapLibre zůstává
+v transparentním režimu jako cíl dotazů pro výběr trasy; při selhání shaderu
+se automaticky zobrazí statické čárkování této vrstvy. Rastrové podklady a
+archivní souhrny spojů dál kreslí Leaflet.
+
+Podrobnější srovnání bodu 22 proběhlo nad stejnou prázdnou vektorovou
+základní vrstvou, stejnou syntetickou sítí 24 nodů a stejnými trasami
+v Chromiu se softwarovým WebGL (SwiftShader), DPR 2. Naměřené intervaly
+mezi snímky (rAF) v ms:
+
+| Scénář | Renderer | Animace tras p50 / p95 / max | Posun mapy p50 / p95 / max |
+| --- | --- | --- | --- |
+| Desktop 1440×900, 80 tras | Canvas | 16,7 / 33,3 / 33,4 | 100,0 / 116,7 / 133,4 |
+| Desktop 1440×900, 80 tras | MapLibre | 33,4 / 116,7 / 133,4 | 150,0 / 183,4 / 216,7 |
+| Mobil 390×844, 60 tras | Canvas | 16,7 / 16,8 / 33,4 | 33,3 / 50,1 / 83,3 |
+| Mobil 390×844, 60 tras | MapLibre | 16,7 / 33,4 / 50,0 | 49,9 / 50,1 / 66,6 |
+
+Měření je krátké a popisuje testovací prostředí se softwarovým WebGL, ne
+hardware uživatele; zahrnuje i náklady sdílené základní vrstvy. MapLibre
+přes vlastní WebGL vrstvu v něm Canvas nepřekonal, proto zůstává výchozím
+rendererem tras Leaflet Canvas a MapLibre je nadále volitelný experiment na
+betě pod `?routeRenderer=maplibre`. Cesta bez WebGL (Leaflet Canvas) tím
+zůstává zachovaná; volbu lze přehodnotit po měření na skutečných GPU.
+
+Lokální ověření `c866801`: `npm run check` (320 úspěšných testů, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (29/29 scénářů Chromium včetně
+pohybu čárek a zastavení animace). V prohlížeči byly nad syntetickými daty
+ověřeny živé i archivní trasy na vektorovém a zimním podkladu a výběr trasy
+přes transparentní vrstvu.

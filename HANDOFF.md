@@ -21,9 +21,16 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   protože původní vývojový zdroj vracel nody bez rozšířené telemetrie.
 - `a4ce9ac` nasazuje volitelný renderer MapLibre přímo nad modelem tras.
   Geometrii připravuje při změně dat a aktualizuje viditelné úseky.
-  Rastrové podklady a archivní souhrny spojů používají Leaflet. U MapLibre
-  prošel výběr živé i archivní trasy v Chromium. Statické čárkování je
-  hotové, pohyblivé čárkování zbývá.
+  Rastrové podklady a archivní souhrny spojů používají Leaflet.
+- `c866801` lokálně doplňuje pohyblivé čárkování MapLibre pomocí vlastní
+  WebGL2 vrstvy se stejnou fází jako Leaflet Canvas. Původní vrstva zůstává
+  jako neviditelný cíl výběru a záložní statické čárkování při selhání
+  shaderu. Živé i archivní trasy, výběr a zimní podklad jsou ověřené
+  v Chromiu; změna zatím není nasazená na betě.
+- Porovnání bodu 22 se 60–80 trasami nad stejným podkladem a se softwarovým
+  WebGL (desktop i mobil) neukázalo přínos MapLibre nad Leaflet Canvas.
+  Výchozím rendererem proto zůstává Leaflet Canvas a MapLibre je volitelný
+  experiment na betě; čísla jsou v REFACTOR.md.
 - Poslední evidovaný beta build je `20261216-1155-1cbebab` s bodem 18.
   Nasazen pouze frontend, health ok a MQTT připojené. Návrat je evidován jako
   `20261216T115556Z`. Produkce je vedena samostatně v evidenci nasazení.
@@ -44,20 +51,23 @@ Otevři stejnou sadu parametrů na adrese `http://127.0.0.1:5173/`.
 Bod 18 je hotový na betě: Zimní mapa má v HUD samostatné přepínače Stínování
 a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrstev.
 
-1. **Body 20 a 22.** Porovnat Canvas a MapLibre nad stejným podkladem s více
-   trasami a doplnit pohyblivé čárkování. Zatím proběhla krátká zkouška s
-   jednou trasou. Odečet zahrnoval pořízení snímku a mezi běhy kolísal.
-2. **Body 19, 21 a 23.** Podle výsledků vyzkoušet nody a clustery ve WebGL
-   a vybrat cílový renderer.
+1. **Body 20 a 22 jsou hotové lokálně (`c866801`) a čekají na nasazení
+   na betu.** Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně
+   zastavení animace a výběru trasy. Před nasazením je potřeba schválení
+   uživatele; po něm doplnit CHANGELOG.md a deploy/RELEASES.md.
+2. **Body 19, 21 a 23.** Prozatím zůstává výchozí Leaflet Canvas, MapLibre
+   je volitelný experiment. Dál lze zkoušet nody a clustery ve WebGL,
+   optimalizovat clustery a popisky a případně přehodnotit volbu po měření
+   na skutečném GPU.
 3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
    a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
-Při ověření bodu 18 prošlo 311 testů Node.js, 3 byly přeskočeny.
-Prošlo také 5 testů nasazení, beta build a krátký test v Chromium.
-Pro malé kroky uživatel preferuje krátké ověření. Před commitem dodrž
-AGENTS.md. Pro testy s localhostem mohou být potřeba odpovídající
-oprávnění sandboxu. Testy lze spouštět v dočasné kopii zdrojů bez
-provozních souborů a se symlinkem na nainstalované node_modules.
+Při ověření `c866801` prošlo 320 testů Node.js, 3 byly přeskočeny, 5 testů
+nasazení, build a 29 scénářů Chromium. Pro malé kroky uživatel preferuje
+krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
+být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
+kopii zdrojů bez provozních souborů a se symlinkem na nainstalované
+node_modules.
 
 Pracuj česky. Provozní změny ověřuj na betě. Další nasazení vyžaduje souhlas
 uživatele. Nepublikuj tajemství, nepřidávej do Gitu konfiguraci nasazení,
