@@ -721,3 +721,15 @@ Ověření `18be143`: `npm run check` (334 úspěšných testů, 3 přeskočené
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
 Na veřejné betě build `20261216-1648-220c9e3` ověřil health `ok`, MQTT
 a Zimní mapu s popisky `1200 m` / `1400 m` bez chyby stránky.
+
+V commitu `7172057` pokračuje bod 14 vyčleněním dalších modelových rendererů.
+`src/observer-map-layer.js` přebírá polohu observeru podle nodu nebo IATA,
+zdraví, barvy, detailní řádky, HTML popupů a shluků, seskupení observerů a
+kreslení do Leaflet vrstvy včetně napojení na WebGL scheduler. `src/node-label-layer.js`
+přebírá řízení hustoty a priorit popisků, kolizní výběr jmen, přesný resolver
+kolizí zdravotních hodnot a vytváření markerů. `main.js` už jen předává
+společné modelové callbacky. Zbývá vytěsnit vytváření a aktualizaci samotných
+markerů nodů a zdravotních odznaků.
+
+Ověření `7172057`: `npm run check` (339 úspěšných testů, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).

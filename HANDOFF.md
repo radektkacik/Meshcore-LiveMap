@@ -44,8 +44,11 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   betě v buildu `20261216-1638-1204373`.
 - `18be143` začíná bod 14: `src/map-layers.js` soustřeďuje Leaflet vrstvové
   skupiny, SNR panel, route renderery, dash hook a viditelnost vrstev. Změna
-  je na betě v buildu `20261216-1648-220c9e3`; modelové rendery
-  nodů/observerů/popisků zůstávají v `main.js` jako další krok.
+  je na betě v buildu `20261216-1648-220c9e3`.
+- `7172057` lokálně pokračuje bodem 14: `src/observer-map-layer.js` přebírá
+  observery a jejich popupy, `src/node-label-layer.js` popisky nodů a jejich
+  kolize. V `main.js` zbývá už jen vytváření markerů nodů a zdravotních
+  odznaků; změna čeká na nasazení na betu.
 - Poslední evidovaný beta build je `20261216-1648-220c9e3` s vyčleněnou
   vrstvovou infrastrukturou. Nasazen pouze frontend, health ok a MQTT
   připojené. Návrat je evidován jako `20261216T164857Z`. Produkce je vedena
@@ -79,12 +82,13 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
 4. **Body 13 a první krok bodu 14 jsou na betě v buildu
-   `20261216-1648-220c9e3`.** Vrstvy a renderery jsou v `map-layers.js`,
-   zbývá přesunout modelové rendery nodů, observerů a popisků z `main.js`.
-   Poté připravit návrh volitelné 2.0 Preview (kontextový panel, časová osa,
-   navigace). Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
+   `20261216-1648-220c9e3`; další část bodu 14 je lokálně (`7172057`).**
+   Vrstvy, renderery, observery a popisky jsou vyčleněné; v `main.js` zbývá
+   dokončit vytváření markerů nodů a zdravotních odznaků. Poté připravit návrh
+   volitelné 2.0 Preview (kontextový panel, časová osa, navigace). Analytiku
+   a replay rozvíjet podle ROADMAP-2.0.md.
 
-Při ověření `18be143` prošlo 334 testů Node.js, 3 byly přeskočeny, 5 testů
+Při ověření `7172057` prošlo 339 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
