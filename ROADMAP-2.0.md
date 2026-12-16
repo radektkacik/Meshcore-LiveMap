@@ -34,7 +34,7 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | 13 | Samostatný správce mapových podkladů. Přepínání existuje, vyčlenění modulu zbývá. |
 | 14 | Oddělit mapové vrstvy od modelu nodů, paketů a tras. Refaktor a přímý renderer tras už poskytují základ. |
 | 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. První verze Zimní mapy běží na betě. |
-| 16 | Vrstevnice jsou na betě, zbývají výškové kóty a popisky nadmořské výšky. |
+| 16 | Výškové popisky hlavních vrstevnic (`1200 m` apod.) a oprava pořadí terénních vrstev jsou hotové lokálně (`df8641d`) a čekají na nasazení na betu. |
 | 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
 | 18 | Samostatné přepínače stínování a vrstevnic jsou na betě. Volby se ukládají; obě vypnuté dávají odlehčenou variantu Zimní palety. Základní mapa zůstává výchozí; později viditelnost a průhlednost tematických vrstev. |
 | 19 | Experimentální WebGL vrstvy nodů a observerů (`?markerRenderer=maplibre`) byly vyzkoušeny, ale na reálných datech byly pomalejší než Leaflet kvůli souběhu se skrytým Leaflet hit-testem; beta build byl vrácen. Pokračovat má smysl až s úplným nahrazením Leaflet markerů. |

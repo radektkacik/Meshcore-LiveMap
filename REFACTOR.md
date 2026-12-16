@@ -670,3 +670,20 @@ všechny markery a hit-test a MapLibre k tomu kreslí další WebGL vrstvy. Beta
 byla proto vrácena na `20261216-1520-3e132bf`. Overlay přístup je pro další
 práci zamítnutý; případné WebGL markery musí nahradit Leaflet markery a jejich
 hit-test úplně, ne jen přeskočit jejich kreslení.
+
+Bod 16 je připravený lokálně v commitu `df8641d` (čeká na nasazení na betu).
+Zimní mapě přibyly popisky hlavních vrstevnic: symbolová vrstva čte `ele`
+a `level` z vektorových dlaždic maplibre-contour, zobrazuje hodnoty jako
+`1200 m` od zoomu 13, používá dostupný font ze stylu a barvy podle motivu.
+Při ověřování se ukázalo, že se stínování a vrstevnice vkládaly před první
+`line` vrstvu, kterou je v podkladu `park_outline`, takže je překrývaly
+následné fill vrstvy lesů, vody a zástavby. Vkládají se nyní před první
+symbol nebo linkovou vrstvu mimo `park`/`waterway`, tedy nad fill vrstvy
+a pod silnice a popisky. Novinka má zelenou tečku přes nový klíč
+`meshcoreWinterContourLabelsSeen` na stávajících prvcích Zimních vrstev;
+skryje se při první změně přepínačů.
+
+Ověření `df8641d`: `npm run check` (328 úspěšných testů, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+V prohlížeči byly na Krkonoších při zoomu 14 a 15 ověřeny stínování,
+vrstevnice i popisky `1200 m` / `1400 m` bez chyby stránky.

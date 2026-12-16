@@ -36,6 +36,9 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   Na reálných datech byl ale marker preview pomalejší než původní Leaflet kvůli
   souběhu skrytého Leaflet hit-testu a MapLibre WebGL vrstev, proto byl beta
   build `20261216-1553-f73eb03` vrácen rollbackem `20261216T160154Z`.
+- `df8641d` lokálně doplňuje bod 16: popisky nadmořské výšky na hlavních
+  vrstevnicích Zimní mapy a opravu pořadí vkládání stínování/vrstevnic nad
+  fill vrstvy podkladu. Změna čeká na nasazení na betu.
 - Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
   čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
   připojené. Produkce je vedena samostatně v evidenci nasazení.
@@ -59,15 +62,20 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
    Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
    animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
-2. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód zůstává
+2. **Bod 16 je hotový lokálně (`df8641d`) a čeká na nasazení na betu.**
+   Výškové popisky vrstevnic a oprava pořadí terénních vrstev jsou ověřené
+   na Krkonoších v prohlížeči; po nasazení doplnit CHANGELOG a RELEASES.
+3. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód zůstává
    v historii (`0617254`), ale overlay přes Leaflet Canvas je na reálných datech
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
-   a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
+4. **Body 13, 14 a 2.0 Preview.** Dále vyčlenit správce mapových podkladů,
+   oddělit mapové vrstvy od modelu a připravit návrh volitelné 2.0 Preview
+   (kontextový panel, časová osa, navigace). Analytiku a replay rozvíjet podle
+   ROADMAP-2.0.md.
 
-Při ověření `0617254` prošlo 326 testů Node.js, 3 byly přeskočeny, 5 testů
+Při ověření `df8641d` prošlo 328 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
