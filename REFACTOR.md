@@ -633,8 +633,9 @@ ověřeny živé i archivní trasy na vektorovém a zimním podkladu a výběr t
 přes transparentní vrstvu. Na veřejné betě build `20261216-1520-3e132bf`
 načetl MapLibre preview bez chyby stránky a archivní režim zobrazil 931 tras.
 
-Body 19 a 21 jsou v commitu `0617254` a na betě od buildu
-`20261216-1553-f73eb03`. Experimentální renderer markerů se zapíná na betě parametrem
+Body 19 a 21 jsou v commitu `0617254`; beta build `20261216-1553-f73eb03` byl
+však po ověření na reálných datech vrácen rollbackem `20261216T160154Z`.
+Experimentální renderer markerů se zapínal parametrem
 `?markerRenderer=maplibre` na vektorovém nebo zimním podkladu. Nody kreslí
 MapLibre GeoJSON zdroj s clusterováním (`clusterRadius` 42 px,
 `clusterMaxZoom` 12): shluky mají vlastní kruhovou vrstvu a při dostupných
@@ -663,4 +664,9 @@ Cílené testy ověřují MapLibre vrstvy, prázdný Leaflet Canvas při aktivn�
 WebGL vrstvě, klik na node i observera, shlukování, fallback na rastrový
 podklad a omezení hustoty popisků. Na veřejné betě build `20261216-1553-f73eb03`
 načetl marker preview s reálnými daty, shluky s počty, při zoomu 9 omezil
-popisky na 32 a v kombinaci s MapLibre trasami neměl chybu stránky.
+popisky na 32 a v kombinaci s MapLibre trasami neměl chybu stránky. Uživatel
+však hlásil výrazné zpomalení a rušivé chování; Leaflet Canvas totiž dál drží
+všechny markery a hit-test a MapLibre k tomu kreslí další WebGL vrstvy. Beta
+byla proto vrácena na `20261216-1520-3e132bf`. Overlay přístup je pro další
+práci zamítnutý; případné WebGL markery musí nahradit Leaflet markery a jejich
+hit-test úplně, ne jen přeskočit jejich kreslení.

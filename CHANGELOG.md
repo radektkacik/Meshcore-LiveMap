@@ -3,11 +3,6 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## 2026-12-16 — WebGL náhled markerů a shluky nodů
-- Prostředí: beta
-- Build: 20261216-1553-f73eb03
-- Experimentální režim `?markerRenderer=maplibre` vykresluje nody a observery ve WebGL vrstvách MapLibre; interakce a rastrové podklady zůstávají v Leafletu. Při nižším zoomu se nody shlukují a popisky se řídí prioritou a hustotou podle zoomu.
-
 ## 2026-12-16 — Pohyblivé čárkování MapLibre preview
 - Prostředí: beta
 - Build: 20261216-1520-3e132bf

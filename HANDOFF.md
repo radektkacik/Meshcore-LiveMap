@@ -33,12 +33,12 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   experiment na betě; čísla jsou v REFACTOR.md.
 - `0617254` přidává experimentální WebGL vrstvy nodů a observerů
   (`?markerRenderer=maplibre`), shlukování nodů a prioritizované řídší popisky.
-  Interakce a rastrový fallback zůstávají v Leafletu; změna je na betě
-  v buildu `20261216-1553-f73eb03`.
-- Poslední evidovaný beta build je `20261216-1553-f73eb03` s WebGL náhledem
-  markerů. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
-  evidován jako `20261216T155317Z`. Produkce je vedena samostatně v evidenci
-  nasazení.
+  Na reálných datech byl ale marker preview pomalejší než původní Leaflet kvůli
+  souběhu skrytého Leaflet hit-testu a MapLibre WebGL vrstev, proto byl beta
+  build `20261216-1553-f73eb03` vrácen rollbackem `20261216T160154Z`.
+- Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
+  čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
+  připojené. Produkce je vedena samostatně v evidenci nasazení.
 
 ## Otevři a porovnej
 
@@ -59,10 +59,11 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
    Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
    animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
-2. **Body 19 a 21 jsou hotové na betě v buildu `20261216-1553-f73eb03`.**
-   Prozatím zůstává výchozí Leaflet Canvas, MapLibre je volitelný experiment.
-   Dál lze měřit markery a shluky na skutečných datech a zařízeních, případně
-   přehodnotit volbu rendereru po měření na skutečném GPU.
+2. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód zůstává
+   v historii (`0617254`), ale overlay přes Leaflet Canvas je na reálných datech
+   pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
+   markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
+   Leaflet Canvas.
 3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
    a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
