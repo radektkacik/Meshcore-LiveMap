@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T155317Z` – frontend `20261216-1553-f73eb03`, experimentální WebGL vrstvy nodů a observerů (`?markerRenderer=maplibre`), shlukování nodů a prioritizované řídší popisky. Bez restartu. Ověřeno verzí, health ok, MQTT připojené; marker preview s reálnými daty, shluky s počty, při zoomu 9 limit 32 popisků a kombinace s MapLibre trasami bez chyby stránky. Návrat na `20261216-1520-3e132bf` přes `--rollback-frontend 20261216T155317Z`.
 - `20261216T152059Z` – frontend `20261216-1520-3e132bf`, pohyblivé čárkování živých tras v experimentálním MapLibre rendereru. Bez restartu. Ověřeno verzí, health ok, MQTT připojené; beta načetla MapLibre preview bez chyby stránky a v archivním režimu zobrazila 931 tras. Výchozí renderer zůstává Leaflet Canvas. Návrat na `20261216-1155-1cbebab` přes `--rollback-frontend 20261216T152059Z`.
 - `20261216T115556Z` – frontend `20261216-1155-1cbebab`, samostatné přepínače stínování a vrstevnic Zimní mapy. Bez restartu. Ověřeno zobrazení a uložení voleb, obě varianty bez výškových vrstev i samostatné zapnutí stínování a vrstevnic. Health ok, MQTT připojeno. Návrat na `20261216-0859-a4ce9ac` přes `--rollback-frontend 20261216T115556Z`.
 - `20261216T085956Z` – frontend `20261216-0859-a4ce9ac`, volitelný renderer MapLibre přímo nad modelem tras. Bez restartu. Chromium ověřilo načtení rendereru a mapy, health ok, MQTT připojeno. Návrat přes `--rollback-frontend 20261216T085956Z`.

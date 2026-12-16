@@ -37,9 +37,9 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | 16 | Vrstevnice jsou na betě, zbývají výškové kóty a popisky nadmořské výšky. |
 | 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
 | 18 | Samostatné přepínače stínování a vrstevnic jsou na betě. Volby se ukládají; obě vypnuté dávají odlehčenou variantu Zimní palety. Základní mapa zůstává výchozí; později viditelnost a průhlednost tematických vrstev. |
-| 19 | Experimentální WebGL vrstvy nodů a observerů jsou hotové lokálně (`0617254`) pod `?markerRenderer=maplibre`; interakce a rastrový fallback zůstávají v Leafletu. Čeká na nasazení na betu a ověření s reálnými daty. |
+| 19 | Experimentální WebGL vrstvy nodů a observerů jsou na betě (`20261216-1553-f73eb03`) pod `?markerRenderer=maplibre`; interakce a rastrový fallback zůstávají v Leafletu. Ověřeno s reálnými daty včetně kombinace s MapLibre trasami. |
 | 20 | Volitelný MapLibre renderer tras na betě čte přímo model. Podporuje živé a archivní trasy, výběr, pohyblivé čárkování a odmazávání po úsecích (beta build `20261216-1520-3e132bf`); porovnání při 60–80 trasách je v REFACTOR.md. |
-| 21 | Nody se v MapLibre preview shlukují podle zoomu a kliknutí shluk přiblíží; popisky mají zoomové limity, prioritu podle tieru/aktivity/role a kolizní výběr (lokálně `0617254`, čeká na betu). |
+| 21 | Nody se v MapLibre preview shlukují podle zoomu a kliknutí shluk přiblíží; popisky mají zoomové limity, prioritu podle tieru/aktivity/role a kolizní výběr (na betě `20261216-1553-f73eb03`, při zoomu 9 ověřen limit 32 popisků). |
 | 22 | Hotovo krátkým měřením lokálně: stejný podklad, geometrie a 60–80 tras v Chromiu se softwarovým WebGL na desktopu i mobilu; Canvas zůstal rychlejší. Čísla jsou v REFACTOR.md, měření na skutečném GPU může výsledek upřesnit. |
 | 23 | Pro 2.0 zůstává výchozí Leaflet Canvas, MapLibre je volitelný experiment na betě. Cesta bez WebGL zůstává zachovaná. |
 | 24 | Volitelný 3D terén až po ověření 2D řešení. |

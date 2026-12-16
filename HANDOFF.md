@@ -31,14 +31,14 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   WebGL (desktop i mobil) neukázalo přínos MapLibre nad Leaflet Canvas.
   Výchozím rendererem proto zůstává Leaflet Canvas a MapLibre je volitelný
   experiment na betě; čísla jsou v REFACTOR.md.
-- `0617254` lokálně přidává experimentální WebGL vrstvy nodů a observerů
+- `0617254` přidává experimentální WebGL vrstvy nodů a observerů
   (`?markerRenderer=maplibre`), shlukování nodů a prioritizované řídší popisky.
-  Interakce a rastrový fallback zůstávají v Leafletu; změna čeká na nasazení
-  na betu.
-- Poslední evidovaný beta build je `20261216-1520-3e132bf` s pohyblivým
-  čárkováním MapLibre preview. Nasazen pouze frontend, health ok a MQTT
-  připojené. Návrat je evidován jako `20261216T152059Z`. Produkce je vedena
-  samostatně v evidenci nasazení.
+  Interakce a rastrový fallback zůstávají v Leafletu; změna je na betě
+  v buildu `20261216-1553-f73eb03`.
+- Poslední evidovaný beta build je `20261216-1553-f73eb03` s WebGL náhledem
+  markerů. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
+  evidován jako `20261216T155317Z`. Produkce je vedena samostatně v evidenci
+  nasazení.
 
 ## Otevři a porovnej
 
@@ -59,10 +59,10 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 1. **Body 20 a 22 jsou hotové na betě v buildu `20261216-1520-3e132bf`.**
    Pohyblivé čárkování MapLibre je ověřené v Chromiu včetně zastavení
    animace a výběru trasy; na veřejné betě ověřen archiv s 931 trasami.
-2. **Body 19 a 21 jsou hotové lokálně (`0617254`) a čekají na nasazení
-   na betu.** Prozatím zůstává výchozí Leaflet Canvas, MapLibre je volitelný
-   experiment. Po nasazení ověřit markery a shluky na veřejné betě a případně
-   přehodnotit volbu po měření na skutečném GPU.
+2. **Body 19 a 21 jsou hotové na betě v buildu `20261216-1553-f73eb03`.**
+   Prozatím zůstává výchozí Leaflet Canvas, MapLibre je volitelný experiment.
+   Dál lze měřit markery a shluky na skutečných datech a zařízeních, případně
+   přehodnotit volbu rendereru po měření na skutečném GPU.
 3. Souběžně připravit návrh volitelné 2.0 Preview, zejména kontextový panel
    a časovou osu. Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
