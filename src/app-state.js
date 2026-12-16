@@ -1,7 +1,8 @@
 import { keys, settings } from "./settings.js";
 
-export function mapStatusKey({ archiveLoading, routeWindowMs, packetStreamState, mqttConnected }) {
+export function mapStatusKey({ archiveLoading, archiveTruncated, routeWindowMs, packetStreamState, mqttConnected }) {
   if (archiveLoading) return "map.preparingArchive";
+  if (routeWindowMs > 0 && archiveTruncated) return "map.archiveLimited";
   if (routeWindowMs === 0 && (packetStreamState === "interrupted" || mqttConnected === false)) {
     return "map.streamInterrupted";
   }
@@ -62,6 +63,7 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     routeHistoryLoading: false,
     routeWindowMs: 0,
     archiveLoading: false,
+    archiveTruncated: false,
     serverSkewMs: 0,
     packetFocus: null,
     selectedRouteHashBytes: 0,

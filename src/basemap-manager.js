@@ -134,6 +134,7 @@ export function createBasemapManager({
   });
   let currentLayer = null;
   let currentLayerKey = null;
+  let appliedBaseKey = null;
   let requestId = 0;
   let maplibreLayerFactory = null;
 
@@ -167,8 +168,8 @@ export function createBasemapManager({
     const resolvedKey = isVectorBaseLayer(key)
       ? `${key}:${theme}${key === "winter" ? `:${winterLayerStateKey({ relief: showRelief, contours: showContours })}` : ""}`
       : (key === "osm" && theme === "dark" ? "dark" : key);
-    if (currentLayer && currentLayerKey === resolvedKey) return;
     const nextRequestId = ++requestId;
+    if (currentLayer && currentLayerKey === resolvedKey) return true;
     let nextLayer = null;
     if (isVectorBaseLayer(key)) {
       const styleUrl = styles[key][theme];
@@ -182,8 +183,11 @@ export function createBasemapManager({
         loadMaplibre(),
         winterStyle,
         showContours ? importWinterContours() : null,
-      ]);
-      if (nextRequestId !== requestId) return;
+      ]).catch((error) => {
+        if (nextRequestId === requestId) throw error;
+        return [];
+      });
+      if (nextRequestId !== requestId) return false;
       const style = loadedStyle;
       if (key === "winter") applyWinterPalette(style, theme);
       if (key === "winter" && (showRelief || showContours)) {
@@ -212,7 +216,9 @@ export function createBasemapManager({
     currentLayer = nextLayer;
     currentLayer.addTo(map);
     currentLayerKey = resolvedKey;
+    appliedBaseKey = key;
     onLayerApplied();
+    return true;
   }
 
   async function setBaseLayer(key) {
@@ -221,11 +227,11 @@ export function createBasemapManager({
     activeKey = key;
     onActiveKeyChange(activeKey, previousKey);
     try {
-      await showBaseLayer(key);
-      if (activeKey === key) settingsStore.set(storageKeys.baseLayer, key);
+      const applied = await showBaseLayer(key);
+      if (applied && activeKey === key) settingsStore.set(storageKeys.baseLayer, key);
     } catch (error) {
       if (activeKey !== key) return;
-      const fallbackKey = currentLayer ? previousKey : "osm";
+      const fallbackKey = appliedBaseKey ?? "osm";
       activeKey = fallbackKey;
       onActiveKeyChange(activeKey, previousKey);
       if (!currentLayer) {

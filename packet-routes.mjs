@@ -59,13 +59,16 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       const sinceParam = url.searchParams.has("since") ? Number(url.searchParams.get("since")) : NaN;
       const limitParam = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : NaN;
       const since = Number.isFinite(sinceParam) ? sinceParam : Date.now() - 24 * 60 * 60 * 1000;
-      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(1, limitParam), 20_000) : 4_000;
-      const packets = packetStore.querySince(since, limit).map(historyRowToPacket);
+      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(1, Math.floor(limitParam)), 20_000) : 4_000;
+      const rows = packetStore.querySince(since, limit + 1);
+      const truncated = rows.length > limit;
+      if (truncated) rows.pop();
+      const packets = rows.map(historyRowToPacket);
       response.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
       });
-      response.end(JSON.stringify({ count: packets.length, packets, since }));
+      response.end(JSON.stringify({ count: packets.length, packets, since, truncated }));
       return;
     },
 

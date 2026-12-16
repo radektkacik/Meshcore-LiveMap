@@ -10,7 +10,8 @@ const PREVIEW_WINDOW_LABEL_KEYS = {
   86400000: "preview.window24h",
 };
 
-export function previewModeFromParams(params) {
+export function previewModeFromParams(params, { beta = false } = {}) {
+  if (!beta) return null;
   const requested = String(params?.get?.("preview") || "").trim();
   return requested === PREVIEW_MODE_VERSION ? requested : null;
 }

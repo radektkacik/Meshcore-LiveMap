@@ -199,3 +199,41 @@ test("basemap switch failure restores the previous layer and key", async () => {
   assert.equal(manager.getCurrentLayer(), previous);
   assert.equal(map.layers.size, 1);
 });
+
+test("returning to the already displayed raster invalidates a pending winter style", async () => {
+  let complete;
+  const { manager, settings } = createHarness({
+    fetchStyle: () => new Promise(resolve => { complete = resolve; }),
+  });
+  await manager.setBaseLayer("osm");
+  const raster = manager.getCurrentLayer();
+
+  const winter = manager.setBaseLayer("winter");
+  await manager.setBaseLayer("osm");
+  complete({ ok: true, json: async () => winterStyle() });
+  await winter;
+
+  assert.equal(manager.getActiveKey(), "osm");
+  assert.equal(manager.getCurrentLayer(), raster);
+  assert.equal(settings.get(settingKeys.baseLayer), "osm");
+});
+
+test("reverting winter options cancels an outstanding style change", async () => {
+  let complete;
+  let loads = 0;
+  const { manager } = createHarness({
+    fetchStyle: () => ++loads === 1
+      ? Promise.resolve({ ok: true, json: async () => winterStyle() })
+      : new Promise(resolve => { complete = resolve; }),
+  });
+  await manager.setBaseLayer("winter");
+  const original = manager.getCurrentLayer();
+  const options = manager.getWinterOptions();
+  const updating = manager.updateWinterOptions({ ...options, relief: !options.relief });
+  await manager.updateWinterOptions(options);
+  complete({ ok: true, json: async () => winterStyle() });
+  await updating;
+
+  assert.deepEqual(manager.getWinterOptions(), options);
+  assert.equal(manager.getCurrentLayer(), original);
+});

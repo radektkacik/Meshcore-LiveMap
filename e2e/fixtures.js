@@ -29,13 +29,17 @@ const responses = {
 };
 
 export const test = base.extend({
-  app: [async ({}, use) => {
+  markerPreview: [false, { option: true, scope: "worker" }],
+  app: [async ({ markerPreview }, use) => {
     const outDir = await mkdtemp(join(tmpdir(), "meshcore-browser-"));
     const streams = new Set();
     let server;
     try {
       process.env.VITE_BETA = "1";
-      const config = { base: "/beta/", envFile: false, logLevel: "error", build: { outDir } };
+      const config = {
+        base: "/beta/", envFile: false, logLevel: "error", build: { outDir },
+        define: { "import.meta.env.VITE_MARKER_PREVIEW": JSON.stringify(markerPreview ? "1" : "0") },
+      };
       await build(config);
       server = await preview({
         ...config, configFile: false, preview: { host: "127.0.0.1", port: 0 },

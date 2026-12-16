@@ -2,6 +2,8 @@ import { expect } from "@playwright/test";
 import sharp from "sharp";
 import { test } from "./fixtures.js";
 
+test.use({ markerPreview: true });
+
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
 const center = "&lat=49.98&lon=14.92&z=9";

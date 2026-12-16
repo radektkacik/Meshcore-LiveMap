@@ -106,3 +106,19 @@ test("preview stays off on narrow screens", async ({ map }) => {
   await expect(map.locator("#hud .map-actions")).toBeVisible();
   await expect(map.locator("#hud .node-search")).toBeVisible();
 });
+
+test("preview reports an incomplete archive and clears the notice in live mode", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.route("**/beta/api/history?*", route =>
+    route.fulfill({ json: { packets: [], count: 0, truncated: true } }));
+  await map.goto(base + "?preview=2");
+  await map.locator('[data-preview-window-ms="900000"]').click();
+  const status = map.locator("#map-status");
+  await expect(status).toBeVisible();
+  await expect(status).toContainText("Dosažen limit paketů");
+  const { y } = await status.boundingBox();
+  const topbar = await map.locator("#preview-topbar").boundingBox();
+  expect(y).toBeGreaterThanOrEqual(topbar.y + topbar.height);
+  await map.locator('[data-preview-window-ms="0"]').click();
+  await expect(status).not.toContainText("Dosažen limit paketů");
+});

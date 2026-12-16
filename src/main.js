@@ -35,6 +35,7 @@ import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 import {
+  archivePacketLimit,
   archiveQuery,
   isRouteVisible,
   maxRouteHopKm,
@@ -192,7 +193,7 @@ function appPath(path) {
 const { getResponse, getJsonWithResponse, getJson, postJson } = createApiClient(appPath);
 
 const INITIAL_PARAMS = new URLSearchParams(location.search);
-const PREVIEW_MODE = previewModeFromParams(INITIAL_PARAMS);
+const PREVIEW_MODE = previewModeFromParams(INITIAL_PARAMS, { beta: IS_BETA });
 let previewShell = null;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
@@ -3930,6 +3931,7 @@ function clearLivePresentation() {
 
 function clearArchivePresentation() {
   previewRoutes = [];
+  state.archiveTruncated = false;
   for (const rendered of state.archiveRendered.values()) routeLayer.removeLayer(rendered.group);
   state.archiveRendered.clear();
   state.archiveRoutes.clear();
@@ -3954,6 +3956,8 @@ async function loadArchiveWindow(windowMs, requestId) {
     const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
     routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
   }
+  // Older backends lack truncation metadata. Treat a full page as potentially incomplete.
+  state.archiveTruncated = data.truncated ?? (data.packets?.length >= archivePacketLimit(windowMs));
   state.archiveRoutes.clear();
   for (const route of groupTraceObservations([...routes.values()])) {
     state.archiveRoutes.set(route.id, route);
@@ -5064,7 +5068,8 @@ async function start() {
   console.info(`Route animation mode: ${state.animationMode}`);
   void checkServerBuild();
   restoreRouteCache();
-  if (IS_BETA && INITIAL_PARAMS.get("markerRenderer") === "maplibre") {
+  if (IS_BETA && import.meta.env.VITE_MARKER_PREVIEW === "1"
+    && INITIAL_PARAMS.get("markerRenderer") === "maplibre") {
     void import("./maplibre-marker-preview.js").then(({ createMapLibreMarkerPreview, observerApproxPolygon }) => {
       observerApproxPolygonFeature = observerApproxPolygon;
       mapLibreMarkerPreview = createMapLibreMarkerPreview({

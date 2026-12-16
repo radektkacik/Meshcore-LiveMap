@@ -244,6 +244,9 @@ html[data-preview="2"] .preview-timeline {
 .preview-timeline-modes button:focus-visible { outline: 2px solid rgba(7, 142, 98, 0.45); outline-offset: 2px; }
 
 html[data-preview="2"] .leaflet-top.leaflet-left { top: calc(var(--preview-gap) + var(--preview-topbar-height) + 8px); left: 428px; }
+html[data-preview="2"] .map-status {
+  top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
+}
 html[data-preview="2"] .stats-panel { top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px); }
 html[data-preview="2"] .activity-panel { bottom: 78px; }
 

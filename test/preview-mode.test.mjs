@@ -10,10 +10,11 @@ import {
 
 test("preview mode is opt-in through the versioned query parameter", () => {
   assert.equal(PREVIEW_MODE_VERSION, "2");
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=2")), "2");
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=1")), null);
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=2x")), null);
-  assert.equal(previewModeFromParams(new URLSearchParams("")), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=2")), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=2"), { beta: true }), "2");
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=1"), { beta: true }), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=2x"), { beta: true }), null);
+  assert.equal(previewModeFromParams(new URLSearchParams(""), { beta: true }), null);
 });
 
 test("preview time window modes map to labels and reject unknown values", () => {

@@ -788,3 +788,14 @@ Leaflet popupy fungují dál. Při ověření `b5560d8` prošlo `npm run check`
 a `npm run test:e2e` (36/36 scénářů Chromium). Na veřejné betě build
 `20261216-1807-b5560d8` ověřil health `ok`, MQTT, správný build stamp
 a přítomnost skrytého kontextového panelu a správce vrstev bez chyby stránky.
+
+## Regrese z auditu 2.0 Preview
+
+- Správce podkladu zneplatní starší požadavek i při návratu k již zobrazenému
+  podkladu nebo k předchozí kombinaci stínování a vrstevnic.
+- Desktopové `?preview=2` se aktivuje jen v beta buildu. Experiment WebGL
+  markerů navíc vyžaduje `VITE_MARKER_PREVIEW=1` při sestavení.
+- `/api/history` vrací `truncated`, pokud existuje další řádek za limitem.
+  Mapa v takovém případě upozorní na možný neúplný časový rozsah. Se starším
+  backendem zobrazí stejné upozornění při dosažení limitu. Tato změna
+  zachovává stávající limity a nepřidává stránkování.

@@ -95,8 +95,8 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
 2. **Bod 16 je hotový na betě v buildu `20261216-1629-fa87965`.**
    Výškové popisky vrstevnic a oprava pořadí terénních vrstev jsou ověřené
    na Krkonoších v prohlížeči i na veřejné betě.
-3. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód zůstává
-   v historii (`0617254`), ale overlay přes Leaflet Canvas je na reálných datech
+3. **Body 19 a 21: experiment marker preview byl z bety vrácen.** Kód je v repozitáři a vyžaduje build s `VITE_MARKER_PREVIEW=1` pro betu.
+   Overlay přes Leaflet Canvas je na reálných datech
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
