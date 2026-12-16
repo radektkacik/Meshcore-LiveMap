@@ -1,7 +1,7 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
 Stav k 16. 12. 2026. První kostra je na betě v buildu
-`20261216-1742-925dca1` pod `?preview=2` (zatím jen desktop).
+`20261216-1807-b5560d8` pod `?preview=2` (zatím jen desktop).
 Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
@@ -43,10 +43,11 @@ později k němu přibude vlastní rozsah a přehrávání historie.
   LOS, Pokrytí, Export, Kniha návštěv) a přepínačem Vrstvy. Pod ní je
   otevíratelný panel s časovým oknem a sbalitelnými sekcemi správce vrstev:
   Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav.
-- **Pravá část:** kontextový panel pro vybraný nod nebo trasu. Detail nodu se
-  v preview režimu ukotví vpravo místo celoobrazovkového dialogu; záložky
-  zůstávají Přehled, Fotky, Komentáře a Síť. Panel nesmí překrýt levé
-  nástroje ani časovou osu.
+- **Pravá část:** kontextový panel pro vybraný nod, trasu nebo paket. Detail
+  nodu se v preview režimu ukotví vpravo místo celoobrazovkového dialogu;
+  záložky zůstávají Přehled, Fotky, Komentáře a Síť. Detail trasy a paketu se
+  otevírá ve stejném pravém panelu místo Leaflet popupu. Panel nesmí překrýt
+  levé nástroje ani časovou osu.
 - **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h a 24 h; později
   vlastní rozsah a přehrávání historie. Aktivní režim odpovídá
   `state.routeWindowMs` a sdílený odkaz přenáší i nové hodnoty `window=15m`
@@ -82,7 +83,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 | Nástroje | mřížka tlačítek v HUD | levá navigační kolejnice pod horní lištou |
 | Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
-| Detail trasy | Leaflet popup | později stejný pravý panel |
+| Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
 | Živý feed | plovoucí panel Aktivity | později pravý/dolní panel podle režimu |
 
@@ -95,9 +96,9 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 2. **Navigace a správce vrstev (28–29).** Hotovo v první podobě: kolejnice
    nástrojů, přepínač Vrstvy a sbalitelné sekce Podklad mapy / Nody a zdraví /
    Trasy a provoz / Legenda a stav. Další úpravy podle zpětné vazby.
-3. **Kontextový panel, seznam nodů, hledání a filtry (30–32).** Detail nodu
-   a trasy v pravém panelu, rychlé přepínání výsledků hledání a filtrů bez
-   ztráty rozepsaného stavu.
+3. **Kontextový panel, seznam nodů, hledání a filtry (30–32).** Detail nodu,
+   trasy a paketu v pravém panelu je základ; doladit ještě seznam nodů,
+   rychlé přepínání výsledků hledání a filtrů bez ztráty rozepsaného stavu.
 4. **Časová osa a živý feed (33–34).** Vlastní rozsah, pauza/krok přehrávání,
    nový feed s filtry a jasným oddělením živých a archivních dat.
 5. **Mobil a motivy (35–36).** Spodní navigace, vysouvací detail, větší

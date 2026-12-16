@@ -778,9 +778,13 @@ a přepínačem Vrstvy; panel lze v preview skrýt a znovu zobrazit. Commit
 `925dca1` potom v preview seskupuje ovládání v levém panelu do čtyř
 sbalitelných sekcí (Podklad mapy, Nody a zdraví, Trasy a provoz, Legenda
 a stav) pomocí wrapperu a placeholders, takže při vypnutí preview se všechny
-prvky vrátí do původního pořadí. Při ověření `925dca1` prošlo `npm run check`
+prvky vrátí do původního pořadí.
+
+Commit `b5560d8` otevírá v preview detail trasy i paketu v novém pravém
+kontextovém panelu (`#preview-context`) místo Leaflet popupu; detail nodu
+zůstává v ukotveném dialogu vpravo. Mimo preview se nic nemění, výchozí
+Leaflet popupy fungují dál. Při ověření `b5560d8` prošlo `npm run check`
 (343 úspěšných testů, 3 přeskočené, 5/5 deploy testů, build)
-a `npm run test:e2e` (35/35 scénářů Chromium). Na veřejné betě build
-`20261216-1742-925dca1` ověřil health `ok`, MQTT, správný build stamp
-a čtyři sekce správce vrstev s ovládacími prvky uvnitř levého panelu bez chyby
-stránky.
+a `npm run test:e2e` (36/36 scénářů Chromium). Na veřejné betě build
+`20261216-1807-b5560d8` ověřil health `ok`, MQTT, správný build stamp
+a přítomnost skrytého kontextového panelu a správce vrstev bez chyby stránky.
