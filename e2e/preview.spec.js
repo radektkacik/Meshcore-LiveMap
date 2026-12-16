@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "./fixtures.js";
+import { sendPacket, test } from "./fixtures.js";
 
 test("preview opt-in mounts the 2.0 shell and updates the time window", async ({ map }) => {
   const base = map.url().split("?")[0];
@@ -70,6 +70,25 @@ test("preview restores the default controls when the viewport becomes narrow", a
     };
   });
   expect(order).toEqual({ headerFirst: true, statusBeforeMetrics: true, searchBeforeActions: true, actionsBeforeBase: true });
+});
+
+test("preview docks route and packet details in the right context panel", async ({ map, app }) => {
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?anim=canvas&preview=2");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  await map.locator("#activity-toggle").click();
+  const [stream] = app.streams;
+  sendPacket(stream);
+  const item = map.locator('#route-feed [data-packet-hash="ABCDEF02"]');
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(map.locator("#preview-context")).toBeVisible();
+  await expect(map.locator("#preview-context .packet-popup-card")).toBeVisible();
+  await expect(map.locator("#preview-context .packet-occurrence")).toHaveCount(1);
+  await map.locator("#preview-context .packet-occurrence").click();
+  await expect(map.locator("#preview-context .route-popup-card:not(.packet-popup-card)")).toBeVisible();
+  await map.locator("#preview-context .route-popup-close").click();
+  await expect(map.locator("#preview-context")).toBeHidden();
 });
 
 test("preview stays off on narrow screens", async ({ map }) => {

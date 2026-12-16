@@ -247,6 +247,44 @@ html[data-preview="2"] .leaflet-top.leaflet-left { top: calc(var(--preview-gap) 
 html[data-preview="2"] .stats-panel { top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px); }
 html[data-preview="2"] .activity-panel { bottom: 78px; }
 
+html[data-preview="2"] .preview-context {
+  position: absolute;
+  z-index: 620;
+  top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
+  right: var(--preview-gap);
+  bottom: 78px;
+  display: flex;
+  flex-direction: column;
+  width: var(--preview-detail-width);
+  overflow: hidden;
+  border: 1px solid rgba(30, 65, 49, 0.2);
+  border-radius: 14px;
+  background: #fffef9;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+}
+
+html[data-preview="2"] .preview-context[hidden] { display: none !important; }
+
+html[data-preview="2"] .preview-context-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-preview="2"] .preview-context-content .route-popup-card {
+  height: 100%;
+  max-height: none;
+  overflow-y: auto;
+  border-radius: 0;
+}
+
+html[data-theme="dark"][data-preview="2"] .preview-context {
+  border-color: var(--line);
+  background: #161d24;
+}
+
 html[data-preview="2"] .node-detail-page[open] {
   position: fixed;
   inset: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px) var(--preview-gap) 78px auto;

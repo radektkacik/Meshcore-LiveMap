@@ -673,7 +673,28 @@ function exitPacketFocus() {
   syncRoutePresentation();
 }
 
+function previewContextActive() {
+  return Boolean(PREVIEW_MODE && document.documentElement.dataset.preview === "2");
+}
+
+function closePreviewContext() {
+  const panel = document.querySelector("#preview-context");
+  if (!panel) return;
+  panel.hidden = true;
+  document.querySelector("#preview-context-content")?.replaceChildren();
+}
+
+function openPreviewContext(html) {
+  const panel = document.querySelector("#preview-context");
+  const content = document.querySelector("#preview-context-content");
+  if (!panel || !content) return null;
+  content.innerHTML = html;
+  panel.hidden = false;
+  return content;
+}
+
 function clearSelectedRoute() {
+  closePreviewContext();
   if (state.packetFocus) {
     exitPacketFocus();
     return;
@@ -1129,6 +1150,13 @@ async function openPacketDetail(route, archiveOccurrences) {
     bindPacketActions(elements.mobileSheetContent, occurrences, closeMobileSheet);
     return;
   }
+  if (previewContextActive()) {
+    const panelContent = openPreviewContext(packetDetailHtml(occurrences));
+    if (panelContent) {
+      bindPacketActions(panelContent, occurrences, closePreviewContext);
+      return;
+    }
+  }
   const content = document.createElement("div");
   content.className = "packet-popup-content";
   content.innerHTML = packetDetailHtml(occurrences);
@@ -1211,6 +1239,23 @@ function openRouteDetail(route, latlng = null) {
   if (isMobileSheet()) {
     openRouteSheet(route);
     return;
+  }
+  if (previewContextActive()) {
+    const panelContent = openPreviewContext(routeDetailHtml(route));
+    if (panelContent) {
+      panelContent.querySelector(".route-show-on-map")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        closePreviewContext();
+        showRouteOnMap(route);
+      });
+      panelContent.querySelector(".route-popup-close")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        closePreviewContext();
+      });
+      return;
+    }
   }
   const content = document.createElement("div");
   content.className = "route-popup-content";

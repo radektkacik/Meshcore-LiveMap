@@ -14,6 +14,7 @@ export function createPreviewShell({
   const statusSlot = doc.querySelector("#preview-status-slot");
   const navSlot = doc.querySelector("#preview-nav-slot");
   const layersToggle = doc.querySelector("#preview-layers-toggle");
+  const contextPanel = doc.querySelector("#preview-context");
   const hud = doc.querySelector("#hud");
   if (!topbar || !nav || !timeline || !headerSlot || !searchSlot || !statusSlot || !navSlot || !hud) {
     return { mount() {}, unmount() {}, syncWindow() {} };
@@ -139,6 +140,7 @@ export function createPreviewShell({
     if (modeGroup) modeGroup.setAttribute("aria-label", t("preview.timeWindow"));
     timeline.setAttribute("aria-label", t("preview.timeWindow"));
     nav.setAttribute("aria-label", t("preview.navigation"));
+    if (contextPanel) contextPanel.setAttribute("aria-label", t("preview.context"));
     if (layersToggle) {
       layersToggle.textContent = t("preview.layers");
       layersToggle.setAttribute("aria-label", t("preview.layers"));
@@ -186,6 +188,10 @@ export function createPreviewShell({
     topbar.hidden = true;
     nav.hidden = true;
     timeline.hidden = true;
+    if (contextPanel) {
+      contextPanel.hidden = true;
+      doc.querySelector("#preview-context-content")?.replaceChildren();
+    }
     delete doc.documentElement.dataset.preview;
     mounted = false;
   }
