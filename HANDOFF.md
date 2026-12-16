@@ -47,8 +47,10 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   je na betě v buildu `20261216-1648-220c9e3`.
 - `7172057` pokračuje bodem 14: `src/observer-map-layer.js` přebírá
   observery a jejich popupy, `src/node-label-layer.js` popisky nodů a jejich
-  kolize. Změna je na betě v buildu `20261216-1701-6bbdcd4`. V `main.js`
-  zbývá už jen vytváření markerů nodů a zdravotních odznaků.
+  kolize. Změna je na betě v buildu `20261216-1701-6bbdcd4`.
+- `567340b` dokončuje bod 14 lokálně: `src/node-map-layer.js` přebírá
+  vytváření a aktualizaci markerů nodů, stackování, viditelnost ve viewportu
+  a zdravotní odznaky. Změna čeká na schválení nasazení na betu.
 - Poslední evidovaný beta build je `20261216-1701-6bbdcd4` s vyčleněnými
   observery a popisky nodů. Nasazen pouze frontend, health ok a MQTT
   připojené. Návrat je evidován jako `20261216T170145Z`. Produkce je vedena
@@ -81,13 +83,14 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-4. **Body 13 a první dva kroky bodu 14 jsou na betě v buildu
-   `20261216-1701-6bbdcd4`.** Vrstvy, renderery, observery a popisky jsou
-   vyčleněné; v `main.js` zbývá dokončit vytváření markerů nodů a zdravotních
-   odznaků. Poté připravit návrh volitelné 2.0 Preview (kontextový panel,
-   časová osa, navigace). Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
+4. **Body 13 a 14 jsou hotové; na betě je část bodu 14 z buildu
+   `20261216-1701-6bbdcd4`, poslední krok `567340b` čeká na schválení
+   nasazení.** Vrstvy, renderery, observery, popisky, markery nodů a zdravotní
+   odznaky jsou vyčleněné. Dalším krokem je návrh volitelné 2.0 Preview
+   (kontextový panel, časová osa, navigace); analytiku a replay rozvíjet podle
+   ROADMAP-2.0.md.
 
-Při ověření `7172057` prošlo 339 testů Node.js, 3 byly přeskočeny, 5 testů
+Při ověření `567340b` prošlo 341 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné

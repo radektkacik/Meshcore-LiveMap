@@ -736,3 +736,20 @@ Ověření `7172057`: `npm run check` (339 úspěšných testů, 3 přeskočené
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
 Na veřejné betě build `20261216-1701-6bbdcd4` ověřil health `ok`, MQTT
 a Zimní mapu s popisky a zapnutými observery bez chyby stránky.
+
+Bod 14 dokončuje commit `567340b` vyčleněním markerů nodů a zdravotních
+odznaků do `src/node-map-layer.js`. Modul vlastní styl a tier markerů,
+vytváření a aktualizaci Leaflet markerů, tooltip/popup napojení přes
+callbacky, pořadí stackování, členství v zobrazené oblasti podle filtrů
+a boundů, skrývání/odstraňování markerů a synchronizaci zdravotních odznaků
+nad `healthLayer` včetně titulku a ikony. `main.js` mu předává modelové
+callbacky (`nodePassesFilters`, `nodeHealthSnapshot`, `nodeTooltip`,
+`nodePopup`, click handler režimů LOS/pokrytí/staku) a dál řeší jen UI
+popupy, režimy a globální refresh. Testy `test/node-map-layer.test.mjs`
+pokrývají barvy a tiery markerů, vytvoření a aktualizaci markeru, tooltip
+a popup callbacky, stackování, skrytí mimo viewport, reveal, zdravotní
+odznaky i odstranění markeru. Bod 14 je tím lokálně hotový; změna čeká na
+schválení nasazení na betu.
+
+Ověření `567340b`: `npm run check` (341 úspěšných testů, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
