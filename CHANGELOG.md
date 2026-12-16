@@ -3,8 +3,10 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravováno pro betu — Zimní mapa
-- V nabídce podkladů přibude volitelný vektorový styl se studenější paletou, stínováním reliéfu a vrstevnicemi.
+## 2026-12-16 — Zimní mapa
+- Prostředí: beta
+- Build: 20261216-0654-0ba5ceb
+- V nabídce podkladů je volitelný vektorový styl se studenější paletou, stínováním reliéfu a vrstevnicemi.
 
 ## 2026-12-15 — Přepočet přímé viditelnosti
 - Prostředí: beta
