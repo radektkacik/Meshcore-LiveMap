@@ -1,5 +1,6 @@
 import contour from "maplibre-contour";
 import { addProtocol } from "maplibre-gl";
+import { winterContourLabelLayer } from "./winter-layers.js";
 
 const dem = new contour.DemSource({
   id: "meshcore-winter",
@@ -18,12 +19,13 @@ export function addWinterContours(style, reliefSource, theme) {
     tiles: [dem.contourProtocolUrl({
       thresholds: { 13: [50, 200], 15: [20, 100] },
       contourLayer: "contours",
+      elevationKey: "ele",
       levelKey: "level",
     })],
     minzoom: 13,
     maxzoom: 15,
   };
-  return {
+  const line = {
     id: source,
     type: "line",
     source,
@@ -35,4 +37,6 @@ export function addWinterContours(style, reliefSource, theme) {
       "line-width": ["match", ["get", "level"], 1, 1, 0.5],
     },
   };
+  const labels = winterContourLabelLayer(style, { theme, source });
+  return labels ? [line, labels] : line;
 }

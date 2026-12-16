@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addWinterTerrainLayers, resolveWinterLayerOptions, winterLayerStateKey } from "../src/winter-layers.js";
+import {
+  addWinterTerrainLayers,
+  resolveWinterLayerOptions,
+  winterContourLabelLayer,
+  winterLayerStateKey,
+} from "../src/winter-layers.js";
 
 test("winter layer switches resolve from storage, URL previews and defaults", () => {
   assert.deepEqual(resolveWinterLayerOptions(), { relief: true, contours: true });
@@ -67,4 +72,66 @@ test("terrain layers can be added independently and stay below roads", () => {
   assert.equal(addWinterTerrainLayers(none, { relief: false, contours: false }), false);
   assert.deepEqual(none.sources, {});
   assert.equal(none.layers.length, 2);
+});
+
+test("winter contour labels use available map fonts and theme colors", () => {
+  assert.equal(winterContourLabelLayer({ layers: [] }), null);
+  const style = {
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    layers: [
+      { id: "background", type: "background" },
+      { id: "road-label", type: "symbol", layout: { "text-font": ["Noto Sans Regular"] } },
+    ],
+  };
+  const light = winterContourLabelLayer(style, { theme: "light" });
+  assert.equal(light.type, "symbol");
+  assert.equal(light["source-layer"], "contours");
+  assert.equal(light.minzoom, 13);
+  assert.deepEqual(light.filter, ["==", ["get", "level"], 1]);
+  assert.deepEqual(light.layout["text-font"], ["Noto Sans Regular"]);
+  assert.deepEqual(light.layout["text-field"], ["concat", ["to-string", ["get", "ele"]], " m"]);
+  assert.equal(light.layout["symbol-placement"], "line");
+  assert.equal(light.layout["text-max-angle"], 45);
+  assert.equal(light.paint["text-color"], "#4d5f55");
+  const dark = winterContourLabelLayer(style, { theme: "dark" });
+  assert.equal(dark.paint["text-color"], "#b8cbc5");
+});
+
+test("terrain insertion accepts contour labels and stays above landcover fills", () => {
+  const style = {
+    sources: {},
+    layers: [
+      { id: "background", type: "background" },
+      { id: "park_outline", type: "line", "source-layer": "park" },
+      { id: "landcover_wood", type: "fill", "source-layer": "landcover" },
+      { id: "waterway_river", type: "line", "source-layer": "waterway" },
+      { id: "water", type: "fill", "source-layer": "water" },
+      { id: "aeroway_fill", type: "fill", "source-layer": "aeroway" },
+      { id: "aeroway_runway", type: "line", "source-layer": "aeroway" },
+      { id: "road", type: "line", "source-layer": "transportation" },
+      { id: "place_label", type: "symbol" },
+    ],
+  };
+  addWinterTerrainLayers(style, {
+    relief: true,
+    contours: true,
+    addContours: () => [
+      { id: "meshcore-winter-contours", type: "line" },
+      { id: "meshcore-winter-contour-labels", type: "symbol" },
+    ],
+  });
+  assert.deepEqual(style.layers.map(layer => layer.id), [
+    "background",
+    "park_outline",
+    "landcover_wood",
+    "waterway_river",
+    "water",
+    "aeroway_fill",
+    "meshcore-winter-relief",
+    "meshcore-winter-contours",
+    "meshcore-winter-contour-labels",
+    "aeroway_runway",
+    "road",
+    "place_label",
+  ]);
 });

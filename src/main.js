@@ -475,6 +475,7 @@ const initialWinterLayers = resolveWinterLayerOptions({
 let winterReliefEnabled = initialWinterLayers.relief;
 let winterContoursEnabled = initialWinterLayers.contours;
 let markWinterLayersSeen = null;
+let markWinterContourLabelsSeen = null;
 
 function isVectorBaseLayer(key) {
   return Object.hasOwn(VECTOR_BASE_STYLES, key);
@@ -581,6 +582,7 @@ async function updateWinterLayerOptions(nextRelief, nextContours) {
   settings.set(settingKeys.winterContours, winterContoursEnabled);
   syncWinterLayerOptions();
   markWinterLayersSeen?.();
+  markWinterContourLabelsSeen?.();
   if (activeBaseLayerKey !== "winter") return;
   try {
     await setBaseLayer("winter");
@@ -5056,6 +5058,9 @@ if (IS_BETA) {
   markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen",
     winterButton.querySelector(".settings-new-dot"), document.querySelector("#winter-hud-dot"));
   markWinterLayersSeen = registerFeatureNotice("meshcoreWinterLayersSeen",
+    document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
+    document.querySelector("#winter-hud-dot"));
+  markWinterContourLabelsSeen = registerFeatureNotice("meshcoreWinterContourLabelsSeen",
     document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
     document.querySelector("#winter-hud-dot"));
   elements.winterReliefToggle.addEventListener("change", () => {
