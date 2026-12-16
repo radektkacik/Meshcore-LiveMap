@@ -11,6 +11,15 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(map.locator("#preview-header-slot .hud-header")).toBeVisible();
   await expect(map.locator("#preview-search-slot .node-search")).toBeVisible();
   await expect(map.locator("#preview-status-slot .status-line")).toBeVisible();
+  await expect(map.locator("#preview-nav")).toBeVisible();
+  await expect(map.locator("#preview-nav-slot .map-actions")).toBeVisible();
+  await expect(map.locator("#preview-nav-slot #node-list-toggle")).toBeVisible();
+  await expect(map.locator("#preview-layers-toggle")).toHaveAttribute("aria-expanded", "true");
+  await map.locator("#preview-layers-toggle").click();
+  await expect(map.locator("#preview-layers-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(map.locator("#hud")).toBeHidden();
+  await map.locator("#preview-layers-toggle").click();
+  await expect(map.locator("#hud")).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
   const timelineBox = await map.locator("#preview-timeline").boundingBox();
   const hudBox = await map.locator("#hud").boundingBox();
@@ -39,7 +48,10 @@ test("preview stays off on narrow screens", async ({ map }) => {
   await expect(map.locator("#packet-rate")).toHaveText("123");
   await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
   await expect(map.locator("#preview-topbar")).toBeHidden();
+  await expect(map.locator("#preview-nav")).toBeHidden();
   await expect(map.locator("#preview-timeline")).toBeHidden();
+  await expect(map.locator("#hud .map-actions")).toHaveCount(1);
   await map.locator("#hud-toggle").click();
+  await expect(map.locator("#hud .map-actions")).toBeVisible();
   await expect(map.locator("#hud .node-search")).toBeVisible();
 });

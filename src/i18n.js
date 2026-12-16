@@ -5,6 +5,8 @@ const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
   "preview.badge": "2.0 Preview",
+  "preview.navigation": "Hlavní navigace",
+  "preview.layers": "Vrstvy",
   "preview.timeLabel": "Čas",
   "preview.timeWindow": "Časové okno tras",
   "preview.window": "Časové okno",
@@ -721,6 +723,8 @@ const cs = {
 
 const en = {
   "preview.badge": "2.0 Preview",
+  "preview.navigation": "Main navigation",
+  "preview.layers": "Layers",
   "preview.timeLabel": "Time",
   "preview.timeWindow": "Route time window",
   "preview.window": "Time window",
