@@ -2,6 +2,7 @@ import { createRouteRenderer, routeSegments } from "./route-renderer.js";
 import { createPacketStream } from "./packet-stream.js";
 import { createLivePackets } from "./live-packets.js";
 import { createRouteAnimationController } from "./route-animation-controller.js";
+import { addWinterTerrainLayers, resolveWinterLayerOptions, winterLayerStateKey } from "./winter-layers.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -458,6 +459,14 @@ let currentBaseLayer = null;
 let currentBaseLayerKey = null;
 let baseLayerRequestId = 0;
 let maplibreLayerFactory = null;
+const initialWinterLayers = resolveWinterLayerOptions({
+  storedRelief: settings.get(settingKeys.winterRelief),
+  storedContours: settings.get(settingKeys.winterContours),
+  params: INITIAL_PARAMS,
+});
+let winterReliefEnabled = initialWinterLayers.relief;
+let winterContoursEnabled = initialWinterLayers.contours;
+let markWinterLayersSeen = null;
 
 function isVectorBaseLayer(key) {
   return Object.hasOwn(VECTOR_BASE_STYLES, key);
@@ -482,25 +491,26 @@ function loadMaplibreLayerFactory() {
 
 async function showBaseLayer(key) {
   const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const showRelief = key === "winter" && winterReliefEnabled;
+  const showContours = key === "winter" && winterContoursEnabled;
   const resolvedKey = isVectorBaseLayer(key)
-    ? `${key}:${theme}`
+    ? `${key}:${theme}${key === "winter" ? `:${winterLayerStateKey({ relief: showRelief, contours: showContours })}` : ""}`
     : (key === "osm" && theme === "dark" ? "dark" : key);
   if (currentBaseLayer && currentBaseLayerKey === resolvedKey) return;
   const requestId = ++baseLayerRequestId;
   let nextLayer = null;
   if (isVectorBaseLayer(key)) {
     const styleUrl = VECTOR_BASE_STYLES[key][theme];
-    const winterDetail = key === "winter" && INITIAL_PARAMS.get("winterDetail") !== "0";
     const winterStyle = key === "winter"
       ? fetch(styleUrl, { signal: AbortSignal.timeout(8000) }).then(response => {
         if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
         return response.json();
       })
       : styleUrl;
-    const [maplibreGL, loadedStyle, winterContours] = await Promise.all([
+    const [maplibreGL, loadedStyle, winterContoursModule] = await Promise.all([
       loadMaplibreLayerFactory(),
       winterStyle,
-      winterDetail ? import("./winter-contours.js") : null,
+      showContours ? import("./winter-contours.js") : null,
     ]);
     if (requestId !== baseLayerRequestId) return;
     const style = loadedStyle;
@@ -518,31 +528,13 @@ async function showBaseLayer(key) {
         if (color) layer.paint = { ...layer.paint, [layer.type + "-color"]: color };
       }
     }
-    if (winterContours) {
-      const reliefSource = "meshcore-winter-dem";
-      style.sources[reliefSource] = {
-        type: "raster-dem",
-        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-        tileSize: 256,
-        maxzoom: 15,
-        encoding: "terrarium",
-      };
-      const relief = {
-        id: "meshcore-winter-relief",
-        type: "hillshade",
-        source: reliefSource,
-        minzoom: 9,
-        paint: {
-          "hillshade-exaggeration": 0.32,
-          "hillshade-shadow-color": theme === "dark" ? "#101b27" : "#516778",
-          "hillshade-highlight-color": theme === "dark" ? "#92a9ba" : "#ffffff",
-        },
-      };
-      // Keep roads, labels and water above the relief.
-      const firstDetail = style.layers.findIndex(layer =>
-        layer.type === "line" || layer.type === "symbol" || layer["source-layer"] === "water");
-      const contours = winterContours.addWinterContours(style, reliefSource, theme);
-      style.layers.splice(firstDetail < 0 ? style.layers.length : firstDetail, 0, relief, contours);
+    if (key === "winter" && (showRelief || showContours)) {
+      addWinterTerrainLayers(style, {
+        relief: showRelief,
+        contours: showContours,
+        theme,
+        addContours: showContours ? winterContoursModule?.addWinterContours : null,
+      });
       if (requestId !== baseLayerRequestId) return;
     }
     nextLayer = maplibreGL({
@@ -564,6 +556,37 @@ async function showBaseLayer(key) {
   currentBaseLayerKey = resolvedKey;
 }
 
+function syncWinterLayerOptions() {
+  if (!elements.winterLayerOptions) return;
+  elements.winterLayerOptions.hidden = !(IS_BETA && activeBaseLayerKey === "winter");
+  elements.winterReliefToggle.checked = winterReliefEnabled;
+  elements.winterContoursToggle.checked = winterContoursEnabled;
+}
+
+async function updateWinterLayerOptions(nextRelief, nextContours) {
+  const previousRelief = winterReliefEnabled;
+  const previousContours = winterContoursEnabled;
+  winterReliefEnabled = Boolean(nextRelief);
+  winterContoursEnabled = Boolean(nextContours);
+  settings.set(settingKeys.winterRelief, winterReliefEnabled);
+  settings.set(settingKeys.winterContours, winterContoursEnabled);
+  syncWinterLayerOptions();
+  markWinterLayersSeen?.();
+  if (activeBaseLayerKey !== "winter") return;
+  try {
+    await setBaseLayer("winter");
+  } catch (error) {
+    // A newer toggle may already own the layer request; only restore current state.
+    if (winterReliefEnabled !== Boolean(nextRelief) || winterContoursEnabled !== Boolean(nextContours)) return;
+    winterReliefEnabled = previousRelief;
+    winterContoursEnabled = previousContours;
+    settings.set(settingKeys.winterRelief, winterReliefEnabled);
+    settings.set(settingKeys.winterContours, winterContoursEnabled);
+    syncWinterLayerOptions();
+    console.error("Vrstvy Zimní mapy se nepodařilo přepnout", error);
+  }
+}
+
 async function setBaseLayer(key) {
   if (!BASE_KEYS.includes(key)) return;
   const previousKey = activeBaseLayerKey;
@@ -572,6 +595,7 @@ async function setBaseLayer(key) {
   for (const button of elements.baseLayerButtons) {
     button.classList.toggle("active", button.dataset.layer === buttonKey);
   }
+  syncWinterLayerOptions();
   try {
     await showBaseLayer(key);
     if (activeBaseLayerKey === key) settings.set(settingKeys.baseLayer, key);
@@ -583,6 +607,7 @@ async function setBaseLayer(key) {
     for (const button of elements.baseLayerButtons) {
       button.classList.toggle("active", button.dataset.layer === fallbackButtonKey);
     }
+    syncWinterLayerOptions();
     if (!currentBaseLayer) {
       await showBaseLayer("osm");
       settings.set(settingKeys.baseLayer, "osm");
@@ -4868,8 +4893,18 @@ if (IS_BETA) {
   winterButton.hidden = false;
   markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen",
     winterButton.querySelector(".settings-new-dot"), document.querySelector("#winter-hud-dot"));
+  markWinterLayersSeen = registerFeatureNotice("meshcoreWinterLayersSeen",
+    document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
+    document.querySelector("#winter-hud-dot"));
+  elements.winterReliefToggle.addEventListener("change", () => {
+    void updateWinterLayerOptions(elements.winterReliefToggle.checked, winterContoursEnabled);
+  });
+  elements.winterContoursToggle.addEventListener("change", () => {
+    void updateWinterLayerOptions(winterReliefEnabled, elements.winterContoursToggle.checked);
+  });
 } else {
   winterButton.remove();
+  elements.winterLayerOptions?.remove();
 }
 for (const button of elements.baseLayerButtons) {
   button.classList.toggle("active", button.dataset.layer === activeBaseLayerKey);

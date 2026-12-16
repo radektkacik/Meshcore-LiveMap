@@ -61,4 +61,6 @@ export const keys = {
   showHealth: "meshcoreShowHealthValues",
   showLabels: "meshcoreShowNodeLabels",
   theme: "meshcoreTheme",
+  winterContours: "meshcoreWinterContours",
+  winterRelief: "meshcoreWinterRelief",
 };
