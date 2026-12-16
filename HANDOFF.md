@@ -48,13 +48,13 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `7172057` pokračuje bodem 14: `src/observer-map-layer.js` přebírá
   observery a jejich popupy, `src/node-label-layer.js` popisky nodů a jejich
   kolize. Změna je na betě v buildu `20261216-1701-6bbdcd4`.
-- `567340b` dokončuje bod 14 lokálně: `src/node-map-layer.js` přebírá
+- `567340b` dokončuje bod 14: `src/node-map-layer.js` přebírá
   vytváření a aktualizaci markerů nodů, stackování, viditelnost ve viewportu
-  a zdravotní odznaky. Změna čeká na schválení nasazení na betu.
-- Poslední evidovaný beta build je `20261216-1701-6bbdcd4` s vyčleněnými
-  observery a popisky nodů. Nasazen pouze frontend, health ok a MQTT
-  připojené. Návrat je evidován jako `20261216T170145Z`. Produkce je vedena
-  samostatně v evidenci nasazení.
+  a zdravotní odznaky. Změna je na betě v buildu `20261216-1713-7de5a33`.
+- Poslední evidovaný beta build je `20261216-1713-7de5a33` s dokončeným
+  bodem 14. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
+  evidován jako `20261216T171333Z`. Produkce je vedena samostatně v evidenci
+  nasazení.
 
 ## Otevři a porovnej
 
@@ -83,11 +83,10 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-4. **Body 13 a 14 jsou hotové; na betě je část bodu 14 z buildu
-   `20261216-1701-6bbdcd4`, poslední krok `567340b` čeká na schválení
-   nasazení.** Vrstvy, renderery, observery, popisky, markery nodů a zdravotní
-   odznaky jsou vyčleněné. Dalším krokem je návrh volitelné 2.0 Preview
-   (kontextový panel, časová osa, navigace); analytiku a replay rozvíjet podle
+4. **Body 13 a 14 jsou hotové na betě v buildu `20261216-1713-7de5a33`.**
+   Vrstvy, renderery, observery, popisky, markery nodů a zdravotní odznaky
+   jsou vyčleněné. Dalším krokem je návrh volitelné 2.0 Preview (kontextový
+   panel, časová osa, navigace); analytiku a replay rozvíjet podle
    ROADMAP-2.0.md.
 
 Při ověření `567340b` prošlo 341 testů Node.js, 3 byly přeskočeny, 5 testů

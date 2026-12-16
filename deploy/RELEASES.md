@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T171333Z` – frontend `20261216-1713-7de5a33`, dokončení bodu 14 – vyčlenění markerů nodů a zdravotních odznaků do `node-map-layer.js` bez změny chování. Bez restartu. Ověřeno verzí, health ok, MQTT připojené, build stamp a Zimní mapou s popisky, zapnutými observery a 119 zdravotními odznaky bez chyby stránky. Návrat na `20261216-1701-6bbdcd4` přes `--rollback-frontend 20261216T171333Z`.
 - `20261216T170145Z` – frontend `20261216-1701-6bbdcd4`, vyčlenění observerů a jejich popupů do `observer-map-layer.js` a popisků nodů do `node-label-layer.js` bez změny chování. Bez restartu. Ověřeno verzí, health ok, MQTT připojené, build stamp a Zimní mapou s popisky a zapnutými observery bez chyby stránky. Návrat na `20261216-1648-220c9e3` přes `--rollback-frontend 20261216T170145Z`.
 - `20261216T164857Z` – frontend `20261216-1648-220c9e3`, vyčlenění Leaflet vrstvové infrastruktury do `map-layers.js` bez změny chování. Bez restartu. Ověřeno verzí, health ok, MQTT připojené, build stamp a Zimní mapou s popisky `1200 m` / `1400 m` na Krkonoších. Návrat na `20261216-1638-1204373` přes `--rollback-frontend 20261216T164857Z`.
 - `20261216T163812Z` – frontend `20261216-1638-1204373`, vyčlenění správce mapových podkladů do `basemap-manager.js` bez změny chování. Bez restartu. Ověřeno verzí, health ok, MQTT připojené, build stamp a Zimní mapou s popisky `1200 m` / `1400 m` na Krkonoších. Návrat na `20261216-1629-fa87965` přes `--rollback-frontend 20261216T163812Z`.

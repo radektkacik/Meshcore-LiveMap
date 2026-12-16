@@ -748,8 +748,11 @@ callbacky (`nodePassesFilters`, `nodeHealthSnapshot`, `nodeTooltip`,
 popupy, režimy a globální refresh. Testy `test/node-map-layer.test.mjs`
 pokrývají barvy a tiery markerů, vytvoření a aktualizaci markeru, tooltip
 a popup callbacky, stackování, skrytí mimo viewport, reveal, zdravotní
-odznaky i odstranění markeru. Bod 14 je tím lokálně hotový; změna čeká na
-schválení nasazení na betu.
+odznaky i odstranění markeru. Bod 14 je tím hotový a změna je na betě
+v buildu `20261216-1713-7de5a33`.
 
 Ověření `567340b`: `npm run check` (341 úspěšných testů, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+Na veřejné betě build `20261216-1713-7de5a33` ověřil health `ok`, MQTT,
+správný build stamp a Zimní mapu s popisky, zapnutými observery
+a 119 zdravotními odznaky bez chyby stránky.
