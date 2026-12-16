@@ -40,17 +40,6 @@
     <div id="preview-search-slot" class="preview-topbar-search"></div>
     <div id="preview-status-slot" class="preview-topbar-status"></div>
   </div>
-  <nav id="preview-timeline" class="preview-timeline" aria-label="Časové okno tras" hidden>
-    <span id="preview-time-label" class="preview-timeline-label">Čas</span>
-    <div id="preview-timeline-modes" class="preview-timeline-modes" role="group" aria-label="Časové okno">
-      <button type="button" data-preview-window-ms="0" class="active" aria-pressed="true">Živě</button>
-      <button type="button" data-preview-window-ms="900000" aria-pressed="false">15 min</button>
-      <button type="button" data-preview-window-ms="3600000" aria-pressed="false">1 h</button>
-      <button type="button" data-preview-window-ms="21600000" aria-pressed="false">6 h</button>
-      <button type="button" data-preview-window-ms="86400000" aria-pressed="false">24 h</button>
-    </div>
-  </nav>
-
   <section id="hud" class="hud" aria-label="Ovládání mapy">
           <header class="hud-header">
             <button id="hud-toggle" class="logo-button settings-new-dot-anchor christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
@@ -99,6 +88,17 @@
                 <span>Paketů/h <svg class="metric-chart-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13V3M2 13h12M4 10l3-3 2 2 4-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg></span><strong id="packet-rate">—</strong>
               </article>
             </div>
+
+            <nav id="preview-timeline" class="preview-timeline" aria-label="Časové okno tras" hidden>
+              <span id="preview-time-label" class="preview-timeline-label">Čas</span>
+              <div id="preview-timeline-modes" class="preview-timeline-modes" role="group" aria-label="Časové okno">
+                <button type="button" data-preview-window-ms="0" class="active" aria-pressed="true">Živě</button>
+                <button type="button" data-preview-window-ms="900000" aria-pressed="false">15 min</button>
+                <button type="button" data-preview-window-ms="3600000" aria-pressed="false">1 h</button>
+                <button type="button" data-preview-window-ms="21600000" aria-pressed="false">6 h</button>
+                <button type="button" data-preview-window-ms="86400000" aria-pressed="false">24 h</button>
+              </div>
+            </nav>
 
             <div class="node-search">
               <input id="node-search" type="search" autocomplete="off" placeholder="Hledat nod, observer, paket nebo kanál…" aria-controls="search-results" aria-expanded="false" />

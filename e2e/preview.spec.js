@@ -12,6 +12,10 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(map.locator("#preview-search-slot .node-search")).toBeVisible();
   await expect(map.locator("#preview-status-slot .status-line")).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
+  const timelineBox = await map.locator("#preview-timeline").boundingBox();
+  const hudBox = await map.locator("#hud").boundingBox();
+  expect(timelineBox.x).toBeGreaterThanOrEqual(hudBox.x);
+  expect(timelineBox.x + timelineBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width + 1);
   await expect(map.locator('#preview-timeline [data-preview-window-ms="0"]')).toHaveClass(/active/);
 
   await map.locator('[data-preview-window-ms="900000"]').click();
@@ -23,8 +27,8 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   const detail = map.getByRole("dialog", { name: "Test Alfa" });
   await expect(detail).toBeVisible();
   const detailBox = await detail.boundingBox();
-  const hudBox = await map.locator("#hud").boundingBox();
-  expect(detailBox.x).toBeGreaterThan(hudBox.x + hudBox.width);
+  const panelBox = await map.locator("#hud").boundingBox();
+  expect(detailBox.x).toBeGreaterThan(panelBox.x + panelBox.width);
   await map.locator(".node-detail-close").click();
 });
 
