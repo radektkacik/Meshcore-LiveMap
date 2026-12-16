@@ -54,12 +54,12 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 
 | Bod | Návrh |
 | --- | --- |
-| 25–27 | Vizuální návrh, schválení ovládání a sjednocení barev, typografie a komponent. |
-| 28–29 | Hlavní navigace a správce vrstev. |
-| 30–32 | Kontextový panel, seznam nodů, globální hledání a filtry. |
-| 33–34 | Časová osa a nový živý feed paketů. |
-| 35–36 | Mobilní rozhraní a světlé i tmavé téma. |
-| 37–38 | Migrace nastavení a volitelná 2.0 Preview na betě. |
+| 25–27 | Návrh v `PREVIEW-2.0.md` a první opt-in kostra na betě v buildu `20261216-1720-f013717` (`?preview=2`, desktop). Čeká na zpětnou vazbu ke schválení ovládání. |
+| 28–29 | Částečně v první kostře: stávající nástroje jsou vlevo pod horní lištou, detail nodu ukotvený vpravo. Plná navigace a správce vrstev zbývají. |
+| 30–32 | Částečně: globální hledání v horní liště a ukotvený detail nodu; seznam nodů, filtry a kontextový panel trasy zbývají. |
+| 33–34 | Částečně: dolní časová osa s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; vlastní rozsah a nový živý feed zbývají. |
+| 35–36 | Preview je zatím jen na desktopu; mobilní rozhraní a doladění motivů zbývají. |
+| 37–38 | Základ: opt-in přes `?preview=2` bez změny výchozího UI a stávajících klíčů; uložená volba na betě a migrace nastavení zbývají. |
 
 Na desktopu ponechat mapu ve středu. Nahoře vyhledávání a stav dat a SSE.
 Vlevo nástroje pro nody, statistiky, historii, LOS, pokrytí, vrstvy a export.

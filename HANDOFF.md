@@ -51,9 +51,14 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `567340b` dokončuje bod 14: `src/node-map-layer.js` přebírá
   vytváření a aktualizaci markerů nodů, stackování, viditelnost ve viewportu
   a zdravotní odznaky. Změna je na betě v buildu `20261216-1713-7de5a33`.
-- Poslední evidovaný beta build je `20261216-1713-7de5a33` s dokončeným
-  bodem 14. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
-  evidován jako `20261216T171333Z`. Produkce je vedena samostatně v evidenci
+- `f013717` přináší návrh `PREVIEW-2.0.md` a první opt-in kostru 2.0 Preview
+  (`?preview=2`, zatím jen desktop): horní lišta s hledáním a stavem, levé
+  nástroje, ukotvený detail nodu vpravo, dolní časová osa Živě / 15 min / 1 h /
+  6 h / 24 h a sdílené odkazy `window=15m` / `window=6h`. Výchozí UI zůstává
+  beze změny. Změna je na betě v buildu `20261216-1720-f013717`.
+- Poslední evidovaný beta build je `20261216-1720-f013717` s první kostrou
+  2.0 Preview. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
+  evidován jako `20261216T172029Z`. Produkce je vedena samostatně v evidenci
   nasazení.
 
 ## Otevři a porovnej
@@ -62,6 +67,7 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - [Zimní mapa](https://mapa.meshcore.cz/beta/?base=winter)
 - [Zimní mapa bez výškových vrstev](https://mapa.meshcore.cz/beta/?base=winter&winterDetail=0)
 - [MapLibre renderer tras](https://mapa.meshcore.cz/beta/?base=winter&routeRenderer=maplibre)
+- [2.0 Preview (desktop)](https://mapa.meshcore.cz/beta/?preview=2)
 
 Lokální náhled spustíš příkazem
 `VITE_BETA=1 npm run dev -- --host 127.0.0.1 --port 5173`.
@@ -85,12 +91,16 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    Leaflet Canvas.
 4. **Body 13 a 14 jsou hotové na betě v buildu `20261216-1713-7de5a33`.**
    Vrstvy, renderery, observery, popisky, markery nodů a zdravotní odznaky
-   jsou vyčleněné. Dalším krokem je návrh volitelné 2.0 Preview (kontextový
-   panel, časová osa, navigace); analytiku a replay rozvíjet podle
-   ROADMAP-2.0.md.
+   jsou vyčleněné.
+5. **2.0 Preview má návrh v `PREVIEW-2.0.md` a první kostru na betě v buildu
+   `20261216-1720-f013717` pod `?preview=2` (jen desktop).** Další krok po
+   zpětné vazbě: plná navigace a správce vrstev (28–29), kontextový panel,
+   seznam nodů a filtry (30–32), vlastní rozsah a nový feed (33–34), mobilní
+   layout a motivy (35–36), uložená volba a migrace nastavení (37–38).
+   Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
-Při ověření `567340b` prošlo 341 testů Node.js, 3 byly přeskočeny, 5 testů
-nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
+Při ověření `f013717` prošlo 343 testů Node.js, 3 byly přeskočeny, 5 testů
+nasazení, build a 34 scénářů Chromium. Pro malé kroky uživatel preferuje
 krátké ověření. Před commitem dodrž AGENTS.md. Pro testy s localhostem mohou
 být potřeba odpovídající oprávnění sandboxu. Testy lze spouštět v dočasné
 kopii zdrojů bez provozních souborů a se symlinkem na nainstalované

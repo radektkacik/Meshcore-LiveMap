@@ -1,6 +1,8 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
-Stav k 16. 12. 2026. Návrh pokrývá body 25–38 v
+Stav k 16. 12. 2026. První kostra je na betě v buildu
+`20261216-1720-f013717` pod `?preview=2` (zatím jen desktop).
+Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
 aniž by se změnilo výchozí rozhraní, uložené volby nebo stávající API.
