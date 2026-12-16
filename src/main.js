@@ -43,6 +43,11 @@ import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
 import { createPhotoManageController } from "./photo-manage-controller.js";
 import { createPhotoTokenStore } from "./photo-token-store.js";
 import { createNodeInfoTokenStore } from "./node-info-token-store.js";
+import {
+  nodeLabelLimit,
+  nodeLabelPriority,
+  selectNodeLabels,
+} from "./node-label-layout.js";
 import { applyAdvertPosition, mergeNodeSnapshot } from "./node-position.js";
 import { createPhotoUploadController } from "./photo-upload-controller.js";
 import { getPhotoJson, voteForPhoto } from "./photo-vote-client.js";
@@ -459,6 +464,9 @@ let currentBaseLayer = null;
 let currentBaseLayerKey = null;
 let baseLayerRequestId = 0;
 let maplibreLayerFactory = null;
+let mapLibreMarkerPreview = null;
+let observerApproxPolygonFeature = null;
+let webglMarkerTimer = null;
 const initialWinterLayers = resolveWinterLayerOptions({
   storedRelief: settings.get(settingKeys.winterRelief),
   storedContours: settings.get(settingKeys.winterContours),
@@ -554,6 +562,7 @@ async function showBaseLayer(key) {
   currentBaseLayer = nextLayer;
   currentBaseLayer.addTo(map);
   currentBaseLayerKey = resolvedKey;
+  scheduleWebGLMarkers();
 }
 
 function syncWinterLayerOptions() {
@@ -641,6 +650,11 @@ routeRenderer._dashOffset = 0;
 routeRenderer._fillStroke = function fillStroke(ctx, layer) {
   ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset + (layer.options.routeTrimOffset ?? 0) : 0;
   L.Canvas.prototype._fillStroke.call(this, ctx, layer);
+};
+const canvasFillStroke = L.Canvas.prototype._fillStroke;
+L.Canvas.prototype._fillStroke = function fillStroke(ctx, layer) {
+  if (layer.options?.webglHitOnly && map.getContainer().classList.contains("webgl-markers-active")) return;
+  canvasFillStroke.call(this, ctx, layer);
 };
 
 const { liveRouteErasureEnabled, updateRouteErasure, updateRouteAnimation } =
@@ -1121,8 +1135,7 @@ function observerClusterPopupHtml(observers, position) {
   `;
 }
 
-function renderObservers() {
-  observerLayer.clearLayers();
+function observerGroups() {
   const groups = new Map();
   for (const observer of state.observers) {
     const position = observerPosition(observer);
@@ -1136,7 +1149,12 @@ function renderObservers() {
       groups.set(key, { observers: [observer], position });
     }
   }
-  for (const { observers, position } of groups.values()) {
+  return [...groups.values()];
+}
+
+function renderObservers() {
+  observerLayer.clearLayers();
+  for (const { observers, position } of observerGroups()) {
     if (position.approx) {
       L.circle([position.lat, position.lon], {
         radius: 25000,
@@ -1147,6 +1165,8 @@ function renderObservers() {
         fillColor: "#d18a1f",
         fillOpacity: 0.07,
         interactive: false,
+        className: "observer-approx-circle",
+        webglHitOnly: true,
       }).addTo(observerLayer);
     }
     if (observers.length > 1) {
@@ -1195,6 +1215,8 @@ function renderObservers() {
       fillColor: position.approx ? "#fff1d9" : "#ffffff",
       fillOpacity: 0.95,
       pane: "markerPane",
+      className: "observer-circle-marker",
+      webglHitOnly: true,
     })
       .bindTooltip(`${position.approx ? "≈ " : ""}${observer.name || t("packet.unknownObserver")}`, {
         className: "node-tooltip",
@@ -1208,6 +1230,7 @@ function renderObservers() {
       })
       .addTo(observerLayer);
   }
+  scheduleWebGLMarkers();
 }
 
 async function loadObservers(force = false) {
@@ -1238,11 +1261,109 @@ async function setObserversVisible(on) {
   elements.observersToggle.checked = state.showObservers;
   if (!state.showObservers) {
     map.removeLayer(observerLayer);
+    scheduleWebGLMarkers();
     return;
   }
   observerLayer.addTo(map);
   await loadObservers();
   renderObservers();
+}
+
+function buildNodeMarkerFeatures() {
+  const features = [];
+  for (const entry of state.nodeMarkers) {
+    const node = entry.node;
+    if (!validCoords(node.lat, node.lon) || !nodePassesFilters(node)) continue;
+    const style = nodeMarkerStyle(node, entry.tier);
+    features.push({
+      type: "Feature",
+      properties: {
+        fillColor: style.fillColor,
+        strokeColor: style.color,
+        radius: style.radius,
+        strokeWidth: style.weight,
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [Number(node.lon), Number(node.lat)],
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+function buildObserverMarkerFeatures(groups) {
+  const features = [];
+  if (!state.showObservers || !observerApproxPolygonFeature) return { type: "FeatureCollection", features };
+  for (const { observers, position } of groups) {
+    if (position.approx) features.push(observerApproxPolygonFeature(position.lat, position.lon));
+    if (observers.length !== 1) continue;
+    const health = observerHealth(observers[0]);
+    features.push({
+      type: "Feature",
+      properties: {
+        fillColor: position.approx ? "#fff1d9" : "#ffffff",
+        strokeColor: observerHealthColor(health),
+        radius: 5,
+        strokeWidth: 2,
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [position.lon, position.lat],
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+function redrawLeafletHitMarkers() {
+  const renderers = new Set();
+  for (const entry of state.nodeMarkers) {
+    if (entry.marker?._renderer) renderers.add(entry.marker._renderer);
+  }
+  observerLayer.eachLayer((layer) => {
+    if (layer?._renderer) renderers.add(layer._renderer);
+  });
+  for (const renderer of renderers) renderer._redraw?.();
+}
+
+function setWebGLMarkersActive(active) {
+  const container = map.getContainer();
+  const next = Boolean(active);
+  if (container.classList.contains("webgl-markers-active") === next) return;
+  container.classList.toggle("webgl-markers-active", next);
+  redrawLeafletHitMarkers();
+}
+
+function syncWebGLMarkers() {
+  if (!mapLibreMarkerPreview) return;
+  const gl = currentBaseLayer?.getMaplibreMap?.();
+  if (!gl) {
+    mapLibreMarkerPreview.update({ enabled: false });
+    setWebGLMarkersActive(false);
+    return;
+  }
+  const active = mapLibreMarkerPreview.update({
+    enabled: true,
+    nodes: buildNodeMarkerFeatures(),
+    observers: buildObserverMarkerFeatures(observerGroups()),
+  });
+  setWebGLMarkersActive(active);
+}
+
+function refreshWebGLMarkers() {
+  if (!mapLibreMarkerPreview) return;
+  const active = mapLibreMarkerPreview.refresh();
+  setWebGLMarkersActive(active);
+}
+
+function scheduleWebGLMarkers() {
+  if (!mapLibreMarkerPreview) return;
+  clearTimeout(webglMarkerTimer);
+  webglMarkerTimer = setTimeout(() => {
+    webglMarkerTimer = null;
+    syncWebGLMarkers();
+  }, 80);
 }
 
 function showPacketFocusBar(hash, count) {
@@ -1457,8 +1578,10 @@ function openRouteDetail(route, latlng = null) {
 }
 
 map.on("click", (event) => {
-  if (!state.coverageMode && !state.losMode && !state.archiveLinkMode && map.hasLayer(routeLayer)
-    && mapLibreRoutePreview?.click(event)) return;
+  if (!state.coverageMode && !state.losMode && !state.archiveLinkMode) {
+    if (mapLibreMarkerPreview?.clusterClick(event)) return;
+    if (map.hasLayer(routeLayer) && mapLibreRoutePreview?.click(event)) return;
+  }
   if (!state.packetFocus) clearSelectedRoute();
   if (state.neighborFocusKey) clearNeighborFocus();
   if (state.archiveNodeFilterKey) clearArchiveNodeFilter();
@@ -2924,6 +3047,8 @@ function addNodeMarker(node) {
   const marker = L.circleMarker([node.lat, node.lon], {
     ...nodeMarkerStyle(node, null),
     pane: "markerPane",
+    className: "node-circle-marker",
+    webglHitOnly: true,
   })
     .bindTooltip(() => nodeTooltip(node), {
       className: "node-tooltip",
@@ -3135,6 +3260,7 @@ function refreshNodeState() {
   syncHealthBadges();
   statsPanel.renderStats();
   scheduleNodeLabels();
+  scheduleWebGLMarkers();
 }
 
 let nodeRefreshTimer = null;
@@ -3241,18 +3367,24 @@ function resolveHealthLabelCollisions(markers, generation) {
   }
 }
 
+function labelFontScale() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue("--font-scale");
+  return Number.parseFloat(raw) || 1;
+}
+
 function rebuildNodeLabels() {
   const showHealthValues = state.healthOnly && state.showHealthValues;
-  if ((!state.showNodeLabels && !showHealthValues) || (!showHealthValues && map.getZoom() < LABEL_MIN_ZOOM)) {
+  const zoom = map.getZoom();
+  if ((!state.showNodeLabels && !showHealthValues) || (!showHealthValues && zoom < LABEL_MIN_ZOOM)) {
     if (nodeLabelLayer.getLayers().length) nodeLabelLayer.clearLayers();
     labelRenderGeneration += 1;
     lastLabelSignature = null;
     return;
   }
   const bounds = map.getBounds().pad(0.15);
-  const labels = [];
+  const fontScale = labelFontScale();
+  const candidates = [];
   for (const entry of state.nodeMarkers) {
-    if (labels.length >= LABEL_MAX) break;
     const { node } = entry;
     if (!node.name) continue;
     if (!nodePassesFilters(node)) continue;
@@ -3260,16 +3392,46 @@ function rebuildNodeLabels() {
     if (!bounds.contains([node.lat, node.lon])) continue;
     const value = showHealthValues ? nodeMapHealthValue(node) : "";
     if (showHealthValues && !value) continue;
-    labels.push({ node, tone: showHealthValues ? nodeMapHealthTone(node) : "", value });
+    candidates.push({
+      entry,
+      node,
+      tone: showHealthValues ? nodeMapHealthTone(node) : "",
+      value,
+      priority: nodeLabelPriority(entry),
+    });
+  }
+  candidates.sort((a, b) => a.priority - b.priority
+    || String(a.node.name || "").localeCompare(String(b.node.name || ""), getLocale())
+    || String(a.node.public_key || "").localeCompare(String(b.node.public_key || "")));
+  const limit = showHealthValues ? LABEL_MAX : nodeLabelLimit(zoom);
+  let labels;
+  if (showHealthValues) {
+    labels = candidates.slice(0, limit);
+  } else {
+    const positioned = candidates.map((candidate) => ({
+      ...candidate,
+      point: map.latLngToContainerPoint([candidate.node.lat, candidate.node.lon]),
+      text: candidate.node.name,
+    }));
+    labels = selectNodeLabels(positioned, { limit, fontScale });
   }
   const size = map.getSize();
   const signature = JSON.stringify([
     showHealthValues,
-    map.getZoom(),
+    zoom,
     size.x,
     size.y,
     document.documentElement.dataset.fontSize || "",
-    labels.map(({ node, tone, value }) => [node.public_key, node.lat, node.lon, value, tone, node.name]),
+    labels.map(({ entry, node, tone, value }) => [
+      node.public_key,
+      node.lat,
+      node.lon,
+      value,
+      tone,
+      node.name,
+      entry.tier || "",
+      entry.active ? 1 : 0,
+    ]),
   ]);
   if (signature === lastLabelSignature && nodeLabelLayer.getLayers().length === labels.length) return;
   lastLabelSignature = signature;
@@ -5514,6 +5676,19 @@ async function start() {
   console.info(`Route animation mode: ${state.animationMode}`);
   void checkServerBuild();
   restoreRouteCache();
+  if (IS_BETA && INITIAL_PARAMS.get("markerRenderer") === "maplibre") {
+    void import("./maplibre-marker-preview.js").then(({ createMapLibreMarkerPreview, observerApproxPolygon }) => {
+      observerApproxPolygonFeature = observerApproxPolygon;
+      mapLibreMarkerPreview = createMapLibreMarkerPreview({
+        getMap: () => currentBaseLayer?.getMaplibreMap?.(),
+        onClusterZoom: ({ lat, lon, zoom }) => {
+          map.setView([lat, lon], Math.min(MAX_MAP_ZOOM, Math.max(map.getZoom() + 1, zoom)), { animate: true });
+        },
+      });
+      syncWebGLMarkers();
+      setInterval(refreshWebGLMarkers, 250);
+    });
+  }
   if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
     void import("./maplibre-route-preview.js").then(({ createMapLibreRoutePreview }) => {
       mapLibreRoutePreview = createMapLibreRoutePreview({

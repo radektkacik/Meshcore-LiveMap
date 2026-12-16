@@ -1,0 +1,12 @@
+#map.webgl-markers-active .node-circle-marker,
+#map.webgl-markers-active .observer-circle-marker {
+  fill: transparent !important;
+  stroke: transparent !important;
+  pointer-events: all !important;
+}
+
+#map.webgl-markers-active .observer-approx-circle {
+  fill: transparent !important;
+  stroke: transparent !important;
+  pointer-events: none !important;
+}

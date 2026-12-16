@@ -18,6 +18,7 @@
 @import "./styles/photos.css";
 @import "./styles/qr-dialog.css";
 @import "./styles/route-overlays.css";
+@import "./styles/marker-webgl.css";
 @import "./styles/responsive.css";
 @import "./styles/dark-theme.css";
 @import "./styles/dark-contrast.css";
