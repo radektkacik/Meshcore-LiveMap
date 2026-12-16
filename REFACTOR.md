@@ -560,3 +560,12 @@ Po zpětné vazbě se Zimní mapa v beta buildu `20261216-0717-f27c166` připrav
 MapLibre, stylu a modulu vrstevnic. Stínování začíná od zoomu 9 a vrstevnice
 od zoomu 13, aby přehled mapy vyžadoval méně výškových dlaždic a výpočtů.
 Provozní přínos ještě nebyl změřen.
+
+Krátké srovnání v Chromium se softwarovým WebGL a DPR 2 na betě
+`20261216-0717-f27c166` ukázalo p95 doby snímku při zkoušce posunu
+17 ms pro raster, 150 ms pro vektor a 283 ms pro Zimní mapu. Výsledek
+popisuje testovací prostředí, hodnoty se mohou na GPU uživatele lišit.
+Lokálně má Zimní mapa omezený poměr pixelů plátna na 1 a vynechává 3D
+budovy. Parametr `winterDetail=0` dovoluje srovnat zimní paletu bez
+výškových vrstev. Build prošel, Chromium ověřilo poměr 1 při DPR 2
+a nulové požadavky na výškové dlaždice v režimu bez detailu.

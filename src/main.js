@@ -490,6 +490,7 @@ async function showBaseLayer(key) {
   let nextLayer = null;
   if (isVectorBaseLayer(key)) {
     const styleUrl = VECTOR_BASE_STYLES[key][theme];
+    const winterDetail = key === "winter" && INITIAL_PARAMS.get("winterDetail") !== "0";
     const winterStyle = key === "winter"
       ? fetch(styleUrl, { signal: AbortSignal.timeout(8000) }).then(response => {
         if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
@@ -499,11 +500,13 @@ async function showBaseLayer(key) {
     const [maplibreGL, loadedStyle, winterContours] = await Promise.all([
       loadMaplibreLayerFactory(),
       winterStyle,
-      key === "winter" ? import("./winter-contours.js") : null,
+      winterDetail ? import("./winter-contours.js") : null,
     ]);
     if (requestId !== baseLayerRequestId) return;
     const style = loadedStyle;
-    if (winterContours) {
+    if (key === "winter") {
+      // A flat topographic basemap does not need the base style’s 3D buildings.
+      style.layers = style.layers.filter(layer => layer.type !== "fill-extrusion");
       const colors = theme === "dark"
         ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
         : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
@@ -514,6 +517,8 @@ async function showBaseLayer(key) {
           : ["landcover", "park"].includes(layer["source-layer"]) ? colors.vegetation : null;
         if (color) layer.paint = { ...layer.paint, [layer.type + "-color"]: color };
       }
+    }
+    if (winterContours) {
       const reliefSource = "meshcore-winter-dem";
       style.sources[reliefSource] = {
         type: "raster-dem",
@@ -541,6 +546,8 @@ async function showBaseLayer(key) {
       if (requestId !== baseLayerRequestId) return;
     }
     nextLayer = maplibreGL({
+      // Keep high-DPI screens from multiplying the pixel workload of this layer.
+      ...(key === "winter" ? { pixelRatio: 1 } : {}),
       attributionControl: { customAttribution: VECTOR_BASE_STYLES[key].attribution },
       style,
     });
