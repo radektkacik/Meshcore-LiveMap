@@ -2748,7 +2748,17 @@ function buildShareUrl(node = null) {
   url.searchParams.set("roles", [...state.allowedRoles].join(","));
   url.searchParams.set("sizes", [...state.allowedHashBytes].sort((a, b) => a - b).join(","));
   url.searchParams.set("lang", getLocale());
-  url.searchParams.set("base", basemapManager.getActiveKey());
+  const basemap = basemapManager.getActiveKey();
+  url.searchParams.set("base", basemap);
+  if (basemap === "winter") {
+    const { relief, contours } = basemapManager.getWinterOptions();
+    url.searchParams.set("winterRelief", relief ? "1" : "0");
+    url.searchParams.set("winterContours", contours ? "1" : "0");
+  }
+  if (previewContextActive()) url.searchParams.set("preview", PREVIEW_MODE);
+  if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
+    url.searchParams.set("routeRenderer", "maplibre");
+  }
   url.searchParams.set("retention", String(Math.round(state.retentionMs / 1000)));
   url.searchParams.set("other", state.showOtherPacketTypes ? "1" : "0");
   url.searchParams.set("labels", state.showNodeLabels ? "1" : "0");

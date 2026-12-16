@@ -799,3 +799,10 @@ a přítomnost skrytého kontextového panelu a správce vrstev bez chyby strán
   Mapa v takovém případě upozorní na možný neúplný časový rozsah. Se starším
   backendem zobrazí stejné upozornění při dosažení limitu. Tato změna
   zachovává stávající limity a nepřidává stránkování.
+
+### Sdílení pohledu mapy
+
+Lokální úprava sdíleného odkazu nodu zachovává samostatné volby stínování
+a vrstevnic, aktivní desktopové Preview a volitelný renderer tras MapLibre
+na betě. Chromium ověřilo zkopírování odkazu se Zimní mapou bez obou
+výškových vrstev. Běžné odkazy a produkční volby zůstávají kompatibilní.

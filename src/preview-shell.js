@@ -1,3 +1,4 @@
+import { registerFeatureNotice } from "./feature-notices.js";
 import { t } from "./i18n.js";
 import { PREVIEW_WINDOW_MODES, previewWindowLabelKey } from "./preview-mode.js";
 
@@ -15,6 +16,8 @@ export function createPreviewShell({
   const navSlot = doc.querySelector("#preview-nav-slot");
   const layersToggle = doc.querySelector("#preview-layers-toggle");
   const contextPanel = doc.querySelector("#preview-context");
+  const nodeList = doc.querySelector("#node-list-dialog");
+  const nodeListToggle = doc.querySelector("#node-list-toggle");
   const hud = doc.querySelector("#hud");
   if (!topbar || !nav || !timeline || !headerSlot || !searchSlot || !statusSlot || !navSlot || !hud) {
     return { mount() {}, unmount() {}, syncWindow() {} };
@@ -63,6 +66,7 @@ export function createPreviewShell({
     .map((section) => ({ ...section, elements: section.elements.filter(Boolean) }))
     .filter((section) => section.elements.length);
   let mounted = false;
+  let markNodePanelSeen;
   let currentWindowMs = Number(initialWindowMs) || 0;
   let layerWrapper = null;
   let layerRootMarker = null;
@@ -112,18 +116,27 @@ export function createPreviewShell({
 
   function syncLayersToggle() {
     if (!layersToggle) return;
-    const expanded = !hud.classList.contains("collapsed");
+    const expanded = !hud.classList.contains("collapsed") && !nodeList?.open;
     layersToggle.setAttribute("aria-expanded", String(expanded));
     layersToggle.classList.toggle("active", expanded);
   }
 
   if (layersToggle && hudToggle) {
     layersToggle.addEventListener("click", () => {
-      hudToggle.click();
+      const nodeListOpen = nodeList?.open && nodeList.dataset.docked === "true";
+      if (nodeListOpen) nodeList.close();
+      if (!nodeListOpen || hud.classList.contains("collapsed")) hudToggle.click();
       syncLayersToggle();
     });
     hudToggle.addEventListener("click", syncLayersToggle);
   }
+
+  nodeListToggle?.addEventListener("click", () => {
+    if (!mounted) return;
+    if (nodeList?.open) markNodePanelSeen?.();
+    syncLayersToggle();
+  });
+  nodeList?.addEventListener("close", syncLayersToggle);
 
   function syncWindow(windowMs) {
     currentWindowMs = Number(windowMs) || 0;
@@ -168,6 +181,8 @@ export function createPreviewShell({
     if (status && status.parentNode !== statusSlot) statusSlot.appendChild(status);
     if (mapActions && mapActions.parentNode !== navSlot) navSlot.appendChild(mapActions);
     mountLayerSections();
+    const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
+    if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot);
     topbar.hidden = false;
     nav.hidden = false;
     timeline.hidden = false;
@@ -179,6 +194,7 @@ export function createPreviewShell({
 
   function unmount() {
     if (!mounted) return;
+    if (nodeList?.open && nodeList.dataset.docked === "true") nodeList.close();
     unmountLayerSections();
     for (const { element, parent, next } of [...originals].reverse()) {
       if (!parent) continue;

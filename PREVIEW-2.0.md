@@ -82,6 +82,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 | Stav dat | uvnitř HUD | horní lišta vedle hledání |
 | Nástroje | mřížka tlačítek v HUD | levá navigační kolejnice pod horní lištou |
 | Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
+| Seznam nodů | modální tabulka | kompaktní levý panel s volitelnou úplnou tabulkou |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
 | Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |

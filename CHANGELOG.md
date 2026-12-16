@@ -3,6 +3,10 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravováno pro betu — Seznam nodů v Preview 2.0
+
+- Desktopové Preview nabízí postranní seznam nodů s hledáním, sbalitelnými filtry a volitelnou úplnou tabulkou. Mapa je při otevřeném panelu dál ovladatelná.
+
 ## 2026-12-16 — První kostra 2.0 Preview
 - Prostředí: beta
 - Build: 20261216-1807-b5560d8

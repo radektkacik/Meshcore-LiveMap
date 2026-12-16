@@ -115,6 +115,7 @@
             <div class="map-actions">
               <button id="node-list-toggle" class="settings-new-dot-anchor" type="button">Nody
                 <span id="node-list-toggle-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+                <span id="preview-node-panel-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               </button>
               <button id="activity-toggle" type="button" aria-pressed="false">Aktivita</button>
               <button id="stats-toggle" class="settings-new-dot-anchor" type="button" aria-pressed="false">
@@ -407,50 +408,56 @@
             <h2 id="node-list-title">Přehled nodů</h2>
             <p id="node-list-summary"></p>
           </div>
-          <button id="node-list-close" class="node-list-close" type="button" aria-label="Zavřít seznam nodů">×</button>
+          <div class="node-list-header-actions">
+            <button id="node-list-layout" class="node-list-inactive-toggle" type="button" hidden aria-pressed="false"></button>
+            <button id="node-list-close" class="node-list-close" type="button" aria-label="Zavřít seznam nodů">×</button>
+          </div>
         </header>
         <div class="node-list-controls">
           <label class="node-list-search">
             <span class="node-list-search-icon" aria-hidden="true">⌕</span>
             <input id="node-list-search" type="search" autocomplete="off" placeholder="Hledat název, ID nebo hardware…" />
           </label>
-          <label class="node-list-role-wrap">
-            <span id="node-list-role-label">Typ nodu</span>
-            <select id="node-list-role">
-              <option value="all">Všechny role</option>
-              <option value="repeater">Repeater</option>
-              <option value="companion">Companion</option>
-              <option value="room">Room</option>
-              <option value="sensor">Sensor</option>
-              <option value="unknown">Ostatní</option>
-            </select>
-          </label>
-          <label class="node-list-role-wrap settings-new-dot-anchor">
-            <span id="node-list-region-label">Kraj</span>
-            <select id="node-list-region"></select>
-            <span id="node-list-region-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
-          </label>
-          <button id="node-list-inactive-toggle" class="node-list-inactive-toggle" type="button" aria-pressed="false">Zobrazit i neaktivní</button>
-          <label class="node-list-role-wrap">
-            <span id="node-list-data-label">Dostupná data</span>
-            <select id="node-list-data"></select>
-          </label>
-          <label class="node-list-role-wrap">
-            <span id="node-list-battery-label">Stav baterie</span>
-            <select id="node-list-battery"></select>
-          </label>
-          <label class="node-list-role-wrap">
-            <span data-node-list-range-label="metric"></span>
-            <select id="node-list-range-metric"></select>
-          </label>
-          <label class="node-list-role-wrap" id="node-list-range-min-wrap" hidden>
-            <span data-node-list-range-label="min"></span>
-            <input id="node-list-range-min" type="number" step="any" />
-          </label>
-          <label class="node-list-role-wrap" id="node-list-range-max-wrap" hidden>
-            <span data-node-list-range-label="max"></span>
-            <input id="node-list-range-max" type="number" step="any" />
-          </label>
+          <button id="node-list-filters-toggle" class="node-list-inactive-toggle" type="button" hidden aria-expanded="false" aria-controls="node-list-filters"></button>
+          <div class="node-list-filters" id="node-list-filters">
+            <label class="node-list-role-wrap">
+              <span id="node-list-role-label">Typ nodu</span>
+              <select id="node-list-role">
+                <option value="all">Všechny role</option>
+                <option value="repeater">Repeater</option>
+                <option value="companion">Companion</option>
+                <option value="room">Room</option>
+                <option value="sensor">Sensor</option>
+                <option value="unknown">Ostatní</option>
+              </select>
+            </label>
+            <label class="node-list-role-wrap settings-new-dot-anchor">
+              <span id="node-list-region-label">Kraj</span>
+              <select id="node-list-region"></select>
+              <span id="node-list-region-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+            </label>
+            <button id="node-list-inactive-toggle" class="node-list-inactive-toggle" type="button" aria-pressed="false">Zobrazit i neaktivní</button>
+            <label class="node-list-role-wrap">
+              <span id="node-list-data-label">Dostupná data</span>
+              <select id="node-list-data"></select>
+            </label>
+            <label class="node-list-role-wrap">
+              <span id="node-list-battery-label">Stav baterie</span>
+              <select id="node-list-battery"></select>
+            </label>
+            <label class="node-list-role-wrap">
+              <span data-node-list-range-label="metric"></span>
+              <select id="node-list-range-metric"></select>
+            </label>
+            <label class="node-list-role-wrap" id="node-list-range-min-wrap" hidden>
+              <span data-node-list-range-label="min"></span>
+              <input id="node-list-range-min" type="number" step="any" />
+            </label>
+            <label class="node-list-role-wrap" id="node-list-range-max-wrap" hidden>
+              <span data-node-list-range-label="max"></span>
+              <input id="node-list-range-max" type="number" step="any" />
+            </label>
+          </div>
           <span id="node-list-results" class="node-list-results" role="status"></span>
         </div>
         <div class="node-list-table-scroll" tabindex="0" aria-label="Tabulka nodů">

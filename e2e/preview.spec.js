@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { sendPacket, test } from "./fixtures.js";
 
+test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+
 test("preview opt-in mounts the 2.0 shell and updates the time window", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.goto(base + "?anim=canvas&preview=2");
@@ -121,4 +123,69 @@ test("preview reports an incomplete archive and clears the notice in live mode",
   expect(y).toBeGreaterThanOrEqual(topbar.y + topbar.height);
   await map.locator('[data-preview-window-ms="0"]').click();
   await expect(status).not.toContainText("Dosažen limit paketů");
+});
+
+test("shared node link keeps the winter layer choices and preview", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copiedMapLink = text; } },
+    });
+  });
+  await map.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({
+    json: { version: 8, sources: {}, layers: [{ id: "background", type: "background" }] },
+  }));
+  await map.goto(base + "?base=winter&winterRelief=0&winterContours=0&preview=2&routeRenderer=maplibre");
+  await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
+  const search = map.locator("#node-search");
+  await search.fill("Test Alfa");
+  await map.locator("#search-results").getByText("Test Alfa", { exact: true }).click();
+  await map.locator(".node-link-copy").click();
+
+  const copied = await map.evaluate(() => window.copiedMapLink);
+  const params = new URL(copied).searchParams;
+  expect(params.get("base")).toBe("winter");
+  expect(params.get("winterRelief")).toBe("0");
+  expect(params.get("winterContours")).toBe("0");
+  expect(params.get("preview")).toBe("2");
+  expect(params.get("routeRenderer")).toBe("maplibre");
+  expect(params.get("node")).toBe("AA11".repeat(16));
+});
+
+test("docked node panel keeps the map interactive and preserves filters in table mode", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?preview=2");
+  const nodes = map.locator("#node-list-toggle");
+  await expect(map.locator("#preview-node-panel-dot")).toBeVisible();
+  await nodes.click();
+
+  const panel = map.locator("#node-list-dialog");
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate(dialog => dialog.matches(":modal"))).toBe(false);
+  await expect(map.locator("#preview-node-panel-dot")).toBeHidden();
+  await expect(map.locator("#node-list-role")).toBeHidden();
+  await map.locator("#node-list-filters-toggle").click();
+  await map.locator("#node-list-role").selectOption("repeater");
+  await expect(panel.locator(".node-list-open")).toHaveCount(1);
+
+  const pane = map.locator(".leaflet-map-pane");
+  const before = await pane.evaluate(element => element.style.transform);
+  await map.mouse.move(900, 520);
+  await map.mouse.down();
+  await map.mouse.move(1050, 550, { steps: 8 });
+  await map.mouse.up();
+  await expect.poll(() => pane.evaluate(element => element.style.transform)).not.toBe(before);
+
+  const layout = map.locator("#node-list-layout");
+  await layout.click();
+  await expect(layout).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.locator(".node-list-table th").first()).toBeVisible();
+  await expect(map.locator("#node-list-role")).toHaveValue("repeater");
+  await layout.click();
+  await expect(layout).toHaveAttribute("aria-pressed", "false");
+  await expect(map.locator("#node-list-role")).toHaveValue("repeater");
+
+  await map.locator("#preview-layers-toggle").click();
+  await expect(panel).toBeHidden();
+  await expect(map.locator("#hud")).toBeVisible();
 });

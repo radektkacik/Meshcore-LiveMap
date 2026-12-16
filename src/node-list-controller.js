@@ -24,7 +24,30 @@ export function bindNodeList({
   const nodeListNext = document.querySelector("#node-list-next");
   const nodeListPageLabel = document.querySelector("#node-list-page");
   const nodeListScroll = elements.nodeListRows.closest(".node-list-table-scroll");
+  const dialog = elements.nodeListDialog;
+  const layoutToggle = document.querySelector("#node-list-layout");
+  const filtersToggle = document.querySelector("#node-list-filters-toggle");
   const nodeListEn = getLocale() === "en";
+  filtersToggle.textContent = t("preview.nodeFilters");
+
+  function syncPanelControls() {
+    const docked = dialog.dataset.docked === "true";
+    const table = dialog.dataset.table === "true";
+    layoutToggle.hidden = !docked;
+    layoutToggle.textContent = t(table ? "preview.nodePanel" : "preview.nodeTable");
+    layoutToggle.setAttribute("aria-pressed", String(table));
+    filtersToggle.hidden = !docked || table;
+    filtersToggle.setAttribute("aria-expanded", String(dialog.dataset.filters === "true"));
+  }
+
+  layoutToggle.addEventListener("click", () => {
+    dialog.dataset.table = String(dialog.dataset.table !== "true");
+    syncPanelControls();
+  });
+  filtersToggle.addEventListener("click", () => {
+    dialog.dataset.filters = String(dialog.dataset.filters !== "true");
+    syncPanelControls();
+  });
   document.querySelector("#node-list-data-label").textContent = nodeListEn ? "Available data" : "Dostupná data";
   for (const [value, cs, en] of [
     ["all", "Bez omezení", "Any"],
@@ -205,7 +228,10 @@ export function bindNodeList({
         name.textContent = node.name || t("common.unknownNode");
         const prefix = document.createElement("small");
         prefix.textContent = shortNodePrefix(node);
-        open.append(name, prefix);
+        const compactMeta = document.createElement("small");
+        compactMeta.className = "node-list-compact-meta";
+        compactMeta.textContent = [roleLabel(node.role), active ? t("common.active") : t("common.inactive"), shortNodePrefix(node)].join(" · ");
+        open.append(name, prefix, compactMeta);
         nameCell.appendChild(open);
 
         const hardwareCell = document.createElement("td");
@@ -271,7 +297,14 @@ export function bindNodeList({
     if (!nodeByKey.size) void loadNodes().then(() => {
       if (elements.nodeListDialog.open) changeNodeListPage();
     });
-    if (!elements.nodeListDialog.open) elements.nodeListDialog.showModal();
+    if (!dialog.open) {
+      const docked = document.documentElement.dataset.preview === "2";
+      dialog.dataset.docked = String(docked);
+      dialog.setAttribute("closedby", "closerequest");
+      syncPanelControls();
+      if (docked) dialog.show();
+      else dialog.showModal();
+    }
     elements.nodeListToggle.setAttribute("aria-expanded", "true");
     requestAnimationFrame(() => elements.nodeListSearch.focus({ preventScroll: true }));
   }
@@ -279,7 +312,10 @@ export function bindNodeList({
   elements.nodeListToggle.setAttribute("aria-haspopup", "dialog");
   elements.nodeListToggle.setAttribute("aria-controls", "node-list-dialog");
   elements.nodeListToggle.setAttribute("aria-expanded", "false");
-  elements.nodeListToggle.addEventListener("click", openNodeList);
+  elements.nodeListToggle.addEventListener("click", () => {
+    if (dialog.open && dialog.dataset.docked === "true") dialog.close();
+    else openNodeList();
+  });
   elements.nodeListClose.addEventListener("click", () => elements.nodeListDialog.close());
   elements.nodeListDialog.addEventListener("close", () => {
     elements.nodeListToggle.setAttribute("aria-expanded", "false");
