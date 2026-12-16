@@ -690,7 +690,7 @@ vrstevnice i popisky `1200 m` / `1400 m` bez chyby stránky. Na veřejné betě
 build `20261216-1629-fa87965` zobrazil stejné popisky, novou tečku
 `meshcoreWinterContourLabelsSeen` a health byl `ok` s připojeným MQTT.
 
-Bod 13 je připravený lokálně v commitu `213476a` (čeká na nasazení na betu).
+Bod 13 je v commitu `213476a` a na betě od buildu `20261216-1638-1204373`.
 Nový modul `src/basemap-manager.js` vlastní definice rastrových a vektorových
 podkladů, výběr úvodního podkladu podle URL, uložené volby, motivu a beta
 příznaku, tvorbu a cache podkladů podle motivu a stavu Zimních vrstev,
@@ -704,3 +704,5 @@ terénní vrstvy, ukládání voleb a obnovu po chybě.
 
 Ověření `213476a`: `npm run check` (332 úspěšných testů, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+Na veřejné betě build `20261216-1638-1204373` ověřil health `ok`, MQTT
+a Zimní mapu s popisky `1200 m` / `1400 m` bez chyby stránky.

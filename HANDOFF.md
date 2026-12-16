@@ -39,12 +39,12 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `df8641d` doplňuje bod 16: popisky nadmořské výšky na hlavních vrstevnicích
   Zimní mapy a opravu pořadí vkládání stínování/vrstevnic nad fill vrstvy
   podkladu. Změna je na betě v buildu `20261216-1629-fa87965`.
-- `213476a` lokálně vyčleňuje správce mapových podkladů do
-  `src/basemap-manager.js` (bod 13). Chování podkladů a Zimních vrstev zůstává
-  zachované; změna čeká na nasazení na betu.
-- Poslední evidovaný beta build je `20261216-1629-fa87965` s výškovými popisky
-  vrstevnic. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
-  evidován jako `20261216T162917Z`. Produkce je vedena samostatně v evidenci
+- `213476a` vyčleňuje správce mapových podkladů do `src/basemap-manager.js`
+  (bod 13). Chování podkladů a Zimních vrstev zůstává zachované; změna je na
+  betě v buildu `20261216-1638-1204373`.
+- Poslední evidovaný beta build je `20261216-1638-1204373` se správcem
+  podkladů. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
+  evidován jako `20261216T163812Z`. Produkce je vedena samostatně v evidenci
   nasazení.
 
 ## Otevři a porovnej
@@ -74,7 +74,7 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-4. **Bod 13 je hotový lokálně (`213476a`) a čeká na nasazení na betu.**
+4. **Bod 13 je hotový na betě v buildu `20261216-1638-1204373`.**
    Dále oddělit mapové vrstvy od modelu (bod 14) a připravit návrh volitelné
    2.0 Preview (kontextový panel, časová osa, navigace). Analytiku a replay
    rozvíjet podle ROADMAP-2.0.md.
