@@ -1,8 +1,8 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
 Stav k 16. 12. 2026. První kostra je na betě v buildu
-`20261216-1807-b5560d8` pod `?preview=2`. Veřejná beta má zatím desktopové
-Preview. Mobilní rozvržení je připravené lokálně.
+`20261216-1807-b5560d8` pod `?preview=2`. Mobilní rozvržení a sjednocená
+typografie jsou na betě od buildu `20261216-2146-3543793`.
 Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
@@ -113,8 +113,8 @@ později k němu přibude vlastní rozsah a přehrávání historie.
    rychlé přepínání výsledků hledání a filtrů bez ztráty rozepsaného stavu.
 4. **Časová osa a živý feed (33–34).** Vlastní rozsah, pauza/krok přehrávání,
    nový feed s filtry a jasným oddělením živých a archivních dat.
-5. **Mobil a motivy (35–36).** Lokálně funguje spodní navigace, vysouvací
-   detail a větší dotykové cíle. Zbývá ověření obou motivů na telefonu a betě.
+5. **Mobil a motivy (35–36).** Na betě funguje spodní navigace, vysouvací
+   detail a větší dotykové cíle. Zbývá ověření obou motivů na fyzickém telefonu.
 6. **Migrace a beta (37–38).** Uložená volba preview jen na betě, bezpečná
    migrace `meshcore*` klíčů a rychlý návrat na výchozí rozhraní.
 

@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261216-2110-0b1458d` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261216-2146-3543793` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |

@@ -3,7 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravováno pro betu — Mobilní Preview 2.0
+## 2026-12-16 — Mobilní Preview 2.0
+- Prostředí: beta
+- Build: 20261216-2146-3543793
 
 - Preview má na mobilu posuvnou spodní navigaci, hledání nahoře a vysouvací panely pro vrstvy, nody, aktivitu a detaily.
 - Preview sjednocuje velikosti písma, zvětšuje drobné popisky a zvýrazňuje vybrané panely a režimy ve světlém i tmavém motivu.

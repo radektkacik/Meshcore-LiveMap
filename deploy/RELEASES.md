@@ -37,6 +37,7 @@ Provozní topologie, režimy nasazování a kontrola po nasazení jsou v
 
 ### Beta 2026-12-16
 
+- `20261216T214623Z` – frontend `20261216-2146-3543793`, mobilní Preview a sjednocená typografie. Bez restartu. Chromium ověřilo mobilní navigaci a Pokrytí s rádiusem 100 km (72 terénních dlaždic, zobrazení i odstranění překryvu). Health ok a MQTT připojeno. Návrat přes `--rollback-frontend 20261216T214623Z`.
 - `20261216T211003Z` – frontend `20261216-2110-0b1458d`, pravý panel Aktivity v Preview. Bez restartu. Chromium ověřilo přepnutí mezi Historií a Trasami na mapě, health ok a MQTT připojeno. Návrat přes `--rollback-frontend 20261216T211003Z`.
 - `20261216T210247Z` – frontend `20261216-2102-189a024`, postranní seznam nodů a sdílení nastavení mapy v Preview. Bez restartu. Chromium ověřilo otevření panelu na betě, health ok a MQTT připojeno. Návrat přes `--rollback-frontend 20261216T210247Z`.
 - `20261216T202234Z` – plné nasazení `20261216-2022-408d036`. Opravy přepínání podkladů, omezení Preview a experimentálních markerů, hlášení limitu archivu. Od zastavení po úspěšný probe 15,88 s. Health po zahřátí ok, MQTT připojeno. Chromium ověřilo `truncated: true` při limitu jednoho záznamu.

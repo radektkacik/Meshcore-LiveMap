@@ -58,7 +58,7 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 | 28–29 | Hotovo v první podobě: levá navigační kolejnice s nástroji a přepínačem Vrstvy; levý panel je rozdělený na sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
 | 30–32 | Částečně: globální hledání v horní liště, ukotvený detail nodu a nově pravý kontextový panel pro detail trasy a paketu (build `20261216-1807-b5560d8`). Preview má na betě od buildu `20261216-2102-189a024` seznam nodů jako postranní panel s hledáním, rozbalitelnými filtry a přepnutím na úplnou tabulku. |
 | 33–34 | Částečně: časové okno v levém panelu s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; na betě je od buildu `20261216-2110-0b1458d` pravý panel Aktivity s volbami Trasy na mapě, Historie a Kanály. Vlastní rozsah a přehrávání historie zbývají. |
-| 35–36 | Lokálně do 700 px funguje spodní navigace, horní hledání a vysouvací panely. Oba motivy mají sjednocené plochy panelů, zvýraznění aktivního režimu a společnou typografii s nastavitelnou velikostí písma. Zbývá ověřit na betě a na fyzickém telefonu. |
+| 35–36 | Na betě od buildu `20261216-2146-3543793` má Preview do 700 px spodní navigaci, horní hledání a vysouvací panely. Oba motivy mají sjednocenou typografii. Mobilní navigace ověřena v emulaci Chromium. Zbývá kontrola na fyzickém telefonu. |
 | 37–38 | Základ: opt-in přes `?preview=2` bez změny výchozího UI a stávajících klíčů; uložená volba na betě a migrace nastavení zbývají. |
 
 Na desktopu ponechat mapu ve středu. Nahoře vyhledávání a stav dat a SSE.
