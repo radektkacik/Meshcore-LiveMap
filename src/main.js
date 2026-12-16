@@ -2,7 +2,7 @@ import { createRouteRenderer, routeSegments } from "./route-renderer.js";
 import { createPacketStream } from "./packet-stream.js";
 import { createLivePackets } from "./live-packets.js";
 import { createRouteAnimationController } from "./route-animation-controller.js";
-import { addWinterTerrainLayers, resolveWinterLayerOptions, winterLayerStateKey } from "./winter-layers.js";
+import { createBasemapManager } from "./basemap-manager.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -412,218 +412,52 @@ if (Number.isFinite(initialLat) && Number.isFinite(initialLon)
   map.setView([initialLat, initialLon], initialViewZoom);
 }
 
-const rasterBaseLayers = {
-  osm: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors",
-    className: "standard-basemap",
-    maxZoom: 19,
-  }),
-  topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-    attribution: "Map data &copy; OpenStreetMap contributors, SRTM | Map style &copy; OpenTopoMap (CC-BY-SA)",
-    maxZoom: MAX_MAP_ZOOM,
-    maxNativeZoom: 17,
-    subdomains: "abc",
-  }),
-  sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-    attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-    className: "satellite-layer",
-    maxZoom: 19,
-    maxNativeZoom: 18,
-  }),
-  dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors",
-    className: "dark-basemap",
-    maxZoom: 19,
-  }),
-};
-const VECTOR_BASE_STYLES = {
-  vector: {
-    attribution: '© <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data © OpenStreetMap contributors',
-    dark: "https://tiles.openfreemap.org/styles/dark",
-    light: "https://tiles.openfreemap.org/styles/liberty",
-  },
-  versatiles: {
-    attribution: '© <a href="https://versatiles.org/" target="_blank" rel="noreferrer">VersaTiles</a> © OpenStreetMap contributors',
-    dark: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
-    light: "https://tiles.versatiles.org/assets/styles/colorful/style.json",
-  },
-};
-if (IS_BETA) VECTOR_BASE_STYLES.winter = {
-  ...VECTOR_BASE_STYLES.vector,
-  attribution: VECTOR_BASE_STYLES.vector.attribution
-    + ' · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles / AWS</a>',
-};
-const BASE_KEYS = ["osm", ...Object.keys(VECTOR_BASE_STYLES), "topo", "sat", "dark"];
-const storedBaseLayer = settings.get(settingKeys.baseLayer);
-const requestedBaseLayer = INITIAL_PARAMS.get("base");
-const initialBaseLayer = BASE_KEYS.includes(requestedBaseLayer) ? requestedBaseLayer : storedBaseLayer;
-let activeBaseLayerKey = BASE_KEYS.includes(initialBaseLayer)
-  ? (initialBaseLayer === "dark" && document.documentElement.dataset.theme !== "dark" ? "osm" : initialBaseLayer)
-  : (document.documentElement.dataset.theme === "dark" ? "dark" : "osm");
-let currentBaseLayer = null;
-let currentBaseLayerKey = null;
-let baseLayerRequestId = 0;
-let maplibreLayerFactory = null;
+const basemapManager = createBasemapManager({
+  L,
+  map,
+  beta: IS_BETA,
+  params: INITIAL_PARAMS,
+  getTheme: () => document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+  onActiveKeyChange: () => syncBaseLayerUi(),
+  onLayerApplied: () => scheduleWebGLMarkers(),
+});
 let mapLibreMarkerPreview = null;
 let observerApproxPolygonFeature = null;
 let webglMarkerTimer = null;
-const initialWinterLayers = resolveWinterLayerOptions({
-  storedRelief: settings.get(settingKeys.winterRelief),
-  storedContours: settings.get(settingKeys.winterContours),
-  params: INITIAL_PARAMS,
-});
-let winterReliefEnabled = initialWinterLayers.relief;
-let winterContoursEnabled = initialWinterLayers.contours;
 let markWinterLayersSeen = null;
 let markWinterContourLabelsSeen = null;
 
-function isVectorBaseLayer(key) {
-  return Object.hasOwn(VECTOR_BASE_STYLES, key);
-}
-
-function loadMaplibreLayerFactory() {
-  if (!maplibreLayerFactory) {
-    maplibreLayerFactory = Promise.all([
-      import("maplibre-gl"),
-      import("@maplibre/maplibre-gl-leaflet"),
-      import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
-    ]).then(([maplibre, leaflet, worker]) => {
-      maplibre.setWorkerUrl(worker.default);
-      return leaflet.maplibreGL;
-    }).catch((error) => {
-      maplibreLayerFactory = null;
-      throw error;
-    });
-  }
-  return maplibreLayerFactory;
-}
-
-async function showBaseLayer(key) {
-  const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  const showRelief = key === "winter" && winterReliefEnabled;
-  const showContours = key === "winter" && winterContoursEnabled;
-  const resolvedKey = isVectorBaseLayer(key)
-    ? `${key}:${theme}${key === "winter" ? `:${winterLayerStateKey({ relief: showRelief, contours: showContours })}` : ""}`
-    : (key === "osm" && theme === "dark" ? "dark" : key);
-  if (currentBaseLayer && currentBaseLayerKey === resolvedKey) return;
-  const requestId = ++baseLayerRequestId;
-  let nextLayer = null;
-  if (isVectorBaseLayer(key)) {
-    const styleUrl = VECTOR_BASE_STYLES[key][theme];
-    const winterStyle = key === "winter"
-      ? fetch(styleUrl, { signal: AbortSignal.timeout(8000) }).then(response => {
-        if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
-        return response.json();
-      })
-      : styleUrl;
-    const [maplibreGL, loadedStyle, winterContoursModule] = await Promise.all([
-      loadMaplibreLayerFactory(),
-      winterStyle,
-      showContours ? import("./winter-contours.js") : null,
-    ]);
-    if (requestId !== baseLayerRequestId) return;
-    const style = loadedStyle;
-    if (key === "winter") {
-      // A flat topographic basemap does not need the base style’s 3D buildings.
-      style.layers = style.layers.filter(layer => layer.type !== "fill-extrusion");
-      const colors = theme === "dark"
-        ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
-        : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
-      for (const layer of style.layers) {
-        const color = layer.type === "background" ? colors.background
-          : layer.type !== "fill" ? null
-          : layer["source-layer"] === "water" ? colors.water
-          : ["landcover", "park"].includes(layer["source-layer"]) ? colors.vegetation : null;
-        if (color) layer.paint = { ...layer.paint, [layer.type + "-color"]: color };
-      }
-    }
-    if (key === "winter" && (showRelief || showContours)) {
-      addWinterTerrainLayers(style, {
-        relief: showRelief,
-        contours: showContours,
-        theme,
-        addContours: showContours ? winterContoursModule?.addWinterContours : null,
-      });
-      if (requestId !== baseLayerRequestId) return;
-    }
-    nextLayer = maplibreGL({
-      // Keep high-DPI screens from multiplying the pixel workload of this layer.
-      ...(key === "winter" ? { pixelRatio: 1 } : {}),
-      attributionControl: { customAttribution: VECTOR_BASE_STYLES[key].attribution },
-      style,
-    });
-  } else {
-    nextLayer = rasterBaseLayers[resolvedKey];
-  }
-  if (!nextLayer) throw new Error(`Neznámý podklad mapy: ${key}`);
-  if (currentBaseLayer) {
-    map.removeLayer(currentBaseLayer);
-    currentBaseLayer = null;
-  }
-  currentBaseLayer = nextLayer;
-  currentBaseLayer.addTo(map);
-  currentBaseLayerKey = resolvedKey;
-  scheduleWebGLMarkers();
-}
-
 function syncWinterLayerOptions() {
   if (!elements.winterLayerOptions) return;
-  elements.winterLayerOptions.hidden = !(IS_BETA && activeBaseLayerKey === "winter");
-  elements.winterReliefToggle.checked = winterReliefEnabled;
-  elements.winterContoursToggle.checked = winterContoursEnabled;
+  const options = basemapManager.getWinterOptions();
+  elements.winterLayerOptions.hidden = !(IS_BETA && basemapManager.getActiveKey() === "winter");
+  elements.winterReliefToggle.checked = options.relief;
+  elements.winterContoursToggle.checked = options.contours;
 }
 
-async function updateWinterLayerOptions(nextRelief, nextContours) {
-  const previousRelief = winterReliefEnabled;
-  const previousContours = winterContoursEnabled;
-  winterReliefEnabled = Boolean(nextRelief);
-  winterContoursEnabled = Boolean(nextContours);
-  settings.set(settingKeys.winterRelief, winterReliefEnabled);
-  settings.set(settingKeys.winterContours, winterContoursEnabled);
-  syncWinterLayerOptions();
-  markWinterLayersSeen?.();
-  markWinterContourLabelsSeen?.();
-  if (activeBaseLayerKey !== "winter") return;
-  try {
-    await setBaseLayer("winter");
-  } catch (error) {
-    // A newer toggle may already own the layer request; only restore current state.
-    if (winterReliefEnabled !== Boolean(nextRelief) || winterContoursEnabled !== Boolean(nextContours)) return;
-    winterReliefEnabled = previousRelief;
-    winterContoursEnabled = previousContours;
-    settings.set(settingKeys.winterRelief, winterReliefEnabled);
-    settings.set(settingKeys.winterContours, winterContoursEnabled);
-    syncWinterLayerOptions();
-    console.error("Vrstvy Zimní mapy se nepodařilo přepnout", error);
-  }
-}
-
-async function setBaseLayer(key) {
-  if (!BASE_KEYS.includes(key)) return;
-  const previousKey = activeBaseLayerKey;
-  activeBaseLayerKey = key;
-  const buttonKey = key === "dark" ? "osm" : key;
+function syncBaseLayerUi() {
+  const activeKey = basemapManager.getActiveKey();
+  const buttonKey = activeKey === "dark" ? "osm" : activeKey;
   for (const button of elements.baseLayerButtons) {
     button.classList.toggle("active", button.dataset.layer === buttonKey);
   }
   syncWinterLayerOptions();
+}
+
+syncBaseLayerUi();
+
+async function updateWinterLayerOptions(nextRelief, nextContours) {
   try {
-    await showBaseLayer(key);
-    if (activeBaseLayerKey === key) settings.set(settingKeys.baseLayer, key);
-  } catch (error) {
-    if (activeBaseLayerKey !== key) return;
-    const fallbackKey = currentBaseLayer ? previousKey : "osm";
-    activeBaseLayerKey = fallbackKey;
-    const fallbackButtonKey = fallbackKey === "dark" ? "osm" : fallbackKey;
-    for (const button of elements.baseLayerButtons) {
-      button.classList.toggle("active", button.dataset.layer === fallbackButtonKey);
-    }
+    await basemapManager.updateWinterOptions({
+      relief: Boolean(nextRelief),
+      contours: Boolean(nextContours),
+    });
     syncWinterLayerOptions();
-    if (!currentBaseLayer) {
-      await showBaseLayer("osm");
-      settings.set(settingKeys.baseLayer, "osm");
-    }
-    throw error;
+    markWinterLayersSeen?.();
+    markWinterContourLabelsSeen?.();
+  } catch (error) {
+    syncWinterLayerOptions();
+    console.error("Vrstvy Zimní mapy se nepodařilo přepnout", error);
   }
 }
 
@@ -1339,7 +1173,7 @@ function setWebGLMarkersActive(active) {
 
 function syncWebGLMarkers() {
   if (!mapLibreMarkerPreview) return;
-  const gl = currentBaseLayer?.getMaplibreMap?.();
+  const gl = basemapManager.getMaplibreMap();
   if (!gl) {
     mapLibreMarkerPreview.update({ enabled: false });
     setWebGLMarkersActive(false);
@@ -3169,7 +3003,7 @@ function buildShareUrl(node = null) {
   url.searchParams.set("roles", [...state.allowedRoles].join(","));
   url.searchParams.set("sizes", [...state.allowedHashBytes].sort((a, b) => a - b).join(","));
   url.searchParams.set("lang", getLocale());
-  url.searchParams.set("base", activeBaseLayerKey);
+  url.searchParams.set("base", basemapManager.getActiveKey());
   url.searchParams.set("retention", String(Math.round(state.retentionMs / 1000)));
   url.searchParams.set("other", state.showOtherPacketTypes ? "1" : "0");
   url.searchParams.set("labels", state.showNodeLabels ? "1" : "0");
@@ -5064,26 +4898,25 @@ if (IS_BETA) {
     document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
     document.querySelector("#winter-hud-dot"));
   elements.winterReliefToggle.addEventListener("change", () => {
-    void updateWinterLayerOptions(elements.winterReliefToggle.checked, winterContoursEnabled);
+    void updateWinterLayerOptions(elements.winterReliefToggle.checked, basemapManager.getWinterOptions().contours);
   });
   elements.winterContoursToggle.addEventListener("change", () => {
-    void updateWinterLayerOptions(winterReliefEnabled, elements.winterContoursToggle.checked);
+    void updateWinterLayerOptions(basemapManager.getWinterOptions().relief, elements.winterContoursToggle.checked);
   });
 } else {
   winterButton.remove();
   elements.winterLayerOptions?.remove();
 }
 for (const button of elements.baseLayerButtons) {
-  button.classList.toggle("active", button.dataset.layer === activeBaseLayerKey);
   button.addEventListener("click", () => {
-    void setBaseLayer(button.dataset.layer).then(() => {
-      if (button === winterButton && activeBaseLayerKey === "winter") markWinterSeen?.();
+    void basemapManager.setBaseLayer(button.dataset.layer).then(() => {
+      if (button === winterButton && basemapManager.getActiveKey() === "winter") markWinterSeen?.();
     }).catch((error) => {
       console.error("Podklad mapy se nepodařilo přepnout", error);
     });
   });
 }
-void setBaseLayer(activeBaseLayerKey).catch((error) => {
+void basemapManager.setBaseLayer(basemapManager.getActiveKey()).catch((error) => {
   console.error("Výchozí podklad mapy se nepodařilo načíst", error);
 });
 
@@ -5091,12 +4924,13 @@ function applyTheme(theme) {
   const next = ["muted", "dark"].includes(theme) ? theme : "light";
   document.documentElement.dataset.theme = next;
   settings.set(settingKeys.theme, next);
-  if (activeBaseLayerKey === "osm") {
-    void setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
-  } else if (isVectorBaseLayer(activeBaseLayerKey)) {
-    void setBaseLayer(activeBaseLayerKey).catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
-  } else if (next !== "dark" && activeBaseLayerKey === "dark") {
-    void setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
+  const activeKey = basemapManager.getActiveKey();
+  if (activeKey === "osm") {
+    void basemapManager.setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
+  } else if (basemapManager.isVectorBaseLayer(activeKey)) {
+    void basemapManager.setBaseLayer(activeKey).catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
+  } else if (next !== "dark" && activeKey === "dark") {
+    void basemapManager.setBaseLayer("osm").catch((error) => console.error("Podklad mapy se nepodařilo přepnout", error));
   }
 }
 
@@ -5685,7 +5519,7 @@ async function start() {
     void import("./maplibre-marker-preview.js").then(({ createMapLibreMarkerPreview, observerApproxPolygon }) => {
       observerApproxPolygonFeature = observerApproxPolygon;
       mapLibreMarkerPreview = createMapLibreMarkerPreview({
-        getMap: () => currentBaseLayer?.getMaplibreMap?.(),
+        getMap: () => basemapManager.getMaplibreMap(),
         onClusterZoom: ({ lat, lon, zoom }) => {
           map.setView([lat, lon], Math.min(MAX_MAP_ZOOM, Math.max(map.getZoom() + 1, zoom)), { animate: true });
         },
@@ -5697,7 +5531,7 @@ async function start() {
   if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
     void import("./maplibre-route-preview.js").then(({ createMapLibreRoutePreview }) => {
       mapLibreRoutePreview = createMapLibreRoutePreview({
-        getMap: () => currentBaseLayer?.getMaplibreMap?.(),
+        getMap: () => basemapManager.getMaplibreMap(),
         snrColor,
         openRouteDetail,
       });

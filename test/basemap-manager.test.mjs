@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  VECTOR_BASE_STYLES,
+  createBasemapManager,
+  resolveInitialBaseLayer,
+} from "../src/basemap-manager.js";
+import { keys as settingKeys } from "../src/settings.js";
+
+function createSettings(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    get: key => values.get(key) ?? null,
+    set: (key, value) => values.set(key, String(value)),
+  };
+}
+
+function createFakeL() {
+  const created = [];
+  return {
+    created,
+    L: {
+      tileLayer(url, options) {
+        const layer = {
+          url,
+          options,
+          type: "raster",
+          addTo(map) {
+            this.map = map;
+            map.layers.add(this);
+            return this;
+          },
+        };
+        created.push(layer);
+        return layer;
+      },
+    },
+  };
+}
+
+function createFakeMap() {
+  return {
+    layers: new Set(),
+    added: [],
+    removed: [],
+    removeLayer(layer) {
+      this.removed.push(layer);
+      this.layers.delete(layer);
+    },
+  };
+}
+
+function winterStyle() {
+  return {
+    sources: {},
+    layers: [
+      { id: "background", type: "background", paint: { "background-color": "#fff" } },
+      { id: "landcover_wood", type: "fill", "source-layer": "landcover", paint: { "fill-color": "#000" } },
+      { id: "water", type: "fill", "source-layer": "water", paint: { "fill-color": "#00f" } },
+      { id: "park_outline", type: "line", "source-layer": "park" },
+      { id: "road", type: "line", "source-layer": "transportation" },
+      { id: "building", type: "fill-extrusion", "source-layer": "building" },
+      { id: "place_label", type: "symbol" },
+    ],
+  };
+}
+
+function createHarness({ beta = true, theme = "light", settings = createSettings(), fetchStyle, loadMapLibreLayer } = {}) {
+  const fakeL = createFakeL();
+  const map = createFakeMap();
+  const changes = [];
+  const applied = [];
+  const stylesFetched = [];
+  const maplibreLayers = [];
+  const manager = createBasemapManager({
+    L: fakeL.L,
+    map,
+    beta,
+    settingsStore: settings,
+    getTheme: () => theme,
+    onActiveKeyChange: (key, previous) => changes.push([key, previous]),
+    onLayerApplied: () => applied.push(manager.getCurrentLayer()),
+    fetchStyle: fetchStyle || (async (url) => {
+      stylesFetched.push(url);
+      return { ok: true, json: async () => winterStyle() };
+    }),
+    importWinterContours: async () => ({
+      addWinterContours: (style) => [
+        { id: "meshcore-winter-contours", type: "line", source: "meshcore-winter-contours" },
+        { id: "meshcore-winter-contour-labels", type: "symbol", source: "meshcore-winter-contours" },
+      ],
+    }),
+    loadMapLibreLayer: loadMapLibreLayer || (async () => (options) => {
+      const layer = {
+        options,
+        type: "vector",
+        addTo(layerMap) {
+          this.map = layerMap;
+          layerMap.layers.add(this);
+          return this;
+        },
+        getMaplibreMap: () => ({ options }),
+      };
+      maplibreLayers.push(layer);
+      return layer;
+    }),
+  });
+  return { manager, settings, map, fakeL, changes, applied, stylesFetched, maplibreLayers };
+}
+
+test("initial base layer resolves URL, stored value, beta and theme", () => {
+  assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=winter"), beta: true }), "winter");
+  assert.equal(resolveInitialBaseLayer({
+    params: new URLSearchParams("base=winter"), storedBase: "vector", beta: false,
+  }), "vector");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "light" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "dark" }), "dark");
+  assert.equal(resolveInitialBaseLayer({ theme: "dark" }), "dark");
+  assert.equal(resolveInitialBaseLayer({}), "osm");
+});
+
+test("basemap manager switches raster and vector layers, persists choice and caches the same view", async () => {
+  const { manager, settings, map, fakeL, changes, applied, stylesFetched, maplibreLayers } = createHarness();
+  assert.equal(manager.getActiveKey(), "osm");
+  await manager.setBaseLayer("osm");
+  assert.equal(fakeL.created.length, 1);
+  assert.equal(fakeL.created[0].url, "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+  assert.equal(fakeL.created[0].options.maxZoom, 19);
+  assert.equal(settings.get(settingKeys.baseLayer), "osm");
+  assert.equal(applied.length, 1);
+  await manager.setBaseLayer("osm");
+  assert.equal(fakeL.created.length, 1);
+  assert.equal(applied.length, 1);
+  assert.equal(changes.at(-1)[0], "osm");
+
+  await manager.setBaseLayer("winter");
+  assert.equal(stylesFetched.length, 1);
+  assert.equal(stylesFetched[0], VECTOR_BASE_STYLES.vector.light);
+  assert.equal(maplibreLayers.length, 1);
+  const winter = maplibreLayers[0];
+  assert.equal(winter.options.pixelRatio, 1);
+  assert.equal(winter.options.style.layers[0].paint["background-color"], "#f4f6f7");
+  assert.equal(winter.options.style.layers[1].paint["fill-color"], "#dce9e4");
+  assert.equal(winter.options.style.layers.some(layer => layer.type === "fill-extrusion"), false);
+  assert.equal(winter.options.style.sources["meshcore-winter-dem"].encoding, "terrarium");
+  assert.ok(winter.options.style.layers.some(layer => layer.id === "meshcore-winter-relief"));
+  assert.ok(winter.options.style.layers.some(layer => layer.id === "meshcore-winter-contours"));
+  assert.ok(winter.options.style.layers.some(layer => layer.id === "meshcore-winter-contour-labels"));
+  assert.equal(map.removed.length, 1);
+  assert.equal(settings.get(settingKeys.baseLayer), "winter");
+  assert.equal(manager.getMaplibreMap().options, winter.options);
+
+  await manager.setBaseLayer("vector");
+  assert.equal(maplibreLayers.length, 2);
+  assert.equal(maplibreLayers[1].options.style, VECTOR_BASE_STYLES.vector.light);
+  assert.equal(map.layers.size, 1);
+});
+
+test("winter option changes reapply the active winter style and persist flags", async () => {
+  const { manager, settings, stylesFetched, maplibreLayers } = createHarness();
+  await manager.setBaseLayer("winter");
+  await manager.updateWinterOptions({ relief: false, contours: true });
+  assert.equal(manager.getWinterOptions().relief, false);
+  assert.equal(manager.getWinterOptions().contours, true);
+  assert.equal(settings.get(settingKeys.winterRelief), "false");
+  assert.equal(settings.get(settingKeys.winterContours), "true");
+  assert.equal(stylesFetched.length, 2);
+  const contoursOnly = maplibreLayers.at(-1).options.style;
+  assert.equal(contoursOnly.layers.some(layer => layer.id === "meshcore-winter-relief"), false);
+  assert.equal(contoursOnly.layers.some(layer => layer.id === "meshcore-winter-contours"), true);
+
+  await manager.setBaseLayer("osm");
+  await manager.updateWinterOptions({ relief: true, contours: false });
+  assert.equal(settings.get(settingKeys.winterRelief), "true");
+  assert.equal(settings.get(settingKeys.winterContours), "false");
+});
+
+test("basemap switch failure restores the previous layer and key", async () => {
+  const fakeL = createFakeL();
+  const map = createFakeMap();
+  const settings = createSettings();
+  const manager = createBasemapManager({
+    L: fakeL.L,
+    map,
+    beta: true,
+    settingsStore: settings,
+    getTheme: () => "light",
+    fetchStyle: async () => ({ ok: true, json: async () => winterStyle() }),
+    loadMapLibreLayer: async () => {
+      throw new Error("WebGL unavailable");
+    },
+  });
+  await manager.setBaseLayer("osm");
+  const previous = manager.getCurrentLayer();
+  await assert.rejects(() => manager.setBaseLayer("vector"), /WebGL unavailable/);
+  assert.equal(manager.getActiveKey(), "osm");
+  assert.equal(settings.get(settingKeys.baseLayer), "osm");
+  assert.equal(manager.getCurrentLayer(), previous);
+  assert.equal(map.layers.size, 1);
+});
