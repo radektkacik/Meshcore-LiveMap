@@ -3648,10 +3648,10 @@ async function loadHistoryFeed(force = false) {
     const data = await getJson(`/api/history?since=${since}&limit=${HISTORY_SOURCE_LIMIT}`);
     feedState.historyRoutes = await historyRoutesFromPackets(data.packets || []);
     feedState.historyLoadedAt = Date.now();
-    renderHistoryFeed();
+    if (feedState.mode === "history") renderHistoryFeed();
   } catch (error) {
     console.error("Historii paketů se nepodařilo načíst", error);
-    renderFeedNow([], t("activity.historyFailed"), { history: true });
+    if (feedState.mode === "history") renderFeedNow([], t("activity.historyFailed"), { history: true });
   } finally {
     feedState.historyLoading = false;
   }
@@ -3766,14 +3766,15 @@ async function loadChannels(force = false) {
   if (feedState.channelsLoading) return;
   renderFeedNow([], t("activity.channelsLoading"), { history: true });
   const messages = await fetchChannelMessages(force);
+  if (feedState.mode !== "channels") return;
   if (messages) renderChannelFeed();
   else renderFeedNow([], t("activity.channelsFailed"), { history: true });
 }
 
-function setFeedMode(mode) {
-  const history = mode === "history";
-  const channels = mode === "channels";
-  feedState.mode = history ? "history" : channels ? "channels" : "live";
+function syncFeedModeUi() {
+  const history = feedState.mode === "history";
+  const channels = feedState.mode === "channels";
+  document.querySelector("#preview-activity-map").setAttribute("aria-pressed", String(!history && !channels));
   elements.activityHistory.classList.toggle("active", history);
   elements.activityHistory.setAttribute("aria-pressed", String(history));
   elements.activityChannels.classList.toggle("active", channels);
@@ -3782,19 +3783,27 @@ function setFeedMode(mode) {
   elements.activityChannels.textContent = t("activity.channels");
   elements.activityTitleText.textContent = t(history
     ? "activity.historyTitle"
-    : channels ? "activity.channelsTitle" : "activity.liveTitle");
+    : channels ? "activity.channelsTitle"
+    : previewContextActive() && state.routeWindowMs ? "preview.activityArchive" : "activity.liveTitle");
   elements.activityPause.hidden = history || channels;
   elements.historyFilters.hidden = !history;
   elements.channelTabs.hidden = !channels;
-  if (history) {
+}
+
+function setFeedMode(mode) {
+  feedState.mode = mode;
+  syncFeedModeUi();
+  if (mode === "history") {
     setFeedBadge();
     void loadHistoryFeed();
-  } else if (channels) {
+  } else if (mode === "channels") {
     setFeedBadge();
     void loadChannels();
   } else {
+    feedState.lastSignature = "";
     if (state.routeWindowMs !== 0) renderArchive();
     else syncRoutePresentation();
+    flushFeed(true);
   }
 }
 
@@ -3820,12 +3829,15 @@ elements.neighborFocusClose.addEventListener("click", clearNeighborFocus);
 elements.archiveFocusClose.addEventListener("click", () => clearArchiveNodeFilter());
 elements.archiveFocusRoutes.addEventListener("click", () => setArchiveLinkMode(false));
 elements.archiveFocusLinks.addEventListener("click", () => setArchiveLinkMode(true));
-elements.activityHistory.addEventListener("click", () => {
-  setFeedMode(feedState.mode === "history" ? "live" : "history");
+document.querySelector("#preview-activity-map").addEventListener("click", () => {
+  if (feedState.mode !== "live") setFeedMode("live");
 });
-elements.activityChannels.addEventListener("click", () => {
-  setFeedMode(feedState.mode === "channels" ? "live" : "channels");
-});
+function selectFeedMode(mode) {
+  if (feedState.mode !== mode) setFeedMode(mode);
+  else if (!previewContextActive()) setFeedMode("live");
+}
+elements.activityHistory.addEventListener("click", () => selectFeedMode("history"));
+elements.activityChannels.addEventListener("click", () => selectFeedMode("channels"));
 for (const input of [elements.historySearch, elements.historyType, elements.historyWindow, elements.historyAnomalies]) {
   input.addEventListener("input", () => {
     if (feedState.mode === "history") renderHistoryFeed();
@@ -4234,6 +4246,7 @@ async function setRouteWindow(windowMs) {
     button.classList.toggle("active", Number(button.dataset.windowMs) === state.routeWindowMs);
   }
   previewShell?.syncWindow(state.routeWindowMs);
+  if (feedState.mode === "live") syncFeedModeUi();
   clearSelectedRoute();
   if (!requestedWindowMs) {
     state.archiveLoading = false;
@@ -4723,7 +4736,7 @@ hudToggle.addEventListener("click", () => {
 
 function setActivityVisible(show) {
   activityPanel.hidden = !show;
-  activityToggle.textContent = show ? t("activity.hide") : t("activity.show");
+  document.querySelector("#activity-toggle-label").textContent = show ? t("activity.hide") : t("activity.show");
   activityToggle.setAttribute("aria-pressed", String(show));
   if (show) {
     feedState.autoPaused = false;
@@ -5047,6 +5060,7 @@ function syncPreviewMode() {
   if (!PREVIEW_MODE) return;
   if (!previewDesktopQuery.matches) {
     previewShell?.unmount();
+    if (feedState.mode === "live") syncFeedModeUi();
     return;
   }
   if (!previewShell) {
@@ -5057,6 +5071,7 @@ function syncPreviewMode() {
     });
   }
   previewShell.mount();
+  if (feedState.mode === "live") syncFeedModeUi();
 }
 
 if (PREVIEW_MODE) {

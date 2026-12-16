@@ -248,7 +248,6 @@ html[data-preview="2"] .map-status {
   top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
 }
 html[data-preview="2"] .stats-panel { top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px); }
-html[data-preview="2"] .activity-panel { bottom: 78px; }
 
 html[data-preview="2"] .preview-context {
   position: absolute;
@@ -413,3 +412,43 @@ html[data-preview="2"] .node-list-dialog[data-docked="true"]:not([data-table="tr
 .node-list-dialog[data-docked="true"]:not([data-table="true"]) .node-list-open:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 html:not([data-preview="2"]) #preview-node-panel-dot { display: none; }
+
+html:not([data-preview="2"]) #preview-activity-dot { display: none; }
+
+html[data-preview="2"] .activity-panel {
+  top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
+  right: var(--preview-gap);
+  bottom: 78px;
+  width: var(--preview-detail-width) !important;
+  height: auto !important;
+  max-height: none;
+  border-radius: 14px;
+}
+
+html[data-preview="2"]:has(#preview-context:not([hidden])) .activity-panel { visibility: hidden; }
+html[data-preview="2"] .activity-panel .activity-resize { display: none; }
+html[data-preview="2"] .activity-panel header { height: 48px; gap: 8px; padding: 0 12px; }
+html[data-preview="2"] .activity-panel header > span { min-width: 0; }
+html[data-preview="2"] .activity-panel #activity-title-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-preview="2"] .activity-panel .route-feed { max-height: none; overscroll-behavior: contain; }
+html[data-preview="2"] .activity-panel .history-filters { flex-wrap: wrap; }
+html[data-preview="2"] .activity-panel .history-filters input[type="search"] { flex-basis: 100%; }
+
+.preview-activity-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview-activity-modes[hidden] { display: none; }
+.preview-activity-modes button {
+  min-height: 34px;
+  padding: 4px;
+  font: 600 calc(11px * var(--font-scale))/1.2 Manrope, sans-serif;
+  white-space: normal;
+}
+
+.preview-activity-modes button[aria-pressed="true"] { color: #fff; background: #087a57; border-color: #087a57; }
+.preview-activity-modes button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }

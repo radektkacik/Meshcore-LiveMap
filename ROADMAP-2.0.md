@@ -57,7 +57,7 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 | 25–27 | Návrh v `PREVIEW-2.0.md` a první opt-in kostra na betě v buildu `20261216-1807-b5560d8` (`?preview=2`, desktop). Čeká na zpětnou vazbu ke schválení ovládání. |
 | 28–29 | Hotovo v první podobě: levá navigační kolejnice s nástroji a přepínačem Vrstvy; levý panel je rozdělený na sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
 | 30–32 | Částečně: globální hledání v horní liště, ukotvený detail nodu a nově pravý kontextový panel pro detail trasy a paketu (build `20261216-1807-b5560d8`). Preview má na betě od buildu `20261216-2102-189a024` seznam nodů jako postranní panel s hledáním, rozbalitelnými filtry a přepnutím na úplnou tabulku. |
-| 33–34 | Částečně: časové okno v levém panelu s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; vlastní rozsah a nový živý feed zbývají. |
+| 33–34 | Částečně: časové okno v levém panelu s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; lokálně přibyl pravý panel Aktivity s volbami Trasy na mapě, Historie a Kanály. Vlastní rozsah a přehrávání historie zbývají. |
 | 35–36 | Preview je zatím jen na desktopu; mobilní rozhraní a doladění motivů zbývají. |
 | 37–38 | Základ: opt-in přes `?preview=2` bez změny výchozího UI a stávajících klíčů; uložená volba na betě a migrace nastavení zbývají. |
 

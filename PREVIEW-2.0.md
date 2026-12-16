@@ -86,7 +86,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
 | Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
-| Živý feed | plovoucí panel Aktivity | později pravý/dolní panel podle režimu |
+| Aktivita | plovoucí panel | pravý panel s volbami Trasy na mapě, Historie a Kanály |
 
 ## 5. Fáze implementace
 

@@ -117,7 +117,9 @@
                 <span id="node-list-toggle-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
                 <span id="preview-node-panel-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               </button>
-              <button id="activity-toggle" type="button" aria-pressed="false">Aktivita</button>
+              <button id="activity-toggle" class="settings-new-dot-anchor" type="button" aria-controls="activity-panel" aria-pressed="false"><span id="activity-toggle-label">Aktivita</span>
+                <span id="preview-activity-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              </button>
               <button id="stats-toggle" class="settings-new-dot-anchor" type="button" aria-pressed="false">
                 <span id="stats-toggle-label">Statistiky</span>
                 <span id="stats-toggle-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
@@ -318,6 +320,9 @@
               <button id="activity-close" class="activity-close" type="button" aria-label="Zavřít aktivitu">×</button>
             </div>
           </header>
+          <div id="preview-activity-modes" class="preview-activity-modes" role="group" hidden>
+            <button id="preview-activity-map" class="activity-history" type="button" aria-pressed="true"></button>
+          </div>
           <div id="history-filters" class="history-filters" hidden>
             <input id="history-search" type="search" autocomplete="off" placeholder="Hledat observer, nod nebo hash…" />
             <select id="history-type" aria-label="Typ paketu">

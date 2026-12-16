@@ -189,3 +189,46 @@ test("docked node panel keeps the map interactive and preserves filters in table
   await expect(panel).toBeHidden();
   await expect(map.locator("#hud")).toBeVisible();
 });
+
+test("docked activity switches views and ignores a late history response", async ({ map, app }) => {
+  const base = map.url().split("?")[0];
+  let releaseHistory;
+  const waiting = new Promise(resolve => { releaseHistory = resolve; });
+  await map.route("**/beta/api/history?*", async route => {
+    await waiting;
+    await route.fulfill({ json: { packets: [], count: 0, truncated: false } });
+  });
+  await map.goto(base + "?preview=2");
+  await expect(map.locator("#connection-dot")).toHaveClass(/online/);
+  const dock = map.locator("#activity-panel");
+  const mapMode = dock.locator("#preview-activity-map");
+  const historyMode = dock.locator("#activity-history");
+  const feed = dock.locator("#route-feed");
+  try {
+    await expect(map.locator("#preview-activity-dot")).toBeVisible();
+    await map.locator("#activity-toggle").click();
+    await expect(map.locator("#preview-activity-dot")).toBeHidden();
+    await expect(dock).toBeVisible();
+    await expect(mapMode).toHaveAttribute("aria-pressed", "true");
+    sendPacket([...app.streams][0]);
+    await map.mouse.move(735, 520);
+    await expect(feed.locator('[data-packet-hash="ABCDEF02"]')).toBeVisible();
+
+    const request = map.waitForRequest(request => request.url().includes("/api/history?"));
+    await historyMode.click();
+    await request;
+    await expect(dock.locator("#history-filters")).toBeVisible();
+    await expect(historyMode).toHaveAttribute("aria-pressed", "true");
+    await mapMode.click();
+    await expect(dock.locator("#history-filters")).toBeHidden();
+    await expect(feed.locator('[data-packet-hash="ABCDEF02"]')).toBeVisible();
+
+    const response = map.waitForResponse(response => response.url().includes("/api/history?"));
+    releaseHistory();
+    await response;
+    await expect(feed.locator('[data-packet-hash="ABCDEF02"]')).toBeVisible();
+    await expect(mapMode).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    releaseHistory();
+  }
+});

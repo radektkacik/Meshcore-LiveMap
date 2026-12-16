@@ -3,6 +3,10 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravováno pro betu — Aktivita v Preview 2.0
+
+- Aktivita má vlastní pravý panel s volbami Trasy na mapě, Historie a Kanály. Při výběru paketu přenechá prostor jeho detailu.
+
 ## 2026-12-16 — Seznam nodů v Preview 2.0
 - Prostředí: beta
 - Build: 20261216-2102-189a024

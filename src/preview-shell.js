@@ -27,7 +27,11 @@ export function createPreviewShell({
   const status = hud.querySelector(".status-line");
   const mapActions = hud.querySelector(".map-actions");
   const hudToggle = doc.querySelector("#hud-toggle");
-  const originals = [header, search, status, mapActions]
+  const activityModes = doc.querySelector("#preview-activity-modes");
+  const activityMap = doc.querySelector("#preview-activity-map");
+  const activityToggle = doc.querySelector("#activity-toggle");
+  const activityButtons = ["#activity-history", "#activity-channels"].map(selector => doc.querySelector(selector)).filter(Boolean);
+  const originals = [header, search, status, mapActions, ...activityButtons]
     .filter(Boolean)
     .map((element) => ({ element, parent: element.parentNode, next: element.nextSibling }));
   const badge = doc.querySelector("#preview-version-badge");
@@ -67,6 +71,7 @@ export function createPreviewShell({
     .filter((section) => section.elements.length);
   let mounted = false;
   let markNodePanelSeen;
+  let markActivitySeen;
   let currentWindowMs = Number(initialWindowMs) || 0;
   let layerWrapper = null;
   let layerRootMarker = null;
@@ -137,6 +142,9 @@ export function createPreviewShell({
     syncLayersToggle();
   });
   nodeList?.addEventListener("close", syncLayersToggle);
+  activityToggle?.addEventListener("click", () => {
+    if (mounted && !doc.querySelector("#activity-panel")?.hidden) markActivitySeen?.();
+  });
 
   function syncWindow(windowMs) {
     currentWindowMs = Number(windowMs) || 0;
@@ -149,6 +157,8 @@ export function createPreviewShell({
 
   function applyLabels() {
     if (badge) badge.textContent = t("preview.badge");
+    if (activityModes) activityModes.setAttribute("aria-label", t("preview.activityModes"));
+    if (activityMap) activityMap.textContent = t("preview.activityMap");
     if (timeLabel) timeLabel.textContent = t("preview.timeLabel");
     if (modeGroup) modeGroup.setAttribute("aria-label", t("preview.timeWindow"));
     timeline.setAttribute("aria-label", t("preview.timeWindow"));
@@ -181,6 +191,12 @@ export function createPreviewShell({
     if (status && status.parentNode !== statusSlot) statusSlot.appendChild(status);
     if (mapActions && mapActions.parentNode !== navSlot) navSlot.appendChild(mapActions);
     mountLayerSections();
+    if (activityModes) {
+      activityModes.append(...activityButtons);
+      activityModes.hidden = false;
+    }
+    const activityDot = doc.querySelector("#preview-activity-dot");
+    if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot);
     const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
     if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot);
     topbar.hidden = false;
@@ -204,6 +220,7 @@ export function createPreviewShell({
     topbar.hidden = true;
     nav.hidden = true;
     timeline.hidden = true;
+    if (activityModes) activityModes.hidden = true;
     if (contextPanel) {
       contextPanel.hidden = true;
       doc.querySelector("#preview-context-content")?.replaceChildren();
