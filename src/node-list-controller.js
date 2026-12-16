@@ -369,7 +369,7 @@ export function bindNodeList({
     if (!button) return;
     const node = nodeByKey.get(String(button.dataset.nodeKey || "").toUpperCase());
     if (!node) return;
-    elements.nodeListDialog.close();
+    if (dialog.dataset.docked !== "true") dialog.close();
     openNodeDetail(node);
   });
 }

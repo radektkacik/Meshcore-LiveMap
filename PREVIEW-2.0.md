@@ -20,13 +20,12 @@ Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
 ## 2. Rozvržení na desktopu
 
 ```
-+--------------------------------------------------------------------+
-|  hlavička + brand        globální hledání        stav dat + SSE    |
+ [ Logo ] [ Hledat na mapě… ]       [ Živě ] [ ⚙ ] [ Motiv EN ↗ ]
 +---------------+------------------------------------+---------------+
 |               |                                    |               |
-|  levé nástroje|                                    | kontextový    |
-|  a vrstvy     |                 MAPA               | detail nodu / |
-|               |                                    | trasy         |
+| hlavní panel  |                                    | kontextový    |
+| nástroje      |                 MAPA               | detail nodu / |
+| a vrstvy      |                                    | trasy         |
 |               |                                    |               |
 +---------------+------------------------------------+---------------+
 ```
@@ -34,12 +33,15 @@ Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
 Časové okno (Živě · 15 min · 1 h · 6 h · 24 h) je součástí levého panelu;
 později k němu přibude vlastní rozsah a přehrávání historie.
 
-- **Horní lišta:** brand a utility (nastavení, motiv, jazyk, odkaz na web),
-  globální hledání nodu/observeru/paketu/kanálu a stav připojení, MQTT a SSE.
-- **Levá část:** navigační kolejnice s nástroji (Nody, Aktivita, Statistiky,
-  LOS, Pokrytí, Export, Kniha návštěv) a přepínačem Vrstvy. Pod ní je
-  otevíratelný panel s časovým oknem a sbalitelnými sekcemi správce vrstev:
-  Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav.
+- **Plovoucí ovládání:** vlevo je logo MeshCore CZ a globální hledání nodu,
+  observeru, paketu nebo kanálu, vpravo stav a Nastavení. Logo otevírá hlavní panel.
+  Klepnutí na stav zobrazí podrobnosti připojení, příznak zastaralých dat
+  a stáří posledního paketu, pokud je známé.
+  Motiv, jazyk a odkaz na MeshCore.cz jsou po ruce přímo na mapě.
+  Po výběru výsledku zůstane dotaz v hledání.
+- **Hlavní panel vlevo:** nástroje (Nody, Aktivita, Statistiky, LOS, Pokrytí,
+  Export, Kniha návštěv), časové okno a sbalitelné sekce Podklad mapy,
+  Nody a zdraví, Trasy a provoz a Legenda a stav.
 - **Pravá část:** kontextový panel pro vybraný nod, trasu nebo paket. Detail
   nodu se v preview režimu ukotví vpravo místo celoobrazovkového dialogu;
   záložky zůstávají Přehled, Fotky, Komentáře a Síť. Detail trasy a paketu se
@@ -52,27 +54,29 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 
 ### Rozvržení do 700 px
 
-- Hledání je v horní liště pod ovládáním motivu, jazyka a nastavení.
-- Vrstvy, Nody a Aktivita jsou na začátku spodní navigace. Další nástroje
-  jsou dostupné vodorovným posunem.
-- Vrstvy, seznam nodů a Aktivita střídají jeden spodní prostor. Detail
-  nodu, trasy či paketu se otevře nad navigací a po zavření vrací přístup
-  k předchozímu panelu. Otočení displeje zachová otevřený seznam a filtry.
+- Logo, hledání, stav a Nastavení jsou v jedné řadě vysoké 44 px. Zdravé připojení
+  označuje tečka. Při výpadku nebo zastarání dat se zobrazí i text.
+- Motiv, jazyk a odkaz na MeshCore.cz jsou společně vpravo pod hlavní řadou.
+- Logo otevře hlavní panel od spodního okraje. Nody a Aktivita se otevírají
+  z jeho mřížky nástrojů a využívají stejný spodní prostor.
+- Zavřením nástroje se uživatel vrátí do hlavního panelu. Detail nodu,
+  trasy či paketu se otevírá ve stejném spodním prostoru. Otočení displeje
+  zachová otevřený seznam a filtry. Po zavření detailu ze seznamu se znovu
+  ukáže seznam se stejnými filtry.
 - Hlavní dotykové prvky mají nejméně 44 px a hlavní panely nepoužívají
   rozmazání pozadí.
 
 ## 3. Vizuální systém
 
-- **Typografie:** při volbě Normální má rozhraní dvě základní velikosti
-  písma Manrope. Běžný text, popisky i ovládání mají 14 px, nadpisy a hlavní
-  hodnoty 17 px. Poznámky se odlišují barvou, stav a akce váhou písma.
+- **Typografie:** ve výchozí velikosti má běžný text Manrope a ovládání
+  přibližně 13 px. Nadpisy mají zhruba 17 px. Poznámky se odlišují barvou,
+  stav a akce váhou písma.
   Identifikátory mohou zůstat neproporcionální. Volba velikosti písma dál
   škáluje ovládání i obsah a hledání na mobilu má minimum 16 px.
-- **Barvy:** světlý a tmavý motiv mají společná pravidla pro panely,
-  vnořené sekce a zvýraznění aktivního režimu. Ploché ovládací prvky v
-  navigaci zvýrazňují aktivní panel zeleně.
-- **Odsazení:** navigace a horní lišta mají zaoblení 16 px, vnitřní
-  ovládání 8–10 px. Hlavní dotykové cíle mají alespoň 44 px.
+- **Barvy:** světlý a tmavý motiv mají společná pravidla pro panely, vnořené
+  sekce a zvýraznění aktivního režimu. Aktivní nástroj je zvýrazněný zeleně.
+- **Odsazení:** hlavní panel má zaoblení 14 px, plovoucí horní ovládání 12 px
+  a vnitřní ovládání 8–10 px. Hlavní dotykové cíle mají alespoň 44 px.
 - **Stavy:** aktivní prvek používá zelenou (`--green`) nebo modrou podle
   významu; novinky zůstávají označené zelenou tečkou
   (`settings-new-dot`, `settings-new-dot-corner`) a stav se ukládá do
@@ -85,10 +89,10 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 
 | Celek | Současná podoba | Preview 2.0 |
 | --- | --- | --- |
-| Brand + utility | hlavička HUD | horní lišta, zachované akce a zelené tečky |
-| Hledání | uvnitř HUD | horní lišta, výsledky ukotvené pod polem |
-| Stav dat | uvnitř HUD | horní lišta vedle hledání |
-| Nástroje | mřížka tlačítek v HUD | levá navigační kolejnice pod horní lištou |
+| Logo, motiv a jazyk | hlavička HUD | logo vlevo u hledání, motiv, jazyk a odkaz na web vpravo |
+| Hledání | uvnitř HUD | plovoucí pole vlevo, výsledky pod ním |
+| Stav dat | uvnitř HUD | tlačítko vpravo s rozbalovacími podrobnostmi |
+| Nástroje | mřížka tlačítek v HUD | mřížka nahoře v hlavním panelu, který otevírá logo |
 | Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
 | Seznam nodů | modální tabulka | kompaktní levý panel s volitelnou úplnou tabulkou |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |

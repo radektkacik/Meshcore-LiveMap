@@ -3,6 +3,14 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravované vydání — Ovládání v Preview 2.0
+- Prostředí: beta (připraveno k nasazení)
+
+- Preview má logo MeshCore CZ s plovoucím hledáním vlevo a stav připojení s nastavením vpravo. Klepnutí na stav ukáže podrobnosti a stáří posledního paketu.
+- Motiv, přepínač jazyka a odkaz na MeshCore.cz jsou přímo na mapě. Na mobilu tvoří malou skupinu pod hlavní řadou.
+- Nody, Aktivita, Statistiky a další nástroje jsou v hlavním panelu se sbalitelnými vrstvami. Panel se otevírá kliknutím na logo.
+- Hledání zachová dotaz po výběru výsledku. Po zavření detailu nodu se znovu ukáže seznam se stejnými filtry.
+
 ## 2026-12-16 — Mobilní Preview 2.0
 - Prostředí: beta
 - Build: 20261216-2146-3543793

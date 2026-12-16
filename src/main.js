@@ -683,6 +683,7 @@ function closePreviewContext() {
   if (!panel) return;
   panel.hidden = true;
   document.querySelector("#preview-context-content")?.replaceChildren();
+  previewShell?.syncHudToggle();
 }
 
 function openPreviewContext(html) {
@@ -691,6 +692,7 @@ function openPreviewContext(html) {
   if (!panel || !content) return null;
   content.innerHTML = html;
   panel.hidden = false;
+  previewShell?.syncHudToggle();
   return content;
 }
 
@@ -3862,11 +3864,14 @@ elements.activityNew.addEventListener("click", () => {
 });
 
 elements.activityPanel.addEventListener("pointerenter", () => {
+  // The mobile sheet opens under the tool that launched it. The resulting hover is not an interaction with the feed.
+  if (previewContextActive() && mobileSheetQuery.matches) return;
   feedState.hovered = true;
   pauseFeedForInteraction();
 });
 
 elements.activityPanel.addEventListener("pointerleave", () => {
+  if (!feedState.hovered) return;
   feedState.hovered = false;
   resumeFeedAfterInteraction();
 });
@@ -4442,14 +4447,15 @@ const winterButton = document.querySelector('[data-layer="winter"]');
 let markWinterSeen;
 if (IS_BETA) {
   winterButton.hidden = false;
-  markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen",
-    winterButton.querySelector(".settings-new-dot"), document.querySelector("#winter-hud-dot"));
+  const winterDots = [
+    winterButton.querySelector(".settings-new-dot"),
+    document.querySelector("#hud-feature-dot"),
+  ];
+  markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen", ...winterDots);
   markWinterLayersSeen = registerFeatureNotice("meshcoreWinterLayersSeen",
-    document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
-    document.querySelector("#winter-hud-dot"));
+    document.querySelector("#winter-layers-new-dot"), ...winterDots);
   markWinterContourLabelsSeen = registerFeatureNotice("meshcoreWinterContourLabelsSeen",
-    document.querySelector("#winter-layers-new-dot"), winterButton.querySelector(".settings-new-dot"),
-    document.querySelector("#winter-hud-dot"));
+    document.querySelector("#winter-layers-new-dot"), ...winterDots);
   elements.winterReliefToggle.addEventListener("change", () => {
     void updateWinterLayerOptions(elements.winterReliefToggle.checked, basemapManager.getWinterOptions().contours);
   });
@@ -4733,11 +4739,13 @@ function setHudCollapsed(collapsed) {
   hudToggle.setAttribute("aria-expanded", String(!collapsed));
 }
 
-hudToggle.addEventListener("click", () => {
+function toggleHud() {
   const collapsed = !hud.classList.contains("collapsed");
   setHudCollapsed(collapsed);
   settings.set(settingKeys.hudCollapsed, collapsed);
-});
+}
+
+if (!PREVIEW_MODE) hudToggle.addEventListener("click", toggleHud);
 
 function setActivityVisible(show) {
   activityPanel.hidden = !show;
@@ -4745,6 +4753,7 @@ function setActivityVisible(show) {
     ? t("activity.hide")
     : t("activity.show");
   activityToggle.setAttribute("aria-pressed", String(show));
+  previewShell?.syncHudToggle();
   if (show) {
     feedState.autoPaused = false;
     flushFeed(true);
@@ -4757,6 +4766,7 @@ activityToggle.addEventListener("click", () => {
 });
 elements.activityClose.addEventListener("click", () => {
   setActivityVisible(false);
+  if (PREVIEW_MODE) activityToggle.focus({ preventScroll: true });
 });
 
 const statsPanel = createStatsController({
@@ -4855,6 +4865,7 @@ const searchController = createSearchController({
   onRevealNode: revealSearchNode,
   onRevealObserver: revealSearchObserver,
   onRevealPacket: revealSearchPacket,
+  preview: Boolean(PREVIEW_MODE),
   routeStore,
   shortNodePrefix,
   state,
@@ -5071,7 +5082,7 @@ if (PREVIEW_MODE) {
     mobileQuery: mobileSheetQuery,
     initialWindowMs: state.routeWindowMs,
     onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
-    setHudCollapsed,
+    toggleHud,
     setActivityVisible,
     closeContext: closePreviewContext,
   });

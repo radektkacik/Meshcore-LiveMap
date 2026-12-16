@@ -54,18 +54,18 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 
 | Bod | Návrh |
 | --- | --- |
-| 25–27 | Návrh v `PREVIEW-2.0.md` a první opt-in kostra na betě v buildu `20261216-1807-b5560d8` (`?preview=2`, desktop). Čeká na zpětnou vazbu ke schválení ovládání. |
-| 28–29 | Hotovo v první podobě: levá navigační kolejnice s nástroji a přepínačem Vrstvy; levý panel je rozdělený na sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
-| 30–32 | Částečně: globální hledání v horní liště, ukotvený detail nodu a nově pravý kontextový panel pro detail trasy a paketu (build `20261216-1807-b5560d8`). Preview má na betě od buildu `20261216-2102-189a024` seznam nodů jako postranní panel s hledáním, rozbalitelnými filtry a přepnutím na úplnou tabulku. Zbývá doladit přepínání výsledků a zachování rozepsaného hledání a filtrů. |
+| 25–27 | První opt-in kostra je na betě (`?preview=2`). Lokální Preview má vlevo logo MeshCore CZ s plovoucím hledáním, vpravo stav, Nastavení, motiv, jazyk a odkaz na MeshCore.cz. Rozvržení, hlavní panel i přepínání motivu a jazyka z mapy ověřeno v Chromium. |
+| 28–29 | Lokální Preview slučuje nástroje a vrstvy do hlavního panelu. Nástroje jsou nahoře, pod nimi zůstávají sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
+| 30–32 | Na betě je globální hledání, ukotvený detail nodu, trasy a paketu i seznam nodů s filtry a úplnou tabulkou. Lokálně hledání zachovává dotaz po výběru a po zavření detailu nodu se vrací stejný seznam s filtry. Ověřeno v Chromium, úpravy čekají na nasazení na betu. |
 | 33–34 | Částečně: časové okno v levém panelu s režimy Živě / 15 min / 1 h / 6 h / 24 h a sdílené odkazy `15m` / `6h`; na betě je od buildu `20261216-2110-0b1458d` pravý panel Aktivity s volbami Trasy na mapě, Historie a Kanály. Zbývá vlastní rozsah a přehlednější rozlišení živých a archivních dat v Aktivitě. Přehrávání historie navazuje v bodech 46–47. |
-| 35–36 | Na betě od buildu `20261216-2146-3543793` má Preview do 700 px spodní navigaci, horní hledání a vysouvací panely. Oba motivy mají sjednocenou typografii. Mobilní navigace ověřena v emulaci Chromium. Zbývá ověřit oba motivy na fyzickém telefonu. |
+| 35–36 | Na betě od buildu `20261216-2146-3543793` má Preview do 700 px spodní navigaci, horní hledání a vysouvací panely. Lokální Preview používá jednu horní řadu s cíli 44 px a společný spodní panel otevíraný logem. Zbývá nasazení na betu a kontrola obou motivů na fyzickém telefonu. |
 | 37–38 | Základ: opt-in přes `?preview=2` bez změny výchozího UI a stávajících klíčů; zbývá uložená volba na betě, migrace sdílených nastavení a rychlý návrat k výchozímu rozhraní. |
 
 Na desktopu ponechat mapu ve středu. Nahoře vyhledávání a stav dat a SSE.
 Vlevo nástroje pro nody, statistiky, historii, LOS, pokrytí, vrstvy a export.
 Vpravo kontextový detail s aktivitou, telemetrií, sousedy, trasami, historií,
 fotkami a komentáři. Dole režimy Živě, 15 min, 1 h, 6 h a 24 h i vlastní rozsah.
-Na mobilu použít spodní navigaci, vysouvací detail, větší dotykové cíle a
+Na mobilu použít spodní panel otevřený logem, vysouvací detail, větší dotykové cíle a
 úsporné vykreslování. Zachovat zelené tečky pro novinky a bezpečnou migraci
 nastavení sdílených betou a produkcí.
 

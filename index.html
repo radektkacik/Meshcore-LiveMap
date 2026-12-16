@@ -35,22 +35,33 @@
   </div>
 
   <div id="preview-topbar" class="preview-topbar" hidden>
-    <div id="preview-header-slot" class="preview-topbar-header"></div>
-    <span id="preview-version-badge" class="preview-version-badge" aria-hidden="true">2.0 Preview</span>
-    <div id="preview-search-slot" class="preview-topbar-search"></div>
-    <div id="preview-status-slot" class="preview-topbar-status"></div>
+    <div id="preview-topbar-start" class="preview-topbar-start">
+      <div id="preview-search-slot" class="preview-topbar-search">
+        <svg class="preview-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+      </div>
+    </div>
+    <div class="preview-topbar-actions">
+      <div class="preview-topbar-status">
+        <button id="preview-status-toggle" class="settings-new-dot-anchor" type="button" popovertarget="preview-status-slot">
+          <span class="preview-status-indicator" aria-hidden="true"></span>
+          <span id="preview-status-live" class="preview-status-live"></span>
+          <span id="preview-status-offline" class="preview-status-offline"></span>
+          <span id="preview-status-stale" class="preview-status-stale"></span>
+          <span id="preview-status-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+        </button>
+        <div id="preview-status-slot" class="preview-status-details" popover></div>
+      </div>
+      <div id="preview-settings-slot"></div>
+      <div id="preview-quick-actions" class="preview-quick-actions"></div>
+    </div>
   </div>
-  <nav id="preview-nav" class="preview-nav" aria-label="Hlavní navigace" hidden>
-    <button id="preview-layers-toggle" class="preview-layers-toggle" type="button" aria-controls="hud" aria-expanded="true">Vrstvy</button>
-    <div id="preview-nav-slot" class="preview-nav-slot"></div>
-  </nav>
   <aside id="preview-context" class="preview-context" aria-label="Kontextový panel" hidden>
     <div id="preview-context-content" class="preview-context-content"></div>
   </aside>
   <section id="hud" class="hud" aria-label="Ovládání mapy">
           <header class="hud-header">
             <button id="hud-toggle" class="logo-button settings-new-dot-anchor christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
-              <span id="winter-hud-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              <span id="hud-feature-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               <img class="brand-logo" src="meshcore.svg" alt="" aria-hidden="true" />
               <svg class="brand-flag" viewBox="0 0 36 24" aria-hidden="true">
                 <rect width="36" height="12" fill="#ffffff" />
@@ -70,7 +81,7 @@
               <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
               <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor" /></svg>
             </button>
-            <a class="external-link" href="https://meshcore.cz/" target="_blank" rel="noreferrer" aria-label="Otevřít MeshCore.cz" title="Otevřít MeshCore.cz">↗</a>
+            <a id="meshcore-site-link" class="external-link" href="https://meshcore.cz/" target="_blank" rel="noreferrer" aria-label="Otevřít MeshCore.cz" title="Otevřít MeshCore.cz">↗</a>
           </header>
 
           <div class="hud-body">
@@ -878,6 +889,7 @@
 
       <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
         <header><h2 id="settings-title">Nastavení</h2></header>
+        <div id="preview-settings-brand" class="preview-settings-brand" hidden>MeshCore CZ <span id="preview-version-badge" class="preview-version-badge">2.0 Preview</span></div>
         <div class="filter-block" data-settings-new="color-theme-v1">
           <label class="filter-title" for="theme-select">Světlé téma <span class="settings-new-dot" aria-hidden="true" hidden></span></label>
           <select id="theme-select" class="route-retention-select">

@@ -5,23 +5,62 @@ test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
 test("preview opt-in mounts the 2.0 shell and updates the time window", async ({ map }) => {
   const base = map.url().split("?")[0];
+  const standardFontSize = await map.locator("#activity-toggle").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   await map.goto(base + "?anim=canvas&preview=2");
   await expect(map.locator("#packet-rate")).toHaveText("123");
   await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  await expect(map.locator("html")).toHaveAttribute("data-font-size", "small");
+  await expect(map.locator("#font-size-select")).toHaveValue("small");
 
   await expect(map.locator("#preview-topbar")).toBeVisible();
-  await expect(map.locator("#preview-header-slot .hud-header")).toBeVisible();
-  await expect(map.locator("#preview-search-slot .node-search")).toBeVisible();
-  await expect(map.locator("#preview-status-slot .status-line")).toBeVisible();
-  await expect(map.locator("#preview-nav")).toBeVisible();
-  await expect(map.locator("#preview-nav-slot .map-actions")).toBeVisible();
-  await expect(map.locator("#preview-nav-slot #node-list-toggle")).toBeVisible();
-  await expect(map.locator("#preview-layers-toggle")).toHaveAttribute("aria-expanded", "true");
-  await map.locator("#preview-layers-toggle").click();
-  await expect(map.locator("#preview-layers-toggle")).toHaveAttribute("aria-expanded", "false");
-  await expect(map.locator("#hud")).toBeHidden();
-  await map.locator("#preview-layers-toggle").click();
-  await expect(map.locator("#hud")).toBeVisible();
+  const search = map.getByRole("searchbox", { name: "Hledat na mapě…" });
+  const status = map.locator("#preview-status-toggle");
+  const settings = map.locator("#settings-toggle");
+  const details = map.locator("#preview-status-slot");
+  const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
+  const quickActions = map.locator("#preview-quick-actions");
+  await expect(search).toBeVisible();
+  await expect(logo.locator(".brand-logo")).toBeVisible();
+  await expect(logo.locator(".brand-flag")).toBeVisible();
+  await expect(status).toHaveAccessibleName("Živě");
+  await expect(details).toBeHidden();
+  const [logoBox, searchBox, statusBox, settingsBox] = await Promise.all([
+    logo.boundingBox(), search.boundingBox(), status.boundingBox(), settings.boundingBox(),
+  ]);
+  expect(searchBox.width).toBe(380);
+  expect(statusBox.x - searchBox.x - searchBox.width).toBeGreaterThan(300);
+  expect(searchBox.y).toBe(settingsBox.y);
+  expect((await quickActions.boundingBox()).y).toBe(settingsBox.y);
+  await expect(quickActions.locator("#theme-toggle")).toBeVisible();
+  await expect(quickActions.locator("#lang-toggle")).toHaveText("EN");
+  await expect(quickActions.locator("#meshcore-site-link")).toHaveAttribute("href", "https://meshcore.cz/");
+  await expect(map.locator("#preview-status-new-dot")).toBeVisible();
+  await status.click();
+  await expect(details).toBeVisible();
+  await expect(details).toContainText("MQTT online");
+  await expect(map.locator("#preview-status-new-dot")).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewStatusSeen"))).toBe("1");
+  await map.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(status).toBeFocused();
+  await search.fill("Test Alfa");
+  await expect(map.locator("#search-results")).toContainText("Test Alfa");
+  await search.press("Escape");
+  await expect(map.locator("#preview-nav")).toHaveCount(0);
+  const hud = map.locator("#hud");
+  const tools = hud.locator(".map-actions");
+  await expect(tools).toBeVisible();
+  await expect(tools.locator("#node-list-toggle")).toBeVisible();
+  await expect(tools.locator("#activity-toggle")).toBeVisible();
+  const toolFontSize = await tools.locator("#activity-toggle").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  expect(toolFontSize - standardFontSize).toBeCloseTo(0.8, 1);
+  await expect(logo).toHaveAttribute("aria-expanded", "true");
+  await logo.click();
+  await expect(logo).toHaveAttribute("aria-expanded", "false");
+  await expect(hud).toBeHidden();
+  await logo.click();
+  await expect(logo).toHaveAttribute("aria-expanded", "true");
+  await expect(hud).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
   await expect(map.locator(".preview-layer-section")).toHaveCount(4);
   await expect(map.locator('[data-preview-layer-section="base"] summary')).toContainText("Podklad mapy");
@@ -31,7 +70,17 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(map.locator('[data-preview-layer-section="legend"]')).not.toHaveAttribute("open");
   await map.locator('[data-preview-layer-section="legend"] summary').click();
   const timelineBox = await map.locator("#preview-timeline").boundingBox();
-  const hudBox = await map.locator("#hud").boundingBox();
+  const hudBox = await hud.boundingBox();
+  const toolsBox = await tools.boundingBox();
+  expect(hudBox.x).toBe(logoBox.x);
+  expect(toolsBox.y + toolsBox.height).toBeLessThan(timelineBox.y);
+  const metrics = hud.locator(".metrics");
+  const metricsBox = await metrics.boundingBox();
+  expect(metricsBox.y).toBeGreaterThan(timelineBox.y + timelineBox.height);
+  for (const id of ["#route-count", "#packet-rate"]) {
+    const size = await metrics.locator(id).evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+    expect(size).toBeLessThan(toolFontSize);
+  }
   expect(timelineBox.x).toBeGreaterThanOrEqual(hudBox.x);
   expect(timelineBox.x + timelineBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width + 1);
   await expect(map.locator('#preview-timeline [data-preview-window-ms="0"]')).toHaveClass(/active/);
@@ -45,9 +94,65 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   const detail = map.getByRole("dialog", { name: "Test Alfa" });
   await expect(detail).toBeVisible();
   const detailBox = await detail.boundingBox();
-  const panelBox = await map.locator("#hud").boundingBox();
+  const panelBox = await map.locator("#node-list-dialog").boundingBox();
   expect(detailBox.x).toBeGreaterThan(panelBox.x + panelBox.width);
   await map.locator(".node-detail-close").click();
+  await expect(map.locator("#node-list-dialog")).toBeVisible();
+});
+
+test("preview search keeps the query and selection when remote results arrive", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  let releaseMixedResults;
+  const mixedResults = new Promise(resolve => { releaseMixedResults = resolve; });
+  const mixedEndpoint = "**/beta/api/search?hash=BB22";
+  await map.route(mixedEndpoint, async (route) => {
+    await mixedResults;
+    await route.fulfill({ json: { hashes: [{ hash: "BB22AB01", payload_type: 2 }] } });
+  });
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const endpoint = "**/beta/api/search?hash=DEADBEEF";
+  await map.route(endpoint, async (route) => {
+    await waiting;
+    await route.fulfill({ json: { hashes: [{ hash: "DEADBEEF01", payload_type: 2 }] } });
+  });
+  await map.goto(base + "?preview=2");
+  const search = map.locator("#node-search");
+  const results = map.locator("#search-results");
+  try {
+    await search.fill("Test");
+    const buttons = results.getByRole("button");
+    await expect(buttons).toHaveCount(2);
+    await search.press("ArrowUp");
+    await expect(buttons.last()).toHaveClass(/active/);
+    await search.press("Enter");
+    await expect(search).toHaveValue("Test");
+    await expect(results).toBeHidden();
+
+    await search.fill("BB22");
+    const nodeResult = results.getByRole("button", { name: /Test Beta/ });
+    await search.press("ArrowDown");
+    await expect(nodeResult).toHaveClass(/active/);
+    releaseMixedResults();
+    await expect(results).toContainText("#BB22AB01");
+    await expect(nodeResult).toHaveClass(/active/);
+
+    const request = map.waitForRequest(endpoint);
+    const response = map.waitForResponse(endpoint);
+    await search.fill("DEADBEEF");
+    await request;
+    await search.press("Escape");
+    release();
+    await (await response).finished();
+    await map.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(results).toBeHidden();
+    await expect(search).toHaveValue("DEADBEEF");
+    await search.click();
+    await expect(results).toContainText("#DEADBEEF01");
+  } finally {
+    releaseMixedResults();
+    release();
+  }
 });
 
 test("preview keeps the open node list and filter when the viewport changes", async ({ map }) => {
@@ -59,12 +164,13 @@ test("preview keeps the open node list and filter when the viewport changes", as
   await map.locator("#node-list-role").selectOption("repeater");
 
   await map.setViewportSize({ width: 390, height: 844 });
-  await expect(map.locator("#preview-nav")).toBeVisible();
   await expect(panel).toBeVisible();
+  await expect(map.locator("#hud")).toBeHidden();
+  await expect(map.locator("#hud-toggle")).toHaveAttribute("aria-expanded", "false");
   await expect(map.locator("#node-list-role")).toHaveValue("repeater");
-  const [sheetBox, navBox] = await Promise.all([panel.boundingBox(), map.locator("#preview-nav").boundingBox()]);
+  const sheetBox = await panel.boundingBox();
   expect(sheetBox.width).toBeGreaterThan(350);
-  expect(sheetBox.y + sheetBox.height).toBeLessThan(navBox.y);
+  expect(sheetBox.y + sheetBox.height).toBeCloseTo(836);
 
   await map.setViewportSize({ width: 1440, height: 900 });
   await expect(panel).toBeVisible();
@@ -101,19 +207,53 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   const base = map.url().split("?")[0];
   await map.goto(base + "?anim=canvas&preview=2");
   await expect(map.locator("#connection-dot")).toHaveClass(/online/);
-  const nav = map.locator("#preview-nav");
-  const layers = map.locator("#preview-layers-toggle");
+  const tools = map.locator("#hud .map-actions");
+  const activityToggle = tools.locator("#activity-toggle");
   const activity = map.locator("#activity-panel");
   const search = map.locator("#preview-topbar input");
   await expect(search).toBeVisible();
   await expect(search).toHaveCSS("font-size", "16px");
-  expect((await layers.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const status = map.locator("#preview-status-toggle");
+  const settings = map.locator("#settings-toggle");
+  const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
+  const quickActions = map.locator("#preview-quick-actions");
+  const [logoBox, searchBox, statusBox, settingsBox] = await Promise.all([
+    logo.boundingBox(), search.boundingBox(), status.boundingBox(), settings.boundingBox(),
+  ]);
+  expect([logoBox.y, searchBox.y, statusBox.y, settingsBox.y]).toEqual(Array(4).fill(searchBox.y));
+  expect([logoBox.height, searchBox.height, statusBox.height, settingsBox.height]).toEqual([44, 44, 44, 44]);
+  expect(logoBox.x + logoBox.width).toBeLessThan(searchBox.x);
+  expect(searchBox.x + searchBox.width).toBeLessThan(statusBox.x);
+  expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(320);
+  const shortcutsBox = await quickActions.boundingBox();
+  expect(shortcutsBox.y).toBeGreaterThan(settingsBox.y + settingsBox.height);
+  expect(shortcutsBox.x + shortcutsBox.width).toBe(settingsBox.x + settingsBox.width);
+  for (const control of await quickActions.locator(".external-link").all()) {
+    const box = await control.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  const stream = [...app.streams][0];
+  stream.write('event: status\ndata: {"connected":false}\n\n');
+  await expect(status).toHaveAccessibleName("Offline");
+  await status.click();
+  await expect(map.locator("#preview-status-slot")).toContainText("MQTT nedostupné");
+  await map.keyboard.press("Escape");
+  stream.write('event: status\ndata: {"connected":true}\n\n');
+  await expect(status).toHaveAccessibleName("Živě");
   await expect(map.locator("#hud")).toBeHidden();
-  await layers.click();
+  await logo.click();
+  expect((await activityToggle.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(map.locator("#preview-timeline")).toBeVisible();
+  const packetRate = map.locator("#packet-rate-card");
+  expect((await packetRate.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await packetRate.click();
+  await expect(map.locator("#packet-history-dialog")).toBeVisible();
+  await map.locator("#packet-history-close").click();
 
-  await map.locator("#activity-toggle").click();
+  await activityToggle.click();
   await expect(map.locator("#hud")).toBeHidden();
+  await expect(logo).toHaveAttribute("aria-expanded", "false");
   await expect(activity).toBeVisible();
   sendPacket([...app.streams][0]);
   const packet = activity.locator('[data-packet-hash="ABCDEF02"]');
@@ -127,7 +267,11 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   await context.locator(".route-popup-close").click();
   await expect(activity).toBeVisible();
 
-  await map.locator("#node-list-toggle").click();
+  await map.locator("#activity-close").click();
+  await expect(tools).toBeVisible();
+  await expect(logo).toHaveAttribute("aria-expanded", "true");
+  await expect(activityToggle).toBeFocused();
+  await tools.locator("#node-list-toggle").click();
   await expect(activity).toBeHidden();
   await map.locator(".node-list-open").first().click();
   const nodeDetail = map.getByRole("dialog", { name: "Test Alfa" });
@@ -136,36 +280,63 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   await expect(map.locator("#node-qr-canvas")).toBeInViewport();
   await map.locator("#node-qr-close").click();
   await map.locator(".node-detail-close").click();
-  await map.locator("#theme-toggle").click();
+  await expect(map.locator("#node-list-dialog")).toBeVisible();
+  await map.locator("#node-list-close").click();
+  await expect(tools).toBeVisible();
+  await quickActions.locator("#theme-toggle").click();
   await expect(map.locator("html")).toHaveAttribute("data-theme", "dark");
-  const initialControlSize = await layers.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  await map.locator("#settings-toggle").click();
+  await settings.click();
+  await expect(map.locator("#preview-version-badge")).toBeVisible();
+  const initialControlSize = await activityToggle.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   await map.locator("#font-size-select").selectOption("xlarge");
   await map.locator("#settings-dialog button[type=submit]").click();
-  expect(await layers.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(initialControlSize);
+  expect(await activityToggle.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(initialControlSize);
   expect(await search.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(16);
 
   const feedbackButton = map.locator("#feedback-toggle");
   await feedbackButton.scrollIntoViewIfNeeded({ timeout: 5000 });
-  expect(await nav.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
   await expect(feedbackButton).toBeInViewport();
   await feedbackButton.click();
   await expect(map.locator("#feedback-dialog")).toBeVisible();
   await map.locator("#feedback-close").click();
+
+  await quickActions.locator("#lang-toggle").click();
+  await expect(quickActions.locator("#lang-toggle")).toHaveText("CS");
+  await expect(quickActions.getByRole("link", { name: "Open MeshCore.cz" })).toBeVisible();
+  await expect(map.locator("#node-search")).toHaveAttribute("placeholder", "Search the map…");
+});
+
+test("mobile preview shows stale data and packet age in the connection details", async ({ map, app }) => {
+  await map.setViewportSize({ width: 320, height: 720 });
+  await map.route("**/beta/api/nodes?*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "X-Data-Stale": "1" } });
+  });
+  await map.goto(app.origin + "/beta/?preview=2");
+  await expect(map.locator("#connection-dot")).toHaveClass(/online/);
+  const status = map.locator("#preview-status-toggle");
+  await expect(status).toHaveAccessibleName("Stará data");
+  await status.click();
+  await expect(map.locator("#data-stale")).toBeVisible();
+  sendPacket([...app.streams][0]);
+  await expect(map.locator("#last-packet-age")).toBeVisible();
+  await map.getByRole("searchbox", { name: "Hledat na mapě…" }).click();
+  await expect(map.locator("#preview-status-slot")).toBeHidden();
 });
 
 test("activity keeps its caption inside the button at enlarged font sizes", async ({ map, app }) => {
   await map.addInitScript(() => localStorage.setItem("meshcoreFontSize", "xlarge"));
   await map.goto(app.origin + "/beta/?preview=2");
-  const activity = map.getByRole("button", { name: "Aktivita", exact: true });
+  await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
+  const activity = map.locator("#activity-toggle");
   for (const width of [1440, 768, 320]) {
     await map.setViewportSize({ width, height: 800 });
-    await activity.click();
-    await expect(activity).toHaveAttribute("aria-pressed", "true");
     const [label, button] = await Promise.all([activity.locator("#activity-toggle-label").boundingBox(), activity.boundingBox()]);
     expect(label.y).toBeGreaterThanOrEqual(button.y);
     expect(label.y + label.height).toBeLessThanOrEqual(button.y + button.height);
     await activity.click();
+    await expect(activity).toHaveAttribute("aria-pressed", "true");
+    await map.locator("#activity-close").click();
     await expect(activity).toHaveAttribute("aria-pressed", "false");
   }
 });
@@ -223,7 +394,8 @@ test("mobile without preview keeps the standard controls", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.goto(base + "?anim=canvas");
   await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
-  await expect(map.locator("#preview-nav")).toBeHidden();
+  await expect(map.locator("html")).toHaveAttribute("data-font-size", "small");
+  await expect(map.locator("#preview-topbar")).toBeHidden();
   await map.locator("#hud-toggle").click();
   await expect(map.locator("#hud .map-actions")).toBeVisible();
   await expect(map.locator("#hud .node-search")).toBeVisible();
@@ -304,8 +476,16 @@ test("docked node panel keeps the map interactive and preserves filters in table
   await layout.click();
   await expect(layout).toHaveAttribute("aria-pressed", "false");
   await expect(map.locator("#node-list-role")).toHaveValue("repeater");
+  const nodeSearch = panel.locator("#node-list-search");
+  await nodeSearch.fill("Alf");
+  await panel.locator(".node-list-open").first().click();
+  await expect(map.getByRole("dialog", { name: "Test Alfa" })).toBeVisible();
+  await map.locator(".node-detail-close").click();
+  await expect(nodeSearch).toHaveValue("Alf");
+  await expect(map.locator("#node-list-role")).toHaveValue("repeater");
+  await expect(panel.locator(".node-list-open")).toHaveCount(1);
 
-  await map.locator("#preview-layers-toggle").click();
+  await map.locator("#hud-toggle").click();
   await expect(panel).toBeHidden();
   await expect(map.locator("#hud")).toBeVisible();
 });

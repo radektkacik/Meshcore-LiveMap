@@ -5,8 +5,13 @@ const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
   "preview.badge": "2.0 Preview",
-  "preview.navigation": "Hlavní navigace",
-  "preview.layers": "Vrstvy",
+  "preview.search": "Hledat na mapě…",
+  "preview.statusLive": "Živě",
+  "preview.statusOffline": "Offline",
+  "preview.statusStale": "Stará data",
+  "preview.tools": "Ovládání mapy",
+  "preview.themeToggle": "Přepnout světlé a tmavé téma",
+  "preview.siteLink": "Otevřít MeshCore.cz",
   "preview.activityModes": "Přehled aktivity",
   "preview.activityMap": "Trasy na mapě",
   "preview.activityArchive": "Trasy ve vybraném období",
@@ -735,8 +740,13 @@ const cs = {
 
 const en = {
   "preview.badge": "2.0 Preview",
-  "preview.navigation": "Main navigation",
-  "preview.layers": "Layers",
+  "preview.search": "Search the map…",
+  "preview.statusLive": "Live",
+  "preview.statusOffline": "Offline",
+  "preview.statusStale": "Stale data",
+  "preview.tools": "Map controls",
+  "preview.themeToggle": "Switch between light and dark themes",
+  "preview.siteLink": "Open MeshCore.cz",
   "preview.activityModes": "Activity views",
   "preview.activityMap": "Map routes",
   "preview.activityArchive": "Routes in the selected period",

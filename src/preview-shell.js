@@ -7,29 +7,28 @@ export function createPreviewShell({
   mobileQuery,
   initialWindowMs = 0,
   onSelectWindow = () => {},
-  setHudCollapsed = () => {},
+  toggleHud = () => {},
   setActivityVisible = () => {},
   closeContext = () => {},
 } = {}) {
   const topbar = doc.querySelector("#preview-topbar");
-  const nav = doc.querySelector("#preview-nav");
   const timeline = doc.querySelector("#preview-timeline");
-  const headerSlot = doc.querySelector("#preview-header-slot");
+  const settingsSlot = doc.querySelector("#preview-settings-slot");
+  const settingsBrand = doc.querySelector("#preview-settings-brand");
+  const quickActions = doc.querySelector("#preview-quick-actions");
   const searchSlot = doc.querySelector("#preview-search-slot");
   const statusSlot = doc.querySelector("#preview-status-slot");
-  const navSlot = doc.querySelector("#preview-nav-slot");
-  const layersToggle = doc.querySelector("#preview-layers-toggle");
   const contextPanel = doc.querySelector("#preview-context");
   const nodeList = doc.querySelector("#node-list-dialog");
   const nodeListToggle = doc.querySelector("#node-list-toggle");
   const hud = doc.querySelector("#hud");
-  if (!topbar || !nav || !timeline || !headerSlot || !searchSlot || !statusSlot || !navSlot || !hud) {
-    return { mount() {}, syncWindow() {} };
+  if (!topbar || !timeline || !settingsSlot || !settingsBrand || !quickActions || !searchSlot || !statusSlot || !hud) {
+    return { mount() {}, syncWindow() {}, syncHudToggle() {} };
   }
-  const header = hud.querySelector(".hud-header");
   const search = hud.querySelector(".node-search");
   const status = hud.querySelector(".status-line");
   const mapActions = hud.querySelector(".map-actions");
+  const metrics = hud.querySelector(".metrics");
   const hudToggle = doc.querySelector("#hud-toggle");
   const activityModes = doc.querySelector("#preview-activity-modes");
   const activityMap = doc.querySelector("#preview-activity-map");
@@ -94,11 +93,13 @@ export function createPreviewShell({
     }
   }
 
-  function syncLayersToggle() {
-    if (!layersToggle) return;
-    const expanded = !hud.classList.contains("collapsed") && !nodeList?.open;
-    layersToggle.setAttribute("aria-expanded", String(expanded));
-    layersToggle.classList.toggle("active", expanded);
+  function mobilePanelOpen() {
+    return mobileQuery?.matches && (activityPanel?.hidden === false || contextPanel?.hidden === false);
+  }
+
+  function syncHudToggle() {
+    const expanded = !hud.classList.contains("collapsed") && !nodeList?.open && !mobilePanelOpen();
+    hudToggle?.setAttribute("aria-expanded", String(expanded));
   }
 
   function showMobilePanel(panel, { keepContext = false } = {}) {
@@ -106,29 +107,16 @@ export function createPreviewShell({
     if (!keepContext && contextPanel && !contextPanel.hidden) closeContext();
     if (panel !== nodeList && nodeList?.open) nodeList.close();
     if (panel !== activityPanel && activityPanel && !activityPanel.hidden) setActivityVisible(false);
-    if (panel !== hud) setHudCollapsed(true);
-    syncLayersToggle();
+    syncHudToggle();
   }
 
-  if (layersToggle && hudToggle) {
-    layersToggle.addEventListener("click", () => {
-      if (mobileQuery?.matches) {
-        const collapsed = hud.classList.contains("collapsed");
-        const contextOpen = contextPanel && !contextPanel.hidden;
-        if (collapsed || contextOpen) showMobilePanel(hud);
-        if (collapsed || !contextOpen) hudToggle.click();
-        return;
-      }
-      const nodeListOpen = nodeList?.open && nodeList.dataset.docked === "true";
-      if (nodeListOpen) nodeList.close();
-      if (!nodeListOpen || hud.classList.contains("collapsed")) hudToggle.click();
-      syncLayersToggle();
-    });
-    hudToggle.addEventListener("click", () => {
-      if (!hud.classList.contains("collapsed")) showMobilePanel(hud);
-      syncLayersToggle();
-    });
-  }
+  hudToggle?.addEventListener("click", () => {
+    const toolsWereOpen = nodeList?.open || mobilePanelOpen();
+    if (nodeList?.open) nodeList.close();
+    showMobilePanel(hud);
+    if (!toolsWereOpen || hud.classList.contains("collapsed")) toggleHud();
+    syncHudToggle();
+  });
 
   nodeListToggle?.addEventListener("click", () => {
     if (!mounted) return;
@@ -136,9 +124,9 @@ export function createPreviewShell({
       markNodePanelSeen?.();
       showMobilePanel(nodeList);
     }
-    syncLayersToggle();
+    syncHudToggle();
   });
-  nodeList?.addEventListener("close", syncLayersToggle);
+  nodeList?.addEventListener("close", syncHudToggle);
   activityToggle?.addEventListener("click", () => {
     if (mounted && activityPanel && !activityPanel.hidden) {
       markActivitySeen?.();
@@ -148,6 +136,7 @@ export function createPreviewShell({
   mobileQuery?.addEventListener("change", () => {
     if (nodeList?.open) showMobilePanel(nodeList, { keepContext: true });
     else if (activityPanel && !activityPanel.hidden) showMobilePanel(activityPanel, { keepContext: true });
+    syncHudToggle();
   });
 
   function syncWindow(windowMs) {
@@ -166,11 +155,22 @@ export function createPreviewShell({
     if (timeLabel) timeLabel.textContent = t("preview.timeLabel");
     if (modeGroup) modeGroup.setAttribute("aria-label", t("preview.timeWindow"));
     timeline.setAttribute("aria-label", t("preview.timeWindow"));
-    nav.setAttribute("aria-label", t("preview.navigation"));
     if (contextPanel) contextPanel.setAttribute("aria-label", t("preview.context"));
-    if (layersToggle) {
-      layersToggle.textContent = t("preview.layers");
-      layersToggle.setAttribute("aria-label", t("preview.layers"));
+    if (hudToggle) {
+      hudToggle.setAttribute("aria-controls", "hud");
+      hudToggle.setAttribute("aria-label", `MeshCore CZ · ${t("preview.tools")}`);
+    }
+    if (search) {
+      const input = search.querySelector("input");
+      input.placeholder = t("preview.search");
+      input.setAttribute("aria-label", t("preview.search"));
+    }
+    for (const [id, key] of [
+      ["preview-status-live", "preview.statusLive"],
+      ["preview-status-offline", "preview.statusOffline"],
+      ["preview-status-stale", "preview.statusStale"],
+    ]) {
+      doc.getElementById(id).textContent = t(key);
     }
     for (const button of buttons) {
       const key = previewWindowLabelKey(Number(button.dataset.previewWindowMs));
@@ -190,27 +190,43 @@ export function createPreviewShell({
   function mount() {
     if (mounted) return;
     applyLabels();
-    if (header && header.parentNode !== headerSlot) headerSlot.appendChild(header);
+    settingsSlot.appendChild(doc.querySelector("#settings-toggle"));
+    const themeToggle = doc.querySelector("#theme-toggle");
+    const siteLink = doc.querySelector("#meshcore-site-link");
+    for (const [control, key] of [[themeToggle, "preview.themeToggle"], [siteLink, "preview.siteLink"]]) {
+      control.title = t(key);
+      control.setAttribute("aria-label", control.title);
+    }
+    quickActions.append(themeToggle, doc.querySelector("#lang-toggle"), siteLink);
+    settingsBrand.appendChild(doc.querySelector("#beta-badge"));
+    settingsBrand.hidden = false;
+    if (hudToggle) doc.querySelector("#preview-topbar-start").prepend(hudToggle);
     if (search && search.parentNode !== searchSlot) searchSlot.appendChild(search);
     if (status && status.parentNode !== statusSlot) statusSlot.appendChild(status);
-    if (mapActions && mapActions.parentNode !== navSlot) navSlot.appendChild(mapActions);
+    if (mapActions) timeline.before(mapActions);
+    if (metrics) timeline.after(metrics);
     mountLayerSections();
     if (activityModes) {
       activityModes.append(...activityButtons);
       activityModes.hidden = false;
     }
     const activityDot = doc.querySelector("#preview-activity-dot");
-    if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot);
+    const hudDot = doc.querySelector("#hud-feature-dot");
+    if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot, hudDot);
     const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
-    if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot);
+    if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot, hudDot);
+    const statusDot = doc.querySelector("#preview-status-new-dot");
+    const markStatusSeen = registerFeatureNotice("meshcorePreviewStatusSeen", statusDot);
+    statusSlot.addEventListener("toggle", (event) => {
+      if (event.newState === "open") markStatusSeen();
+    });
     topbar.hidden = false;
-    nav.hidden = false;
     timeline.hidden = false;
     doc.documentElement.dataset.preview = "2";
     mounted = true;
     syncWindow(currentWindowMs);
-    syncLayersToggle();
+    syncHudToggle();
   }
 
-  return { mount, syncWindow };
+  return { mount, syncWindow, syncHudToggle };
 }

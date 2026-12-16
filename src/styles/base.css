@@ -1,5 +1,6 @@
 :root {
-  --font-scale: 1;
+  --font-size-preset: 1;
+  --font-scale: calc(var(--font-size-preset) * var(--font-size-adjustment, 1));
   font-size: calc(16px * var(--font-scale));
   color: #182820;
   background: #e9e8e1;
@@ -12,11 +13,11 @@
   --shadow: 0 14px 38px rgba(32, 54, 44, 0.15);
 }
 
-html[data-font-size="xsmall"] { --font-scale: 0.82; }
-html[data-font-size="small"] { --font-scale: 0.9375; }
-html[data-font-size="normal"] { --font-scale: 1; }
-html[data-font-size="large"] { --font-scale: 1.14; }
-html[data-font-size="xlarge"] { --font-scale: 1.28; }
+html[data-font-size="xsmall"] { --font-size-preset: 0.82; }
+html[data-font-size="small"] { --font-size-preset: 0.9375; }
+html[data-font-size="normal"] { --font-size-preset: 1; }
+html[data-font-size="large"] { --font-size-preset: 1.14; }
+html[data-font-size="xlarge"] { --font-size-preset: 1.28; }
 
 * { box-sizing: border-box; }
 html, body, #app, .map-shell { width: 100%; height: 100%; margin: 0; touch-action: pan-x pan-y; }

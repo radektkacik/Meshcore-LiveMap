@@ -14,6 +14,7 @@ export function createSearchController({
   onRevealNode,
   onRevealObserver,
   onRevealPacket,
+  preview = false,
   routeStore,
   shortNodePrefix,
   state,
@@ -24,6 +25,8 @@ export function createSearchController({
   let remoteRequestId = 0;
   let remoteResults = [];
   let remoteTimer = null;
+  let dismissed = false;
+  const searchBox = elements.nodeSearch.closest(".node-search");
 
   function searchPacketCandidates() {
     const byHash = new Map();
@@ -31,7 +34,9 @@ export function createSearchController({
       const hash = String(route.packetHash || "").toUpperCase();
       if (!hash) return;
       const previous = byHash.get(hash);
-      if (!previous || (route.timestamp || 0) > (previous.timestamp || 0)) byHash.set(hash, route);
+      if (!previous || (route.timestamp || 0) > (previous.timestamp || 0)) {
+        byHash.set(hash, { hash, timestamp: route.timestamp, typeLabel: route.typeLabel });
+      }
     };
     for (const route of routeStore.history) add(route);
     for (const route of routeStore.liveByVersion.values()) add(route);
@@ -77,14 +82,15 @@ export function createSearchController({
   }
 
   function hideResults() {
+    dismissed = true;
+    activeIndex = -1;
     elements.searchResults.hidden = true;
     elements.nodeSearch.setAttribute("aria-expanded", "false");
   }
 
   function selectResult(kind, item) {
     hideResults();
-    activeIndex = -1;
-    if (kind === "node") elements.nodeSearch.value = item.name || "";
+    if (kind === "node" && !preview) elements.nodeSearch.value = item.name || "";
     elements.nodeSearch.blur();
     if (kind === "node") onRevealNode(item);
     else if (kind === "observer") void onRevealObserver(item);
@@ -92,7 +98,8 @@ export function createSearchController({
     else if (kind === "channel") void onRevealPacket(item.hash);
   }
 
-  function render() {
+  function render({ keepActive = false } = {}) {
+    const activeKey = keepActive ? resultButtons()[activeIndex]?.dataset.searchKey : null;
     activeIndex = -1;
     const parsed = parseNodeQuery(elements.nodeSearch.value);
     const packets = searchPacketCandidates();
@@ -128,6 +135,7 @@ export function createSearchController({
         const row = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
+        button.dataset.searchKey = `${kind}:${item.public_key ?? item.hash ?? item.id}`;
         button.innerHTML = `<strong>${escapeHtml(resultTitle(kind, item))}</strong><small>${escapeHtml(resultMeta(kind, item))}</small>`;
         button.addEventListener("click", () => selectResult(kind, item));
         row.appendChild(button);
@@ -135,10 +143,15 @@ export function createSearchController({
       }
     }
     elements.searchResults.hidden = false;
+    if (activeKey) {
+      const index = resultButtons().findIndex(button => button.dataset.searchKey === activeKey);
+      if (index >= 0) highlightResult(index);
+    }
   }
 
   function refreshIfActive() {
-    if (elements.nodeSearch.value.trim().length >= 2) render();
+    if (preview && (dismissed || document.activeElement !== elements.nodeSearch)) return;
+    if (elements.nodeSearch.value.trim().length >= 2) render({ keepActive: preview });
   }
 
   function scheduleRemote() {
@@ -165,7 +178,7 @@ export function createSearchController({
         timestamp: Number(row.observed_at) || 0,
         typeLabel: typeLabels[Number(row.payload_type)] || "?",
       }));
-      if (parseNodeQuery(elements.nodeSearch.value).hexQuery === prefix) render();
+      if (parseNodeQuery(elements.nodeSearch.value).hexQuery === prefix) refreshIfActive();
     } catch (error) {
       console.error("Hledání paketů se nepodařilo", error);
     }
@@ -177,21 +190,32 @@ export function createSearchController({
 
   function bind() {
     elements.nodeSearch.addEventListener("input", () => {
+      dismissed = false;
       ensureSearchData();
       scheduleRemote();
       render();
     });
     elements.nodeSearch.addEventListener("focus", () => {
+      dismissed = false;
       ensureSearchData();
       scheduleRemote();
       if (elements.nodeSearch.value.trim()) render();
     });
-    elements.nodeSearch.addEventListener("keydown", (event) => {
+    const keyboardTarget = preview ? searchBox : elements.nodeSearch;
+    keyboardTarget.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
+        if (preview) event.preventDefault();
+        if (event.target !== elements.nodeSearch) elements.nodeSearch.focus({ preventScroll: true });
         hideResults();
-        elements.nodeSearch.blur();
+        if (event.target === elements.nodeSearch) elements.nodeSearch.blur();
         return;
       }
+      if (event.target !== elements.nodeSearch) return;
+      if (preview && elements.searchResults.hidden && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        dismissed = false;
+        render();
+      }
+      if (elements.searchResults.hidden) return;
       const buttons = resultButtons();
       if (!buttons.length) return;
       if (event.key === "ArrowDown") {
@@ -199,15 +223,17 @@ export function createSearchController({
         highlightResult(activeIndex + 1);
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
-        highlightResult(activeIndex - 1);
+        highlightResult(activeIndex < 0 ? buttons.length - 1 : activeIndex - 1);
       } else if (event.key === "Enter") {
         event.preventDefault();
         buttons[activeIndex >= 0 ? activeIndex : 0].click();
       }
     });
-    document.addEventListener("click", (event) => {
-      if (!event.target.closest(".node-search")) hideResults();
-    });
+    const dismissOutsideSearch = (event) => {
+      if (!searchBox.contains(event.target)) hideResults();
+    };
+    document.addEventListener("click", dismissOutsideSearch);
+    if (preview) document.addEventListener("focusin", dismissOutsideSearch);
   }
 
   return { bind, refresh: refreshIfActive };

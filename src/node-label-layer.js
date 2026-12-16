@@ -54,8 +54,8 @@ export function createNodeLabelLayer({
   healthValueMode = () => state.healthValueMode,
   locale = () => "cs-CZ",
   fontScale = () => {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue("--font-scale");
-    return Number.parseFloat(raw) || 1;
+    const rootFontSize = getComputedStyle(document.documentElement).fontSize;
+    return Number.parseFloat(rootFontSize) / 16 || 1;
   },
   fontSizeKey = () => document.documentElement.dataset.fontSize || "",
 } = {}) {
