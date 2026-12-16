@@ -53,12 +53,13 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
   a zdravotní odznaky. Změna je na betě v buildu `20261216-1713-7de5a33`.
 - `f013717` přináší návrh `PREVIEW-2.0.md` a první opt-in kostru 2.0 Preview
   (`?preview=2`, zatím jen desktop): horní lišta s hledáním a stavem, levé
-  nástroje, ukotvený detail nodu vpravo, dolní časová osa Živě / 15 min / 1 h /
+  nástroje, ukotvený detail nodu vpravo, časové okno Živě / 15 min / 1 h /
   6 h / 24 h a sdílené odkazy `window=15m` / `window=6h`. Výchozí UI zůstává
-  beze změny. Změna je na betě v buildu `20261216-1720-f013717`.
-- Poslední evidovaný beta build je `20261216-1720-f013717` s první kostrou
+  beze změny. `f660631` přesunul časové okno z plovoucí lišty do levého panelu;
+  změna je na betě v buildu `20261216-1728-f660631`.
+- Poslední evidovaný beta build je `20261216-1728-f660631` s první kostrou
   2.0 Preview. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
-  evidován jako `20261216T172029Z`. Produkce je vedena samostatně v evidenci
+  evidován jako `20261216T172812Z`. Produkce je vedena samostatně v evidenci
   nasazení.
 
 ## Otevři a porovnej
@@ -93,7 +94,7 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    Vrstvy, renderery, observery, popisky, markery nodů a zdravotní odznaky
    jsou vyčleněné.
 5. **2.0 Preview má návrh v `PREVIEW-2.0.md` a první kostru na betě v buildu
-   `20261216-1720-f013717` pod `?preview=2` (jen desktop).** Další krok po
+   `20261216-1728-f660631` pod `?preview=2` (jen desktop).** Další krok po
    zpětné vazbě: plná navigace a správce vrstev (28–29), kontextový panel,
    seznam nodů a filtry (30–32), vlastní rozsah a nový feed (33–34), mobilní
    layout a motivy (35–36), uložená volba a migrace nastavení (37–38).

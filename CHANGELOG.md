@@ -5,8 +5,8 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-16 — První kostra 2.0 Preview
 - Prostředí: beta
-- Build: 20261216-1720-f013717
-- Na betě je volitelný náhled nového rozvržení `?preview=2`: horní lišta s hledáním a stavem, levé nástroje, ukotvený detail nodu vpravo a dolní časová osa Živě / 15 min / 1 h / 6 h / 24 h. Výchozí rozhraní zůstává beze změny; preview je zatím jen na desktopu.
+- Build: 20261216-1728-f660631
+- Na betě je volitelný náhled nového rozvržení `?preview=2`: horní lišta s hledáním a stavem, levé nástroje s časovým oknem Živě / 15 min / 1 h / 6 h / 24 h a ukotvený detail nodu vpravo. Výchozí rozhraní zůstává beze změny; preview je zatím jen na desktopu.
 
 ## 2026-12-16 — Výškové popisky vrstevnic
 - Prostředí: beta

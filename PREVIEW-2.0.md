@@ -1,7 +1,7 @@
 # Návrh MeshCore LiveMap 2.0 Preview
 
 Stav k 16. 12. 2026. První kostra je na betě v buildu
-`20261216-1720-f013717` pod `?preview=2` (zatím jen desktop).
+`20261216-1728-f660631` pod `?preview=2` (zatím jen desktop).
 Návrh pokrývá body 25–38 v
 [ROADMAP-2.0.md](ROADMAP-2.0.md) a navazuje na modulární základ bodů 8–14.
 Cílem je ověřit nové rozvržení na betě přes volitelný parametr `?preview=2`,
@@ -32,23 +32,25 @@ aniž by se změnilo výchozí rozhraní, uložené volby nebo stávající API.
 |               |                                    | trasy         |
 |               |                                    |               |
 +---------------+------------------------------------+---------------+
-|            časová osa: Živě · 15 min · 1 h · 6 h · 24 h            |
-+--------------------------------------------------------------------+
 ```
+
+Časové okno (Živě · 15 min · 1 h · 6 h · 24 h) je součástí levého panelu;
+později k němu přibude vlastní rozsah a přehrávání historie.
 
 - **Horní lišta:** brand a utility (nastavení, motiv, jazyk, odkaz na web),
   globální hledání nodu/observeru/paketu/kanálu a stav připojení, MQTT a SSE.
 - **Levá část:** stávající nástroje (Nody, Aktivita, Statistiky, LOS, Pokrytí,
-  Export) a filtry vrstev/rolí/aktivity. Později je nahradí kompaktní
-  navigační kolejnice s otevíratelnými panely; správce vrstev sjednotí
-  podklad, Zimní vrstvy, role, zdraví a viditelnost do jednoho místa.
+  Export), časové okno a filtry vrstev/rolí/aktivity. Později je nahradí
+  kompaktní navigační kolejnice s otevíratelnými panely; správce vrstev
+  sjednotí podklad, Zimní vrstvy, role, zdraví a viditelnost do jednoho místa.
 - **Pravá část:** kontextový panel pro vybraný nod nebo trasu. Detail nodu se
   v preview režimu ukotví vpravo místo celoobrazovkového dialogu; záložky
   zůstávají Přehled, Fotky, Komentáře a Síť. Panel nesmí překrýt levé
   nástroje ani časovou osu.
-- **Dolní časová osa:** režimy Živě, 15 min, 1 h, 6 h a 24 h; později vlastní
-  rozsah a přehrávání historie. Aktivní režim odpovídá `state.routeWindowMs`
-  a sdílený odkaz přenáší i nové hodnoty `window=15m` a `window=6h`.
+- **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h a 24 h; později
+  vlastní rozsah a přehrávání historie. Aktivní režim odpovídá
+  `state.routeWindowMs` a sdílený odkaz přenáší i nové hodnoty `window=15m`
+  a `window=6h`.
 
 ## 3. Vizuální systém
 
@@ -81,15 +83,15 @@ aniž by se změnilo výchozí rozhraní, uložené volby nebo stávající API.
 | Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
 | Detail trasy | Leaflet popup | později stejný pravý panel |
-| Časové okno | nastavení HUD | dolní časová osa, nastavení zůstává dostupné |
+| Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
 | Živý feed | plovoucí panel Aktivity | později pravý/dolní panel podle režimu |
 
 ## 5. Fáze implementace
 
 1. **Kostra a tokeny (25–27, 28, 30, 33, 38 – první část).** Parametr
    `?preview=2`, horní lišta s hledáním a stavem, levé nástroje pod lištou,
-   ukotvený detail vpravo, dolní časová osa s režimy a rozšířené sdílené odkazy.
-   Výchozí UI zůstává nedotčené.
+   ukotvený detail vpravo, časové okno v levém panelu a rozšířené sdílené
+   odkazy. Výchozí UI zůstává nedotčené.
 2. **Navigace a správce vrstev (28–29).** Sjednotit podklad, Zimní vrstvy,
    role, zdraví, štítky a viditelnost do společného panelu; zachovat všechny
    stávající volby a URL parametry.
@@ -107,8 +109,8 @@ aniž by se změnilo výchozí rozhraní, uložené volby nebo stávající API.
 
 - Výchozí rozhraní bez `?preview=2` je vizuálně i funkčně shodné.
 - Všechny existující E2E scénáře projdou v obou režimech tam, kde dávají smysl.
-- Otevřený detail nodu v preview nezakryje levý panel ani časovou osu na
-  desktopu 1280×720 a 1440×900.
+- Otevřený detail nodu v preview nezakryje levý panel na desktopu
+  1280×720 a 1440×900.
 - Přepnutí časového okna v preview aktualizuje mapu, štítek i sdílený odkaz.
 - Změna jazyka, motivu a velikosti písma funguje i v preview.
 - Na mobilu se preview zatím nepoužije a zůstane výchozí rozhraní.
