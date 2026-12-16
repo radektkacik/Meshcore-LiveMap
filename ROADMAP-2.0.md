@@ -32,7 +32,7 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | Bod | Návrh a stav |
 | --- | --- |
 | 13 | Samostatný správce mapových podkladů `src/basemap-manager.js` je na betě v buildu `20261216-1638-1204373`; testy pokrývají přepínání, cache, terénní vrstvy a fallback. |
-| 14 | Vrstvy a renderery jsou v `src/map-layers.js` (na betě `20261216-1648-220c9e3`); lokálně `7172057` vyčleňuje i observery (`observer-map-layer.js`) a popisky nodů (`node-label-layer.js`). Zbývá přesunout markery nodů a zdravotní odznaky z `main.js`. |
+| 14 | Vrstvy a renderery jsou v `src/map-layers.js`; na betě `20261216-1701-6bbdcd4` jsou vyčleněné i observery (`observer-map-layer.js`) a popisky nodů (`node-label-layer.js`). Zbývá přesunout markery nodů a zdravotní odznaky z `main.js`. |
 | 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. První verze Zimní mapy běží na betě. |
 | 16 | Výškové popisky hlavních vrstevnic (`1200 m` apod.) a oprava pořadí terénních vrstev jsou na betě v buildu `20261216-1629-fa87965`; ověřeno na Krkonoších při zoomu 14. |
 | 17 | Stínovaný reliéf je na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |

@@ -729,7 +729,10 @@ kreslení do Leaflet vrstvy včetně napojení na WebGL scheduler. `src/node-lab
 přebírá řízení hustoty a priorit popisků, kolizní výběr jmen, přesný resolver
 kolizí zdravotních hodnot a vytváření markerů. `main.js` už jen předává
 společné modelové callbacky. Zbývá vytěsnit vytváření a aktualizaci samotných
-markerů nodů a zdravotních odznaků.
+markerů nodů a zdravotních odznaků. Změna je na betě v buildu
+`20261216-1701-6bbdcd4`.
 
 Ověření `7172057`: `npm run check` (339 úspěšných testů, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+Na veřejné betě build `20261216-1701-6bbdcd4` ověřil health `ok`, MQTT
+a Zimní mapu s popisky a zapnutými observery bez chyby stránky.
