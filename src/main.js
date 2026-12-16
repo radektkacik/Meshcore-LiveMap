@@ -4,6 +4,14 @@ import { createLivePackets } from "./live-packets.js";
 import { createRouteAnimationController } from "./route-animation-controller.js";
 import { createBasemapManager } from "./basemap-manager.js";
 import { createMapLayers } from "./map-layers.js";
+import {
+  createObserverMapLayer,
+  observerHealth,
+  observerHealthColor,
+  observerPopupHtml,
+  observerPosition as resolveObserverPosition,
+} from "./observer-map-layer.js";
+import { createNodeLabelLayer } from "./node-label-layer.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
 import { createNodeHealthController } from "./node-health-controller.js";
@@ -44,11 +52,6 @@ import { createPhotoLightboxController } from "./photo-lightbox-controller.js";
 import { createPhotoManageController } from "./photo-manage-controller.js";
 import { createPhotoTokenStore } from "./photo-token-store.js";
 import { createNodeInfoTokenStore } from "./node-info-token-store.js";
-import {
-  nodeLabelLimit,
-  nodeLabelPriority,
-  selectNodeLabels,
-} from "./node-label-layout.js";
 import { applyAdvertPosition, mergeNodeSnapshot } from "./node-position.js";
 import { createPhotoUploadController } from "./photo-upload-controller.js";
 import { getPhotoJson, voteForPhoto } from "./photo-vote-client.js";
@@ -479,6 +482,19 @@ const {
   setObserverLayerVisible,
   setNeighborLayerVisible,
 } = createMapLayers({ L, map });
+const nodeLabelLayerController = createNodeLabelLayer({
+  L,
+  map,
+  state,
+  layer: nodeLabelLayer,
+  passesFilters: nodePassesFilters,
+  healthSnapshot: nodeHealthSnapshot,
+  healthStatus: nodeHealthStatusCode,
+  healthValueMode: () => state.healthValueMode,
+  locale: getLocale,
+});
+const scheduleNodeLabels = nodeLabelLayerController.schedule;
+const rebuildNodeLabels = nodeLabelLayerController.rebuild;
 let snrLabelTimer = null;
 let snrLabelSignature = "";
 if (routesSuppressed()) {
@@ -877,190 +893,17 @@ function bindPacketActions(root, occurrences, close) {
   });
 }
 
+const observerLayerController = createObserverMapLayer({
+  L,
+  state,
+  layer: observerLayer,
+  scheduleMarkers: scheduleWebGLMarkers,
+});
+const observerGroups = observerLayerController.groups;
+const renderObservers = observerLayerController.render;
+
 function observerPosition(observer) {
-  const node = state.nodeByKey.get(String(observer.id || "").toUpperCase());
-  if (node && validCoords(node.lat, node.lon)) {
-    return { lat: node.lat, lon: node.lon, approx: false };
-  }
-  const anchor = observerAnchor(observer.iata);
-  return anchor ? { ...anchor, approx: true } : null;
-}
-
-function observerHealth(observer) {
-  const last = Date.parse(observer.last_seen || "");
-  if (!Number.isFinite(last)) return "offline";
-  const age = Date.now() - last;
-  if (age <= 15 * 60 * 1000) return "online";
-  if (age <= 24 * 60 * 60 * 1000) return "stale";
-  return "offline";
-}
-
-function observerHealthColor(health) {
-  if (health === "online") return "#2e9b63";
-  if (health === "stale") return "#d18a1f";
-  return "#8a8f8c";
-}
-
-function observerDetailRows(observer) {
-  const uptime = Number(observer.uptime_secs);
-  const uptimeText = Number.isFinite(uptime)
-    ? `${Math.floor(uptime / 86400)} d ${Math.floor((uptime % 86400) / 3600)} h`
-    : "—";
-  return [
-    [t("observers.lastSeen"), observer.last_seen ? formatDateTime(observer.last_seen) : "—"],
-    [t("observers.packets"), Number.isFinite(Number(observer.packet_count)) ? formatNumber(Number(observer.packet_count)) : "—"],
-    [t("observers.packetsHour"), Number.isFinite(Number(observer.packetsLastHour)) ? formatNumber(Number(observer.packetsLastHour)) : "—"],
-    [t("observers.noise"), Number.isFinite(Number(observer.noise_floor)) ? `${formatDecimal(Number(observer.noise_floor), 0)} dBm` : "—"],
-    [t("observers.battery"), Number.isFinite(Number(observer.battery_mv)) ? `${formatNumber(Number(observer.battery_mv))} mV` : "—"],
-    [t("observers.uptime"), uptimeText],
-    [t("observers.clock"), Number.isFinite(Number(observer.clock_skew_seconds)) ? `${formatDecimal(Number(observer.clock_skew_seconds), 0)} s` : "—"],
-    [t("observers.model"), observer.model || "—"],
-    [t("observers.firmware"), observer.firmware || "—"],
-  ];
-}
-
-function observerPopupHtml(observer, position) {
-  const rows = observerDetailRows(observer);
-  return `
-    <section class="observer-popup-card">
-      <header>
-        <h3>${escapeHtml(observer.name || t("packet.unknownObserver"))}</h3>
-        <small>${escapeHtml(observer.iata || "")} · ${t(position.approx ? "observers.approx" : "observers.exact")}</small>
-      </header>
-      <dl>${rows.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd>`).join("")}</dl>
-    </section>
-  `;
-}
-
-function observerClusterPopupHtml(observers, position) {
-  const rows = observers.map((observer) => {
-    const health = observerHealth(observer);
-    const packets = Number.isFinite(Number(observer.packetsLastHour)) ? formatNumber(Number(observer.packetsLastHour)) : "—";
-    const detail = observerDetailRows(observer)
-      .map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd>`)
-      .join("");
-    return `
-      <li>
-        <details>
-          <summary>
-            <b><i class="observer-dot ${health}"></i>${escapeHtml(observer.name || t("packet.unknownObserver"))}</b>
-            <small>${escapeHtml(t(`network.${health}`))} · ${packets} pkt/h</small>
-          </summary>
-          <dl class="observer-detail-dl">${detail}</dl>
-        </details>
-      </li>
-    `;
-  }).join("");
-  const title = position.approx
-    ? `≈ ${escapeHtml(observers[0].iata || "")} · ${tCount("units.observers", observers.length)}`
-    : tCount("units.observers", observers.length);
-  return `
-    <section class="observer-popup-card observer-cluster-card">
-      <header>
-        <h3>${title}</h3>
-        <small>${t(position.approx ? "observers.approx" : "observers.exact")}</small>
-      </header>
-      <ul class="observer-cluster-list">${rows}</ul>
-    </section>
-  `;
-}
-
-function observerGroups() {
-  const groups = new Map();
-  for (const observer of state.observers) {
-    const position = observerPosition(observer);
-    if (!position) continue;
-    const key = `${position.lat.toFixed(5)},${position.lon.toFixed(5)}`;
-    const group = groups.get(key);
-    if (group) {
-      group.observers.push(observer);
-      group.position = { ...group.position, approx: group.position.approx && position.approx };
-    } else {
-      groups.set(key, { observers: [observer], position });
-    }
-  }
-  return [...groups.values()];
-}
-
-function renderObservers() {
-  observerLayer.clearLayers();
-  for (const { observers, position } of observerGroups()) {
-    if (position.approx) {
-      L.circle([position.lat, position.lon], {
-        radius: 25000,
-        color: "#b07a2a",
-        weight: 1,
-        opacity: 0.5,
-        dashArray: "4 7",
-        fillColor: "#d18a1f",
-        fillOpacity: 0.07,
-        interactive: false,
-        className: "observer-approx-circle",
-        webglHitOnly: true,
-      }).addTo(observerLayer);
-    }
-    if (observers.length > 1) {
-      const clusterMarker = L.marker([position.lat, position.lon], {
-        icon: L.divIcon({
-          className: `observer-cluster-icon${position.approx ? "" : " exact"}`,
-          html: `<span>${observers.length}</span>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-        }),
-        interactive: true,
-        keyboard: true,
-        pane: "markerPane",
-      })
-        .bindTooltip(`${position.approx ? `≈ ${observers[0].iata} · ` : ""}${tCount("units.observers", observers.length)}`, {
-          className: "node-tooltip",
-          direction: "top",
-        })
-        .bindPopup(observerClusterPopupHtml(observers, position), {
-          className: "observer-popup",
-          maxWidth: 360,
-          minWidth: 300,
-          autoPan: true,
-        })
-        .on("click", (event) => {
-          L.DomEvent.stopPropagation(event);
-          clusterMarker.openPopup();
-        })
-        .on("popupopen", (event) => {
-          const root = event.popup.getElement();
-          if (root) {
-            L.DomEvent.disableClickPropagation(root);
-            L.DomEvent.disableScrollPropagation(root);
-          }
-        })
-        .addTo(observerLayer);
-      continue;
-    }
-    const observer = observers[0];
-    const health = observerHealth(observer);
-    L.circleMarker([position.lat, position.lon], {
-      radius: 5,
-      color: observerHealthColor(health),
-      weight: 2,
-      dashArray: position.approx ? "3 3" : null,
-      fillColor: position.approx ? "#fff1d9" : "#ffffff",
-      fillOpacity: 0.95,
-      pane: "markerPane",
-      className: "observer-circle-marker",
-      webglHitOnly: true,
-    })
-      .bindTooltip(`${position.approx ? "≈ " : ""}${observer.name || t("packet.unknownObserver")}`, {
-        className: "node-tooltip",
-        direction: "top",
-      })
-      .bindPopup(observerPopupHtml(observer, position), {
-        className: "observer-popup",
-        maxWidth: 320,
-        minWidth: 250,
-        autoPan: true,
-      })
-      .addTo(observerLayer);
-  }
-  scheduleWebGLMarkers();
+  return resolveObserverPosition(observer, state.nodeByKey);
 }
 
 async function loadObservers(force = false) {
@@ -3104,192 +2947,6 @@ function scheduleNodeRefresh() {
 }
 
 const LABEL_MIN_ZOOM = 9;
-const LABEL_MAX = 400;
-const HEALTH_LABEL_GAP = 2;
-const HEALTH_LABEL_COLUMNS = [0, -1, 1];
-const HEALTH_LABEL_WIDE_COLUMNS = [2, -2];
-const HEALTH_LABEL_MAX_ROWS = 4;
-let labelRebuildTimer = null;
-let labelRenderGeneration = 0;
-let lastLabelSignature = null;
-
-function scheduleNodeLabels() {
-  clearTimeout(labelRebuildTimer);
-  labelRebuildTimer = setTimeout(rebuildNodeLabels, 120);
-}
-
-function nodeMapHealthValue(node) {
-  const { health, battery, temperature } = nodeHealthSnapshot(node);
-  if (!health) return "";
-  const batteryText = battery == null ? "" : `${formatDecimal(battery / 1000, 2)} V`;
-  const temperatureText = temperature == null ? "" : `${formatDecimal(temperature, 1)} °C`;
-  return state.healthValueMode === "voltage"
-    ? (batteryText || temperatureText)
-    : (temperatureText || batteryText);
-}
-
-function temperatureTone(temperature) {
-  if (temperature == null) return "";
-  if (temperature < 0) return "tone-cold";
-  if (temperature > 40) return "tone-alert";
-  return "";
-}
-
-function nodeMapHealthTone(node) {
-  const { battery, temperature } = nodeHealthSnapshot(node);
-  const status = nodeHealthStatusCode(node);
-  const statusAlert = status === "warn" || status === "critical";
-  if (state.healthValueMode === "voltage") {
-    return battery == null ? temperatureTone(temperature) : (statusAlert ? "tone-alert" : "");
-  }
-  return temperature == null ? (statusAlert ? "tone-alert" : "") : temperatureTone(temperature);
-}
-
-function healthLabelsOverlap(a, b) {
-  return a.left < b.right + HEALTH_LABEL_GAP
-    && a.right + HEALTH_LABEL_GAP > b.left
-    && a.top < b.bottom + HEALTH_LABEL_GAP
-    && a.bottom + HEALTH_LABEL_GAP > b.top;
-}
-
-function findHealthLabelSlot(placed, rect, columns) {
-  const stepX = rect.width + HEALTH_LABEL_GAP;
-  const stepY = rect.height + HEALTH_LABEL_GAP;
-  for (let row = 0; row < HEALTH_LABEL_MAX_ROWS; row += 1) {
-    for (const column of columns) {
-      const dx = column * stepX;
-      const dy = -row * stepY;
-      const box = {
-        left: rect.left + dx,
-        right: rect.right + dx,
-        top: rect.top + dy,
-        bottom: rect.bottom + dy,
-      };
-      if (!placed.some((other) => healthLabelsOverlap(box, other))) return { box, dx, dy };
-    }
-  }
-  return null;
-}
-
-function resolveHealthLabelCollisions(markers, generation) {
-  if (generation !== labelRenderGeneration) return;
-  const placed = [];
-  for (const marker of markers) {
-    const element = marker.getElement();
-    if (!element) continue;
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) continue;
-    const slot = findHealthLabelSlot(placed, rect, HEALTH_LABEL_COLUMNS)
-      || findHealthLabelSlot(placed, rect, HEALTH_LABEL_WIDE_COLUMNS);
-    if (!slot) {
-      element.style.display = "none";
-      continue;
-    }
-    if (slot.dx) {
-      const baseMarginLeft = Number.parseFloat(element.style.marginLeft) || 0;
-      element.style.marginLeft = `${baseMarginLeft + slot.dx}px`;
-    }
-    if (slot.dy) {
-      const baseMarginTop = Number.parseFloat(element.style.marginTop) || 0;
-      element.style.marginTop = `${baseMarginTop + slot.dy}px`;
-    }
-    placed.push(slot.box);
-  }
-}
-
-function labelFontScale() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue("--font-scale");
-  return Number.parseFloat(raw) || 1;
-}
-
-function rebuildNodeLabels() {
-  const showHealthValues = state.healthOnly && state.showHealthValues;
-  const zoom = map.getZoom();
-  if ((!state.showNodeLabels && !showHealthValues) || (!showHealthValues && zoom < LABEL_MIN_ZOOM)) {
-    if (nodeLabelLayer.getLayers().length) nodeLabelLayer.clearLayers();
-    labelRenderGeneration += 1;
-    lastLabelSignature = null;
-    return;
-  }
-  const bounds = map.getBounds().pad(0.15);
-  const fontScale = labelFontScale();
-  const candidates = [];
-  for (const entry of state.nodeMarkers) {
-    const { node } = entry;
-    if (!node.name) continue;
-    if (!nodePassesFilters(node)) continue;
-    if (!validCoords(node.lat, node.lon)) continue;
-    if (!bounds.contains([node.lat, node.lon])) continue;
-    const value = showHealthValues ? nodeMapHealthValue(node) : "";
-    if (showHealthValues && !value) continue;
-    candidates.push({
-      entry,
-      node,
-      tone: showHealthValues ? nodeMapHealthTone(node) : "",
-      value,
-      priority: nodeLabelPriority(entry),
-    });
-  }
-  candidates.sort((a, b) => a.priority - b.priority
-    || String(a.node.name || "").localeCompare(String(b.node.name || ""), getLocale())
-    || String(a.node.public_key || "").localeCompare(String(b.node.public_key || "")));
-  const limit = showHealthValues ? LABEL_MAX : nodeLabelLimit(zoom);
-  let labels;
-  if (showHealthValues) {
-    labels = candidates.slice(0, limit);
-  } else {
-    const positioned = candidates.map((candidate) => ({
-      ...candidate,
-      point: map.latLngToContainerPoint([candidate.node.lat, candidate.node.lon]),
-      text: candidate.node.name,
-    }));
-    labels = selectNodeLabels(positioned, { limit, fontScale });
-  }
-  const size = map.getSize();
-  const signature = JSON.stringify([
-    showHealthValues,
-    zoom,
-    size.x,
-    size.y,
-    document.documentElement.dataset.fontSize || "",
-    labels.map(({ entry, node, tone, value }) => [
-      node.public_key,
-      node.lat,
-      node.lon,
-      value,
-      tone,
-      node.name,
-      entry.tier || "",
-      entry.active ? 1 : 0,
-    ]),
-  ]);
-  if (signature === lastLabelSignature && nodeLabelLayer.getLayers().length === labels.length) return;
-  lastLabelSignature = signature;
-  nodeLabelLayer.clearLayers();
-  labelRenderGeneration += 1;
-  const generation = labelRenderGeneration;
-  const healthMarkers = [];
-  for (const { node, tone, value } of labels) {
-    const html = showHealthValues
-      ? `<span class="node-label-values${tone ? ` ${tone}` : ""}">${tone === "tone-cold" ? '<span class="node-label-snowflake" aria-hidden="true">❄︎</span> ' : ""}${escapeHtml(value)}</span>`
-      : escapeHtml(node.name);
-    const marker = L.marker([node.lat, node.lon], {
-      interactive: false,
-      keyboard: false,
-      icon: L.divIcon({
-        className: showHealthValues ? "node-label node-label-health" : "node-label",
-        html,
-        iconSize: null,
-        iconAnchor: showHealthValues ? [-6, 28] : [-9, 10],
-      }),
-    }).addTo(nodeLabelLayer);
-    if (showHealthValues) healthMarkers.push(marker);
-  }
-  if (healthMarkers.length > 1) {
-    setTimeout(() => resolveHealthLabelCollisions(healthMarkers, generation), 0);
-  }
-}
-
 function syncNodes(nodes) {
   const moved = new Set();
   for (const incoming of nodes) {
