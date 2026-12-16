@@ -5,7 +5,7 @@ Plán není souhlas s nasazením. Hotové položky odškrtni a připiš odkaz na
 
 ## Stav k 15. 12. 2026
 
-- Poslední ověřená beta `20261216-0724-1fe32a9` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
+- Poslední ověřená beta `20261216-0859-a4ce9ac` zahrnuje diagnostiku 5J.3 a 6C, Zimní mapu a prototyp rendereru MapLibre. Poslední evidovaná produkce `20261213-1559-e9d2a52` zůstala při těchto nasazeních beze změny.
 - Integrační větev `integration/livemap-refactor-beta` obsahuje následující změny nad `main` (`7483da4`). Větve pro body 2, 5 a 6 ukazují na `616e3f2`. Workflow CI se pro tuto větev spouští od `61e9ba6` při pushi, při otevření pull requestu proti `main` nebo ručně.
 
 | Commit | Oblast | Stav |
@@ -586,3 +586,8 @@ odečet 153 ms pro Canvas a 179 ms pro MapLibre zahrnuje čekání Playwrightu
 a pořízení snímku. Pro výběr cílového rendereru zbývá zkouška s větším
 počtem tras. Geometrie MapLibre se nyní znovu připravuje až při změně dat
 a GeoJSON se odesílá při změně viditelných úseků.
+
+Renderer z bodu 20 je na betě v buildu `20261216-0859-a4ce9ac`. Nad
+syntetickými pakety prošly 2 scénáře Chromium, 309 testů Node.js
+(3 přeskočeny), 5 testů nasazení a beta build. Na veřejné betě
+Chromium ověřilo načtení modulu a mapy bez chyby stránky.
