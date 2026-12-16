@@ -1,3 +1,5 @@
+import { createResolverPerf } from "./resolver-perf.js";
+
 export function createPerfMonitor(enabled, { windowMs = 1000, beta = false } = {}) {
   const routes = enabled && beta ? createRouteMetrics() : null;
   const gauges = new Map();
@@ -97,6 +99,7 @@ export function createRouteMetrics(page = document, frame = requestAnimationFram
   const counters = Object.fromEntries(sources.map(source => [source, {
     requests: 0, limited: 0, prefixes: 0, cache: 0, shared: 0, skipped: 0,
   }]));
+  const resolver = createResolverPerf();
   const samples = { live: [], archive: [] };
   const started = now();
   let generation = 0;
@@ -112,7 +115,9 @@ export function createRouteMetrics(page = document, frame = requestAnimationFram
     frame(() => frame(() => {
       if (token.generation !== generation || page.hidden || !visible()) return;
       const values = samples[source];
-      values.push(now() - token.at);
+      const elapsed = now() - token.at;
+      resolver.presented(source, token, elapsed);
+      values.push(elapsed);
       if (values.length > 1000) values.shift();
     }));
   }
@@ -132,8 +137,8 @@ export function createRouteMetrics(page = document, frame = requestAnimationFram
       const detail = source === "mixed" ? "" : ` / ${c.prefixes} / ${c.cache} / ${c.shared} / ${c.skipped}`;
       result.push(`${source.padEnd(10)} ${c.requests} / ${c.limited} (${rate})${detail}`);
     }
-    return result;
+    return result.concat(resolver.lines());
   }
 
-  return { start, presented, lines, counters };
+  return { start, presented, lines, counters, resolver };
 }

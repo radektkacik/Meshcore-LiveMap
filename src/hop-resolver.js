@@ -8,15 +8,22 @@ const NULL_TTL_MS = 120_000;
 
 export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, perf) {
   const counters = perf?.routes?.counters;
+  const diagnostics = perf?.routes?.resolver;
   const pending = new Map();
   const liveQueue = new Set();
   const bulkQueue = new Set();
   let active = 0;
+  // Cumulative time with both slots occupied. This is a subset of queue time.
+  let saturatedAt = 0;
+  let saturatedMs = 0;
+  function capacityClock(now) {
+    return saturatedMs + (active === MAX_ACTIVE ? now - saturatedAt : 0);
+  }
   let timer = null;
   let backoffUntil = 0;
 
-  function finish(prefix) {
-    pending.get(prefix).resolve();
+  function finish(prefix, sample) {
+    pending.get(prefix).resolve(sample);
     pending.delete(prefix);
   }
 
@@ -32,14 +39,27 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
   }
 
   async function send(batch) {
-    active++;
     // Freeze attribution at dispatch. Later joins only count as shared.
     const source = counters && pending.get(batch[0]).source;
     const stats = counters && counters[batch.some(prefix => pending.get(prefix).source !== source) ? "mixed" : source];
     if (stats) stats.requests++;
+    let trace;
+    if (diagnostics) {
+      let oldest = pending.get(batch[0]);
+      for (const prefix of batch) {
+        const entry = pending.get(prefix);
+        if (entry.queued < oldest.queued) oldest = entry;
+      }
+      const start = performance.now();
+      trace = { start, queued: oldest.queued, capacity: capacityClock(start) - oldest.capacity,
+        source: stats === counters.mixed ? "mixed" : source };
+      if (active + 1 === MAX_ACTIVE) saturatedAt = start;
+    }
+    active++;
     try {
       perf?.hit("resolver requests");
       const response = await getResponse("/api/resolve-hops?hops=" + encodeURIComponent(batch.join(",")));
+      if (trace) trace.response = response;
       if (!response.ok) {
         if (response.status === 429) {
           perf?.hit("resolver 429");
@@ -50,6 +70,7 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
         return;
       }
       const data = await response.json();
+      if (trace) trace.received = performance.now();
       for (const prefix of batch) {
         prefixCache.set(prefix, data.resolved?.[prefix] || null);
         prefixCacheAt.set(prefix, Date.now());
@@ -59,10 +80,18 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
           prefixCacheAt.delete(oldest);
         }
       }
-    } catch {
+    } catch (error) {
+      if (trace) trace.error = error;
       pause();
     } finally {
-      for (const prefix of batch) finish(prefix);
+      let sample;
+      if (trace) {
+        trace.end = performance.now();
+        trace.received ??= trace.end;
+        if (active === MAX_ACTIVE) saturatedMs += trace.end - saturatedAt;
+        sample = diagnostics.record(trace);
+      }
+      for (const prefix of batch) finish(prefix, sample);
       active--;
       pump();
     }
@@ -90,7 +119,8 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
     }
   }
 
-  return async function resolvePrefixes(prefixes, { live = false, archive = false } = {}) {
+  return async function resolvePrefixes(prefixes, { live = false, archive = false, token } = {}) {
+    const start = diagnostics && token && performance.now();
     const source = live ? "live" : archive ? "archive" : "other";
     const stats = counters?.[source];
     const now = Date.now();
@@ -117,7 +147,12 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
         }
         let resolve;
         const promise = new Promise(done => { resolve = done; });
-        pending.set(prefix, { promise, resolve, source });
+        const entry = { promise, resolve, source };
+        if (diagnostics) {
+          entry.queued = performance.now();
+          entry.capacity = capacityClock(entry.queued);
+        }
+        pending.set(prefix, entry);
         (live ? liveQueue : bulkQueue).add(prefix);
       }
       waits.push(pending.get(prefix).promise);
@@ -130,6 +165,13 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
       }, LIVE_WINDOW_MS);
     }
     pump();
-    await Promise.all(waits);
+    const results = await Promise.all(waits);
+    if (diagnostics && token) {
+      token.resolverWait = performance.now() - start;
+      // A late join waits for only part of the batch. Keep its full HTTP timing separately.
+      for (const sample of results) {
+        if (sample && (!token.batch || sample.end > token.batch.end)) token.batch = sample;
+      }
+    }
   };
 }

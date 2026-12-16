@@ -105,6 +105,8 @@ function scheduleNodesRetry() {
 async function collectNodes() {
   if (nodesActive) return;
   nodesActive = true;
+  const timing = statsDiagnostics ? startTiming("node-collection") : null;
+  let outcome = "error";
   const startedAt = Date.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), upstreamTimeoutMs);
@@ -114,25 +116,38 @@ async function collectNodes() {
       headers: { Accept: "application/json" },
       signal: controller.signal,
     });
+    timing?.mark("headersMs");
     if (!response.ok) throw new Error(`CoreScope returned HTTP ${response.status}`);
     const data = await response.json();
+    timing?.mark("bodyAndParseMs");
     const writeStartedAt = Date.now();
     if (!Array.isArray(data?.nodes)) throw new Error("Missing nodes array");
     const nodes = data.nodes;
-    const recorded = store.recordNodes(nodes, writeStartedAt);
+    if (timing) timing.fields.nodeCount = nodes.length;
+    const recorded = store.recordNodes(nodes, writeStartedAt, timing);
+    if (timing) timing.fields.recordedCount = recorded;
     const writeMs = Date.now() - writeStartedAt;
-    parentPort.postMessage({ type: "nodes", body: JSON.stringify(data) });
-    parentPort.postMessage({ type: "usefulness-changes", data: store.usefulnessChanges(nodes, writeStartedAt) });
+    const body = JSON.stringify(data);
+    timing?.mark("serializeMs");
+    parentPort.postMessage({ type: "nodes", body });
+    timing?.mark("nodesPublishMs");
+    const changes = store.usefulnessChanges(nodes, writeStartedAt);
+    timing?.mark("usefulnessMs");
+    parentPort.postMessage({ type: "usefulness-changes", data: changes });
+    timing?.mark("changesPublishMs");
+    outcome = "ok";
     nodesRetryMs = 30_000;
     clearTimeout(nodesRetryTimer);
     nodesRetryTimer = null;
     console.log(`Node metrics updated: ${recorded} hourly samples (SQLite ${writeMs} ms, total ${Date.now() - startedAt} ms)`);
   } catch (error) {
+    if (controller.signal.aborted) outcome = "timeout";
     console.error(`Node metrics update failed: ${error.message}`);
     scheduleNodesRetry();
   } finally {
     clearTimeout(timeout);
     nodesActive = false;
+    timing?.finish(outcome);
   }
 }
 

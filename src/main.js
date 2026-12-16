@@ -442,7 +442,12 @@ const VECTOR_BASE_STYLES = {
     light: "https://tiles.versatiles.org/assets/styles/colorful/style.json",
   },
 };
-const BASE_KEYS = ["osm", "vector", "versatiles", "topo", "sat", "dark"];
+if (IS_BETA) VECTOR_BASE_STYLES.winter = {
+  ...VECTOR_BASE_STYLES.vector,
+  attribution: VECTOR_BASE_STYLES.vector.attribution
+    + ' · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles / AWS</a>',
+};
+const BASE_KEYS = ["osm", ...Object.keys(VECTOR_BASE_STYLES), "topo", "sat", "dark"];
 const storedBaseLayer = settings.get(settingKeys.baseLayer);
 const requestedBaseLayer = INITIAL_PARAMS.get("base");
 const initialBaseLayer = BASE_KEYS.includes(requestedBaseLayer) ? requestedBaseLayer : storedBaseLayer;
@@ -486,9 +491,51 @@ async function showBaseLayer(key) {
   if (isVectorBaseLayer(key)) {
     const maplibreGL = await loadMaplibreLayerFactory();
     if (requestId !== baseLayerRequestId) return;
+    let style = VECTOR_BASE_STYLES[key][theme];
+    if (key === "winter") {
+      const response = await fetch(style, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
+      style = await response.json();
+      const colors = theme === "dark"
+        ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
+        : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
+      for (const layer of style.layers) {
+        const color = layer.type === "background" ? colors.background
+          : layer.type !== "fill" ? null
+          : layer["source-layer"] === "water" ? colors.water
+          : ["landcover", "park"].includes(layer["source-layer"]) ? colors.vegetation : null;
+        if (color) layer.paint = { ...layer.paint, [layer.type + "-color"]: color };
+      }
+      const reliefSource = "meshcore-winter-dem";
+      style.sources[reliefSource] = {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        maxzoom: 15,
+        encoding: "terrarium",
+      };
+      const relief = {
+        id: "meshcore-winter-relief",
+        type: "hillshade",
+        source: reliefSource,
+        minzoom: 7,
+        paint: {
+          "hillshade-exaggeration": 0.32,
+          "hillshade-shadow-color": theme === "dark" ? "#101b27" : "#516778",
+          "hillshade-highlight-color": theme === "dark" ? "#92a9ba" : "#ffffff",
+        },
+      };
+      // Keep roads, labels and water above the relief.
+      const firstDetail = style.layers.findIndex(layer =>
+        layer.type === "line" || layer.type === "symbol" || layer["source-layer"] === "water");
+      const { addWinterContours } = await import("./winter-contours.js");
+      const contours = addWinterContours(style, reliefSource, theme);
+      style.layers.splice(firstDetail < 0 ? style.layers.length : firstDetail, 0, relief, contours);
+      if (requestId !== baseLayerRequestId) return;
+    }
     nextLayer = maplibreGL({
       attributionControl: { customAttribution: VECTOR_BASE_STYLES[key].attribution },
-      style: VECTOR_BASE_STYLES[key][theme],
+      style,
     });
   } else {
     nextLayer = rasterBaseLayers[resolvedKey];
@@ -513,8 +560,9 @@ async function setBaseLayer(key) {
   }
   try {
     await showBaseLayer(key);
-    settings.set(settingKeys.baseLayer, key);
+    if (activeBaseLayerKey === key) settings.set(settingKeys.baseLayer, key);
   } catch (error) {
+    if (activeBaseLayerKey !== key) return;
     const fallbackKey = currentBaseLayer ? previousKey : "osm";
     activeBaseLayerKey = fallbackKey;
     const fallbackButtonKey = fallbackKey === "dark" ? "osm" : fallbackKey;
@@ -4331,7 +4379,7 @@ async function loadArchiveWindow(windowMs, requestId) {
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const { packets, pendingPrefixes } = archivePacketCandidates(data.packets || [], state, MAX_ROUTE_PATH_LENGTH);
-  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true });
+  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true, token: start });
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = new Map();
   for (const { hashBytes, packet, path, resolved } of packets) {
@@ -4790,10 +4838,21 @@ for (const button of elements.windowButtons) {
   button.addEventListener("click", () => void setRouteWindow(Number(button.dataset.windowMs)));
 }
 
+const winterButton = document.querySelector('[data-layer="winter"]');
+let markWinterSeen;
+if (IS_BETA) {
+  winterButton.hidden = false;
+  markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen",
+    winterButton.querySelector(".settings-new-dot"), document.querySelector("#winter-hud-dot"));
+} else {
+  winterButton.remove();
+}
 for (const button of elements.baseLayerButtons) {
   button.classList.toggle("active", button.dataset.layer === activeBaseLayerKey);
   button.addEventListener("click", () => {
-    void setBaseLayer(button.dataset.layer).catch((error) => {
+    void setBaseLayer(button.dataset.layer).then(() => {
+      if (button === winterButton && activeBaseLayerKey === "winter") markWinterSeen?.();
+    }).catch((error) => {
       console.error("Podklad mapy se nepodařilo přepnout", error);
     });
   });
@@ -5396,6 +5455,16 @@ async function start() {
   console.info(`Route animation mode: ${state.animationMode}`);
   void checkServerBuild();
   restoreRouteCache();
+  if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
+    void import("./maplibre-route-preview.js").then(({ createMapLibreRoutePreview }) => {
+      const update = createMapLibreRoutePreview({
+        getMap: () => currentBaseLayer?.getMaplibreMap?.(),
+        getRoutes: () => !map.hasLayer(routeLayer) ? []
+          : state.routeWindowMs ? state.archiveRendered.values() : state.activeRoutes.values(),
+      });
+      setInterval(update, 250);
+    });
+  }
   connectPacketStream();
   const snapshotPromise = loadRecentPackets();
   const nodesPromise = loadNodes();

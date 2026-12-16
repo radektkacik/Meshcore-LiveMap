@@ -496,3 +496,59 @@ Frontend z commitu `59f1d81` byl nasazen na betu bez restartu jako
 `20261215-1747-59f1d81`. Chromium ověřilo CSS, mapu, MQTT a příjem stavu
 i živého paketu přes SSE. Health byl `ok`, nody a statistiky čerstvé.
 Rollback ID `20261215T174708Z` vrací frontend `20261215-1730-eb48506`.
+
+## Roadmapa MeshCore LiveMap 2.0
+
+| Krok | Výsledek | Kritérium dokončení |
+| --- | --- | --- |
+| 5J.3 a 6C | Časování sběru nodů, pomalých požadavků resolveru a klientské fronty | Regresní testy a benchmark režie. Po schváleném nasazení na betu vyhodnotit 24–48 hodin provozu, určit fáze nejdelších prodlev a uzavřít nebo evidovat zbývající práci v bodech 5 a 6. |
+| 13. Výchozí měření mapy | Reprodukovatelný vzorek SSE a historie pro Leaflet Canvas a SVG | Na mobilu a desktopu měřit p95 vykreslení, dlouhé úlohy, paměť, čas načtení a přenos dlaždic. Uchovat referenční snímky a počty tras. |
+| 14. Topografický podklad | Vektorový podklad ve stylu Winter v existující vrstvě MapLibre GL | Porovnat dostupné zdroje, pokrytí ČR a okolí, licence, atribuci a provozní cenu. Ověřit vrstevnice, stínování, čitelnost tras a možnost návratu k současnému podkladu. |
+| 15. Renderer tras | Prototyp vrstev MapLibre GL nad stejným modelem tras | Porovnat Canvas a MapLibre se stejnými daty i podkladem. Ověřit živé a archivní trasy, výběr, čárkování, mizení po úsecích, mezery neznámých hopů a TRACE/SNR. Podle výsledků zvolit renderer a ponechat přepínač pro betu. |
+| 16. UI a UX | Moderní mapa, panely a ovládání na mobilu | Ověřit typické scénáře pro nody, aktivitu, filtry, historii, LOS a pokrytí. Zkontrolovat ovládání klávesnicí, kontrast a oba motivy. |
+| 17. Analytika a vydání | Časová osa, přehrávání historie a analytické pohledy na síť | Nejprve ověřit správnost dat a výkon dotazů, následně ověřit funkce na betě a připravit návrat na předchozí verzi. |
+
+Dnešní Leaflet už načítá vektorové podklady OpenFreeMap a VersaTiles přes MapLibre GL.
+Prototyp podkladu proto může využít stávající integraci. Přechod rendereru živých
+tras má vlastní srovnání, aby šlo přiřadit dopad na výkon konkrétní změně.
+
+### Lokální ověření 5J.3B, 6C.2 a 6C.3
+
+Worker měří sběr nodů po jednotlivých fázích. Backend resolveru na betě
+přidává Server-Timing a nejvýše 20 podrobných záznamů za minutu.
+Klientský přehled na betě s `?perf` měří čekání dávky a propojuje její
+časování s odhadem zobrazení konkrétní trasy.
+
+Syntetický benchmark na Node 22 porovnává výchozí commit `d021f0a`
+s pracovním stromem. Medián se zapnutým měřením přidal serveru přibližně
+2 µs na zásah cache a 7 µs na požadavek mimo cache. Na klientovi přidal
+3,7 µs na dávku s `?perf` a přibližně 1,1 ms na sestavení přehledu.
+Běžná klientská cesta byla v tomto běhu srovnatelná. Výsledky sběru nodů
+kolísaly mezi běhy a neoddělují režii časování od variability SQLite.
+Jde o lokální syntetická data bez síťové latence a produkční zátěže.
+
+Příkaz pro opakování je `node scripts/benchmark-diagnostics.mjs`.
+
+Ověření na Node 22 dne 16. 12. 2026. Prošlo 306 testů, 3 byly přeskočeny.
+Prošlo 5 testů nasazení, oba buildy a všech 26 scénářů Chromium včetně
+vizuálních kontrol. Změny jsou zatím lokální.
+
+Krok 14 má první lokální prototyp **Zimní mapa**. Používá stávající vektorové
+zdroje OpenFreeMap a upravuje paletu ve světlém i tmavém režimu. Při rychlém
+přepnutí se výsledek staršího načtení ignoruje. Vlastní vrstevnice a stínování
+reliéfu zbývají. Krok 15 zůstává samostatný.
+
+Zimní mapa nyní lokálně používá stínovaný reliéf MapLibre od zoomu 7.
+Výškové dlaždice Mapzen Terrain Tiles se načítají jen při volbě Zimní mapy.
+Beta CSP povoluje konkrétní cestu k dlaždicím Terrarium. Vizuální ověření vykreslení v prohlížeči zbývá.
+
+Prototyp vrstevnic používá maplibre-contour v pracovním vlákně a sdílí cache
+výškových dlaždic se stínováním. Vrstvy se zobrazují od zoomu 11. Build pro
+betu prošel. Následuje vizuální kontrola a prototyp rendereru tras (bod 15).
+
+Krok 15 má lokální prototyp pod parametrem `?base=winter&routeRenderer=maplibre`.
+MapLibre kreslí geometrii živých a archivních tras z existujících vrstev
+Leafletu. Leaflet nadále spravuje interakce, výběr a mizení úseků.
+Prototyp obnovuje geometrii čtyřikrát za sekundu a kreslí souvislé čáry.
+Při přepnutí na rastrový podklad se obnoví viditelnost čar Leafletu.
+Build pro betu prošel. Vizuální ověření, čárkování a srovnání výkonu zbývají.

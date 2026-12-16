@@ -36,7 +36,8 @@
 
   <section id="hud" class="hud" aria-label="Ovládání mapy">
           <header class="hud-header">
-            <button id="hud-toggle" class="logo-button christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
+            <button id="hud-toggle" class="logo-button settings-new-dot-anchor christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
+              <span id="winter-hud-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               <img class="brand-logo" src="meshcore.svg" alt="" aria-hidden="true" />
               <svg class="brand-flag" viewBox="0 0 36 24" aria-hidden="true">
                 <rect width="36" height="12" fill="#ffffff" />
@@ -109,6 +110,9 @@
                 <button type="button" data-layer="osm">Základní</button>
                 <button type="button" data-layer="vector">OSM Vector</button>
                 <button type="button" data-layer="versatiles">VersaTiles</button>
+                <button type="button" data-layer="winter" class="settings-new-dot-anchor" hidden>Zimní mapa
+                  <span class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+                </button>
                 <button type="button" data-layer="topo">OpenTopoMap</button>
                 <button type="button" data-layer="sat">Satelitní</button>
               </div>

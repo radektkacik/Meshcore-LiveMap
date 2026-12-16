@@ -315,7 +315,8 @@ export function createNodeMetricsStore(dbPath, {
     }
   }
 
-  const recordNodes = db.transaction((nodes, now) => {
+  const recordNodes = db.transaction((nodes, now, timing) => {
+    timing?.mark("beginMs");
     const sampledAt = Math.floor(now / HOUR_MS) * HOUR_MS;
     let recorded = 0;
     for (const node of nodes) {
@@ -326,12 +327,19 @@ export function createNodeMetricsStore(dbPath, {
       upsertSample.run(publicKey, sampledAt, ...metrics);
       recorded += 1;
     }
+    timing?.mark("samplesMs");
     purgeSamples.run(now - historyDays * DAY_MS);
+    timing?.mark("purgeMs");
     clearRollups.run();
+    timing?.mark("clearRollupsMs");
     rebuildRollups.run(now - windowDays * DAY_MS);
-    if (now - lastMonthRollup >= 30 * 60_000) {
+    timing?.mark("rebuildRollupsMs");
+    const monthDue = now - lastMonthRollup >= 30 * 60_000;
+    if (timing) timing.fields.monthRollupRan = monthDue;
+    if (monthDue) {
       const startedAt = Date.now();
       rebuildMonthTx(now);
+      timing?.mark("monthRollupMs");
       lastMonthRollup = now;
       const duration = Date.now() - startedAt;
       if (duration > 500) console.warn(`Monthly score rollup took ${duration} ms`);
@@ -475,7 +483,18 @@ export function createNodeMetricsStore(dbPath, {
     close: () => db.close(),
     decorateNodes,
     history,
-    recordNodes: (nodes, now = Date.now()) => recordNodes(nodes, now),
+    recordNodes(nodes, now = Date.now(), timing) {
+      if (!timing) return recordNodes(nodes, now);
+      const start = performance.now();
+      timing.mark("prepareMs");
+      try {
+        return recordNodes(nodes, now, timing);
+      } finally {
+        // Includes commit or rollback. The partial phase on error is not lock time.
+        timing.mark("transactionEndMs");
+        timing.fields.transactionMs = performance.now() - start;
+      }
+    },
     recordStats,
     rollupStats: (now = Date.now()) => rollupStats(now),
     statsRollupSeries,

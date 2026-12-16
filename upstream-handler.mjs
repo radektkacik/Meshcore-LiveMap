@@ -1,3 +1,4 @@
+import { createResolverDiagnostics } from "./resolver-diagnostics.mjs";
 import { statsFailure } from "./stats-refresh.mjs";
 import { statsDiagnostics, startTiming } from "./stats-diagnostics.mjs";
 
@@ -41,6 +42,7 @@ export function createUpstreamHandler(runtime) {
   const resolveQueue = [];
   let activeResolveFetches = 0;
   let resolveDiagnostics = null;
+  const diagnostics = statsDiagnostics ? createResolverDiagnostics() : null;
 
   function recordResolveDiagnostics({ requested, missing, jobs = [], results = [], totalMs }) {
     resolveDiagnostics ??= {
@@ -66,6 +68,7 @@ export function createUpstreamHandler(runtime) {
   }
 
   setInterval(() => {
+    diagnostics?.flush();
     if (!resolveDiagnostics) return;
     console.info(`Resolve hops diagnostics: ${JSON.stringify(resolveDiagnostics)}`);
     resolveDiagnostics = null;
@@ -92,17 +95,23 @@ export function createUpstreamHandler(runtime) {
     const pending = runResolveFetch(() => {
       startedAt = performance.now();
       timing.queueMs = startedAt - queuedAt;
+      if (diagnostics) timing.begin = startedAt;
       return fetch(target, {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(upstreamTimeoutMs),
       });
-    }).then(async (response) => ({
-      ok: response.ok,
-      status: response.status,
-      contentType: response.headers.get("content-type"),
-      body: Buffer.from(await response.arrayBuffer()),
-    })).finally(() => {
-      timing.upstreamMs = performance.now() - startedAt;
+    }).then(async (response) => {
+      if (diagnostics) timing.headers = performance.now();
+      return {
+        ok: response.ok,
+        status: response.status,
+        contentType: response.headers.get("content-type"),
+        body: Buffer.from(await response.arrayBuffer()),
+      };
+    }).finally(() => {
+      const end = performance.now();
+      if (diagnostics) timing.end = end;
+      timing.upstreamMs = end - startedAt;
       resolveInflight.delete(cacheKey);
     });
     const job = { pending, timing, shared: false };
@@ -165,6 +174,7 @@ export function createUpstreamHandler(runtime) {
     };
     response.once("close", disconnect);
 
+    let trace;
     const isResolve = url.pathname === "/api/resolve-hops";
     const cacheKey = `${url.pathname}${url.search}`;
     try {
@@ -177,6 +187,7 @@ export function createUpstreamHandler(runtime) {
           .map((hop) => hop.trim())
           .filter(Boolean))].slice(0, 200);
         if (requested.length) {
+          trace = diagnostics?.start(startedAt);
           const merged = {};
           const missing = [];
           for (const hop of requested) {
@@ -184,14 +195,17 @@ export function createUpstreamHandler(runtime) {
             if (cached && now - cached.at < HOP_CACHE_TTL_MS) merged[hop] = cached.entry;
             else missing.push(hop);
           }
+          trace?.cache(requested.length, missing.length);
           if (!missing.length) {
             recordResolveDiagnostics({ requested: requested.length, missing: 0, totalMs: performance.now() - startedAt });
             clearTimeout(timeout);
+            const body = JSON.stringify({ resolved: merged });
+            trace?.finish("ok", response);
             response.writeHead(200, {
               "Content-Type": "application/json; charset=utf-8",
               "Cache-Control": "no-store",
             });
-            response.end(JSON.stringify({ resolved: merged }));
+            response.end(body);
             return;
           }
           const chunkSize = 20;
@@ -204,11 +218,15 @@ export function createUpstreamHandler(runtime) {
             `${upstream}/api/resolve-hops?hops=${encodeURIComponent(chunk.join(","))}`,
           ));
           const results = await Promise.allSettled(jobs.map(({ pending }) => pending));
+          trace?.settled(jobs, results);
           recordResolveDiagnostics({
             requested: requested.length, missing: missing.length, jobs, results,
             totalMs: performance.now() - startedAt,
           });
-          if (clientDisconnected || response.destroyed) return;
+          if (clientDisconnected || response.destroyed) {
+            trace?.finish("disconnected");
+            return;
+          }
           let okCount = 0;
           let lastStatus = 502;
           let lastContentType = "application/json";
@@ -235,10 +253,12 @@ export function createUpstreamHandler(runtime) {
               if (!merged[hop] && normalized[hop]) merged[hop] = normalized[hop];
             }
           }
+          trace?.merged();
           if (okCount) {
             const body = Buffer.from(JSON.stringify({ resolved: merged }));
             resolveCacheSet(cacheKey, body, "application/json; charset=utf-8");
             const complete = requested.every((hop) => merged[hop]);
+            trace?.finish(complete ? "ok" : "partial", response);
             response.writeHead(200, {
               "Content-Type": "application/json; charset=utf-8",
               "Cache-Control": "no-store",
@@ -249,6 +269,7 @@ export function createUpstreamHandler(runtime) {
           }
           const stale = resolveCacheGet(cacheKey);
           if (stale) {
+            trace?.finish("stale", response);
             response.writeHead(200, {
               "Content-Type": stale.contentType || "application/json; charset=utf-8",
               "Cache-Control": "no-store",
@@ -258,14 +279,17 @@ export function createUpstreamHandler(runtime) {
             return;
           }
           if (Object.keys(merged).length) {
+            const body = JSON.stringify({ resolved: merged });
+            trace?.finish("stale-partial", response);
             response.writeHead(200, {
               "Content-Type": "application/json; charset=utf-8",
               "Cache-Control": "no-store",
               "X-Data-Stale": "1",
             });
-            response.end(JSON.stringify({ resolved: merged }));
+            response.end(body);
             return;
           }
+          trace?.finish("error", response);
           response.writeHead(lastStatus, {
             "Content-Type": lastContentType,
             "Cache-Control": "no-store",
@@ -310,6 +334,7 @@ export function createUpstreamHandler(runtime) {
       });
       response.end(body);
     } catch {
+      trace?.finish(clientDisconnected || response.destroyed ? "disconnected" : "error", response);
       if (clientDisconnected || response.destroyed) return;
       if (isNodes && nodesCacheFresh()) {
         sendNodes(response, await nodesResponse.ready(), true);

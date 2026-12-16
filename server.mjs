@@ -257,7 +257,8 @@ const securityHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'",
     "base-uri 'self'",
-    "connect-src 'self' https://tiles.openfreemap.org https://tiles.versatiles.org https://challenges.cloudflare.com",
+    "connect-src 'self' https://tiles.openfreemap.org https://tiles.versatiles.org https://challenges.cloudflare.com"
+      + (publicBaseUrl.endsWith("/beta") ? " https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" : ""),
     "frame-src https://challenges.cloudflare.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "form-action 'self'",

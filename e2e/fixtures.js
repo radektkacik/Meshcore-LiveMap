@@ -45,6 +45,7 @@ export const test = base.extend({
             middlewares.use((req, res, next) => {
               const { pathname } = new URL(req.url, "http://localhost");
               if (pathname.startsWith("/beta/api/")) {
+                if (pathname === "/beta/api/resolve-hops") res.setHeader("Server-Timing", "queue;dur=1.5, total;dur=4");
                 res.setHeader("Content-Type", "application/json");
                 return res.end(JSON.stringify(responses[pathname.slice("/beta/api/".length)] ?? {}));
               }

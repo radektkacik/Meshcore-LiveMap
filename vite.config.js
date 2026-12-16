@@ -42,6 +42,20 @@ export default defineConfig({
   plugins: [changelogPlugin()],
   server: {
     proxy: {
+      // The public beta enriches the node catalog with telemetry.
+      ...(process.env.VITE_BETA === "1" ? {
+        "^/api/nodes(?:\\?|$)": {
+          target: "https://mapa.meshcore.cz",
+          changeOrigin: true,
+          rewrite: path => "/beta" + path,
+          bypass(request, response) {
+            if (request.method === "GET" || request.method === "HEAD") return;
+            response.writeHead(405, { Allow: "GET, HEAD" });
+            response.end();
+            return false;
+          },
+        },
+      } : {}),
       "/api": {
         target: "https://analyzer.meshcore.cz",
         changeOrigin: true,

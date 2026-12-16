@@ -24,7 +24,7 @@ export function createLivePackets({
       const routeId = `${packet.hash}:${observerId}`;
       const versionId = `${routeId}:${JSON.stringify(path)}`;
       await routeVersions.run(versionId, async () => {
-        await resolvePrefixes(path, { live });
+        await resolvePrefixes(path, { live, token: start });
         const points = packetPoints(packet, path, hashBytes);
         if (!routeSegments(points).length) return false;
         const route = routeRecord(packet, path, points, hashBytes, routeId, versionId, createdAt);
