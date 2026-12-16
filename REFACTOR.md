@@ -707,8 +707,8 @@ Ověření `213476a`: `npm run check` (332 úspěšných testů, 3 přeskočené
 Na veřejné betě build `20261216-1638-1204373` ověřil health `ok`, MQTT
 a Zimní mapu s popisky `1200 m` / `1400 m` bez chyby stránky.
 
-Bod 14 je rozpracovaný lokálně v commitu `18be143` (čeká na nasazení na betu).
-Nový modul `src/map-layers.js` soustřeďuje vytvoření Leaflet vrstvových skupin
+Bod 14 je rozpracovaný v commitu `18be143` a na betě od buildu
+`20261216-1648-220c9e3`. Nový modul `src/map-layers.js` soustřeďuje vytvoření Leaflet vrstvových skupin
 a SNR panelu, oba route renderery, napojení sdíleného dash offsetu, přeskočení
 kreslení WebGL hit markerů a viditelnost route/selected/observer/neighbor
 vrstev. `main.js` už vrstvy jen přebírá a používá metody správce vrstev.
@@ -719,3 +719,5 @@ jako další krok bodu 14.
 
 Ověření `18be143`: `npm run check` (334 úspěšných testů, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (32/32 scénářů Chromium).
+Na veřejné betě build `20261216-1648-220c9e3` ověřil health `ok`, MQTT
+a Zimní mapu s popisky `1200 m` / `1400 m` bez chyby stránky.

@@ -42,14 +42,14 @@ a [REFACTOR.md](REFACTOR.md). K rodině služeb a nasazení viz
 - `213476a` vyčleňuje správce mapových podkladů do `src/basemap-manager.js`
   (bod 13). Chování podkladů a Zimních vrstev zůstává zachované; změna je na
   betě v buildu `20261216-1638-1204373`.
-- `18be143` lokálně začíná bod 14: `src/map-layers.js` soustřeďuje Leaflet
-  vrstvové skupiny, SNR panel, route renderery, dash hook a viditelnost vrstev.
-  Modelové rendery nodů/observerů/popisků zůstávají v `main.js`; změna čeká
-  na nasazení na betu.
-- Poslední evidovaný beta build je `20261216-1638-1204373` se správcem
-  podkladů. Nasazen pouze frontend, health ok a MQTT připojené. Návrat je
-  evidován jako `20261216T163812Z`. Produkce je vedena samostatně v evidenci
-  nasazení.
+- `18be143` začíná bod 14: `src/map-layers.js` soustřeďuje Leaflet vrstvové
+  skupiny, SNR panel, route renderery, dash hook a viditelnost vrstev. Změna
+  je na betě v buildu `20261216-1648-220c9e3`; modelové rendery
+  nodů/observerů/popisků zůstávají v `main.js` jako další krok.
+- Poslední evidovaný beta build je `20261216-1648-220c9e3` s vyčleněnou
+  vrstvovou infrastrukturou. Nasazen pouze frontend, health ok a MQTT
+  připojené. Návrat je evidován jako `20261216T164857Z`. Produkce je vedena
+  samostatně v evidenci nasazení.
 
 ## Otevři a porovnej
 
@@ -78,12 +78,11 @@ a Vrstevnice; obě vypnuté dávají odlehčenou variantu bez výškových vrste
    pomalejší. Případné pokračování má smysl jen po úplném nahrazení Leaflet
    markerů a jejich hit-testu, ne jen skrytím kreslení. Výchozí zůstává
    Leaflet Canvas.
-4. **Bod 13 je hotový na betě v buildu `20261216-1638-1204373`.**
-   **Bod 14 je rozpracovaný lokálně (`18be143`)**: vrstvy a renderery jsou
-   v `map-layers.js`, zbývá přesunout modelové rendery nodů, observerů
-   a popisků z `main.js`. Poté připravit návrh volitelné 2.0 Preview
-   (kontextový panel, časová osa, navigace). Analytiku a replay rozvíjet podle
-   ROADMAP-2.0.md.
+4. **Body 13 a první krok bodu 14 jsou na betě v buildu
+   `20261216-1648-220c9e3`.** Vrstvy a renderery jsou v `map-layers.js`,
+   zbývá přesunout modelové rendery nodů, observerů a popisků z `main.js`.
+   Poté připravit návrh volitelné 2.0 Preview (kontextový panel, časová osa,
+   navigace). Analytiku a replay rozvíjet podle ROADMAP-2.0.md.
 
 Při ověření `18be143` prošlo 334 testů Node.js, 3 byly přeskočeny, 5 testů
 nasazení, build a 32 scénářů Chromium. Pro malé kroky uživatel preferuje
