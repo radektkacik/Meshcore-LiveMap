@@ -16,11 +16,11 @@ export function addWinterContours(style, reliefSource, theme) {
   style.sources[source] = {
     type: "vector",
     tiles: [dem.contourProtocolUrl({
-      thresholds: { 11: [100, 500], 13: [50, 200], 15: [20, 100] },
+      thresholds: { 13: [50, 200], 15: [20, 100] },
       contourLayer: "contours",
       levelKey: "level",
     })],
-    minzoom: 11,
+    minzoom: 13,
     maxzoom: 15,
   };
   return {
@@ -28,7 +28,7 @@ export function addWinterContours(style, reliefSource, theme) {
     type: "line",
     source,
     "source-layer": "contours",
-    minzoom: 11,
+    minzoom: 13,
     paint: {
       "line-color": theme === "dark" ? "#a5bbb6" : "#6e7667",
       "line-opacity": ["match", ["get", "level"], 1, 0.5, 0.25],

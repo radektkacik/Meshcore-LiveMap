@@ -555,3 +555,8 @@ Build pro betu prošel. Vizuální ověření, čárkování a srovnání výkon
 
 Beta build `20261216-0654-0ba5ceb` nasazen 16. 12. 2026. Chromium ověřilo
 aktivní Zimní mapu a 52 úspěšných odpovědí výškových dlaždic při zoomu 12.
+
+Po zpětné vazbě z bety se lokální Zimní mapa připravuje paralelním načtením
+MapLibre, stylu a modulu vrstevnic. Stínování začíná od zoomu 9 a vrstevnice
+od zoomu 13, aby přehled mapy vyžadoval méně výškových dlaždic a výpočtů.
+Provozní přínos ještě nebyl změřen.

@@ -489,13 +489,21 @@ async function showBaseLayer(key) {
   const requestId = ++baseLayerRequestId;
   let nextLayer = null;
   if (isVectorBaseLayer(key)) {
-    const maplibreGL = await loadMaplibreLayerFactory();
+    const styleUrl = VECTOR_BASE_STYLES[key][theme];
+    const winterStyle = key === "winter"
+      ? fetch(styleUrl, { signal: AbortSignal.timeout(8000) }).then(response => {
+        if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
+        return response.json();
+      })
+      : styleUrl;
+    const [maplibreGL, loadedStyle, winterContours] = await Promise.all([
+      loadMaplibreLayerFactory(),
+      winterStyle,
+      key === "winter" ? import("./winter-contours.js") : null,
+    ]);
     if (requestId !== baseLayerRequestId) return;
-    let style = VECTOR_BASE_STYLES[key][theme];
-    if (key === "winter") {
-      const response = await fetch(style, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) throw new Error("Vektorový styl se nepodařilo načíst");
-      style = await response.json();
+    const style = loadedStyle;
+    if (winterContours) {
       const colors = theme === "dark"
         ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
         : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
@@ -518,7 +526,7 @@ async function showBaseLayer(key) {
         id: "meshcore-winter-relief",
         type: "hillshade",
         source: reliefSource,
-        minzoom: 7,
+        minzoom: 9,
         paint: {
           "hillshade-exaggeration": 0.32,
           "hillshade-shadow-color": theme === "dark" ? "#101b27" : "#516778",
@@ -528,8 +536,7 @@ async function showBaseLayer(key) {
       // Keep roads, labels and water above the relief.
       const firstDetail = style.layers.findIndex(layer =>
         layer.type === "line" || layer.type === "symbol" || layer["source-layer"] === "water");
-      const { addWinterContours } = await import("./winter-contours.js");
-      const contours = addWinterContours(style, reliefSource, theme);
+      const contours = winterContours.addWinterContours(style, reliefSource, theme);
       style.layers.splice(firstDetail < 0 ? style.layers.length : firstDetail, 0, relief, contours);
       if (requestId !== baseLayerRequestId) return;
     }
