@@ -3,10 +3,17 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Observery jako oranžové kolečko pod nody
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Observery jako oranžové kolečko pod nody
+- Prostředí: beta
+- Build: 20261217-1353-56be618
 
-- Observery se zobrazují ve výchozím stavu spolu s nody. Přesný observer má pod markerem nodu oranžové poloprůhledné kolečko s tenkým obrysem v samostatné vrstvě pod nody, takže modrý marker nodu zůstane vidět uvnitř oranžového kruhu. Přibližní observeři mají oranžový čárkovaný kruh stejného průměru a jejich přibližné oblasti zůstávají; stav observeru je dál v popupu a tooltipu.
+- Observery se zobrazují ve výchozím stavu spolu s nody. Všechny mají oranžové poloprůhledné kolečko stejného průměru s tenkým obrysem; přesný observer je v samostatné vrstvě pod markerem nodu, přibližný zůstává čárkovaný. Stav observeru je dál v popupu a tooltipu.
+
+## 2026-12-17 — Větší písmo panelu Statistiky
+- Prostředí: beta
+- Build: 20261217-1353-56be618
+
+- Panel Statistiky má větší písmo v Přehledu sítě, Zdraví sítě, ovládání i seznamu metrik a je širší na desktopu i mobilu.
 
 ## 2026-12-17 — Tmavý režim a zimní mapa
 - Prostředí: beta
