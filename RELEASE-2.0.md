@@ -1,6 +1,6 @@
 # MeshCore LiveMap 2.0 — produkční vydání
 
-Datum: 17. 12. 2026  
+Datum: 17. 12. 2026
 Větev: `main` (commit `ecfc1aa`, předchozí produkční kód `3076aa1`)
 
 ## Nasazené buildy
