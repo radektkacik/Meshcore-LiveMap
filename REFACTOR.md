@@ -987,3 +987,15 @@ testů, build) a `npm run test:e2e` (51/51 scénářů Chromium). Na betě je zm
 v buildu `20261217-0726-c58b662` (release `20261217T072646Z`); veřejné ověření
 načetlo Přehled sítě s reálnými daty (~295 tis. paketů za 24 h, 16 typů, SNR,
 hopů a dostupnost zdrojů) bez chyby stránky.
+
+## Zimní mapa 2.1.1 v Brave
+
+17. 12. 2026, Brave ve Windows bez okna, hardwarové WebGL2 přes ANGLE D3D11 na NVIDIA MX550, 1366 × 768, DPR 1. Srovnání produkce `20261217-1833-886eac7` a bety `20261217-1911-9452c3a` se zapnutými animacemi, stínováním i vrstevnicemi. Po načtení 6,2 s a klidu 4,5 s následovalo 100 pohybů myší po 25 ms a doběh 600 ms. Souřadnice 50,72 N a 15,60 E. Počítána volání drawElements a drawArrays a počet různých časů snímků s těmito voláními.
+
+| Zoom a pořadí | Snímky 2.1 | Snímky beta | Volání 2.1 | Volání beta |
+| --- | ---: | ---: | ---: | ---: |
+| 7, produkce první | 367 | 102 | 110 544 | 28 163 |
+| 14, beta první | 371 | 76 | 141 913 | 28 241 |
+| 7, beta první | 360 | 100 | 109 399 | 27 429 |
+
+MapLibre má fadeDuration 0, přesah 5 % a interval synchronizace polohy 34 ms. Další snímky mohou vzniknout například při načítání dlaždic. V klidu podklad v obou verzích vykázal nulu. Animace tras nově spojuje změny v Canvas přes Leaflet a plánuje aktualizace podle počtu tras. Počty mazání velkých pláten v klidu při zoomu 7 byly 87 a 45 v produkci, 44 a 43 na betě. Živé pakety se mezi běhy liší. Z těchto měření nelze odvodit procentuální úsporu energie ani celkového vytížení GPU. Při části běhů vracela obě prostředí některé HTTP 502, následná kontrola proběhla bez nich a SSE běželo.

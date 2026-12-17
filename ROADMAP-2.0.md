@@ -5,6 +5,10 @@ Tady se eviduje stav úkolů a zbývající práce. Technické detaily a výsled
 měření jsou v [REFACTOR.md](REFACTOR.md). Produkční vydání 2.0 je popsané
 v [RELEASE-2.0.md](RELEASE-2.0.md). Pro předání práce viz [HANDOFF.md](HANDOFF.md).
 
+## Optimalizace 2.1.1 na betě
+
+Body 15–17 a 22–23. Ověřeno na betě v Brave s NVIDIA MX550. Při posunu Zimní mapy klesl počet volání kreslení WebGL o 74–80 % oproti produkční 2.1. Srovnání včetně omezení je v [REFACTOR.md](REFACTOR.md#zimní-mapa-211-v-brave). Produkce zůstává na 2.1.
+
 ## Opravy 2.1
 
 Nasazeno na betu i do produkce 17. 12. 2026 z commitu `886eac7`. Podrobnosti jsou v [evidenci nasazení](deploy/RELEASES.md).

@@ -14,6 +14,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Beta 2026-12-17
 
+- `20261217T191157Z` – frontend 2.1.1 `20261217-1911-9452c3a` bez restartu. Optimalizace Zimní mapy a animace tras. Health `ok`, v Brave zapnuté stínování i vrstevnice, 87 událostí SSE během šestisekundové kontroly. Přechodné HTTP 502 při měření na obou prostředích se v následné kontrole neopakovaly. Produkce zůstala na 2.1. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261217T191157Z`.
+
 - `20261217T183125Z` – plné vydání 2.1, build `20261217-1831-886eac7`. Od zastavení po probe 8,87 s. Po zahřátí health `ok`, MQTT připojeno, čerstvé nodes/stats a živé SSE. Chromium 1440 a 390 px ověřilo zimní podklad, přehled, report a Spoje (979 z 2 173). Ověřeno řazení podle provozu a vzorků TRACE. Záloha `backups/20261217T183125Z.tar.gz` má 174 896 816 B a osm databází. Návrat přes `/root/rollback-meshcore-stage.sh 20261217T183125Z` podle VPS.md.
 - `20261217T170850Z` – frontend `20261217-1708-ebed910` (commit `ebed910`): shodná oprava vrstvy Telemetrie v Mapě aktivity. Bez restartu. Ověřeno verzí, health `ok`, MQTT připojeno. Návrat na `20261217-1617-0c1ebe2` přes `./deploy/update-vps-staging.sh --rollback-frontend 20261217T170850Z`.
 - `20261217T161759Z` – frontend `20261217-1617-0c1ebe2` (commit `0c1ebe2`): shodná oprava novinkových teček Nody a Statistiky. Bez restartu. Ověřeno verzí, health `ok`, MQTT připojeno. Návrat na `20261217-1431-ecfc1aa` přes `./deploy/update-vps-staging.sh --rollback-frontend 20261217T161759Z`.
