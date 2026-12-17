@@ -100,13 +100,16 @@ function applyWinterPalette(style, theme) {
       const source = layer["source-layer"];
       layer.paint = {
         ...layer.paint,
-        "text-color": source === "water_name" ? "#b5dfff" : source === "place" ? "#edf4fa" : "#cbd8e4",
+        "text-color": source === "water_name" ? "#b5dfff" : source === "place" ? "#d2dce5" : "#cbd8e4",
         "text-halo-color": "#101b27",
         "text-halo-width": 1.5,
         "text-halo-blur": 0.3,
       };
-      if (typeof layer.layout["text-size"] === "number") {
-        layer.layout["text-size"] = Math.max(layer.layout["text-size"], source === "place" ? 12 : 11);
+      if (source === "place") {
+        // Keep the original spelling and size hierarchy from the map tiles.
+        layer.layout["text-transform"] = "none";
+      } else if (typeof layer.layout["text-size"] === "number") {
+        layer.layout["text-size"] = Math.max(layer.layout["text-size"], 11);
       }
     }
     const color = layer.type === "background" ? colors.background

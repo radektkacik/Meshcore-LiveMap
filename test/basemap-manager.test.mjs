@@ -63,7 +63,7 @@ function winterStyle() {
       { id: "building", type: "fill-extrusion", "source-layer": "building" },
       {
         id: "place_label", type: "symbol", "source-layer": "place",
-        layout: { "text-field": "{name}", "text-size": 10 },
+        layout: { "text-field": "{name}", "text-size": 10, "text-transform": "uppercase" },
         paint: { "text-color": "#656565", "icon-opacity": 0.7 },
       },
       { id: "water_label", type: "symbol", "source-layer": "water_name", layout: { "text-field": "{name}" } },
@@ -266,11 +266,12 @@ test("winter map uses the dark style and dark palette with relief and contour la
   assert.equal(byId("water").paint["fill-color"], "#253f59");
   assert.equal(byId("landcover_wood").paint["fill-color"], "#2c413d");
   const place = byId("place_label");
-  assert.equal(place.paint["text-color"], "#edf4fa");
+  assert.equal(place.paint["text-color"], "#d2dce5");
   assert.equal(place.paint["text-halo-color"], "#101b27");
   assert.equal(place.paint["text-halo-width"], 1.5);
   assert.equal(place.paint["icon-opacity"], 0.7);
-  assert.equal(place.layout["text-size"], 12);
+  assert.equal(place.layout["text-size"], 10);
+  assert.equal(place.layout["text-transform"], "none");
   assert.equal(byId("water_label").paint["text-color"], "#b5dfff");
   assert.equal(byId("road_label").layout["text-size"], 11);
   assert.equal(byId("arrow").paint, undefined);
