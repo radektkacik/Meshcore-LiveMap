@@ -4,7 +4,7 @@
 
 Projekt je v `/home/radek/Meshcore`. Komunikuj s uživatelem česky a před dalšími úpravami si přečti `AGENTS.md`. Uživatel postupně ladí opt-in rozhraní Preview 2.0 a chce pokračovat podle `ROADMAP-2.0.md`.
 
-Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v commitu `6bd9c14` a je nasazený v buildu `20261217-0726-c58b662`, bod 40 (aktivita nodu v archivu) je v commitu `66330e1` a je nasazený v buildu `20261217-0742-eb8d36a`, body 41–42 (Link Analytics a historie SNR) jsou v commitu `ae4b9ba` a jsou nasazené v buildu `20261217-0753-c1b6feb` (release `20261217T075357Z`).
+Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v commitu `6bd9c14` a je nasazený v buildu `20261217-0726-c58b662`, bod 40 (aktivita nodu v archivu) je v commitu `66330e1` a je nasazený v buildu `20261217-0742-eb8d36a`, body 41–42 (Link Analytics a historie SNR) jsou v commitu `ae4b9ba` a jsou nasazené v buildu `20261217-0753-c1b6feb` (release `20261217T075357Z`). Body 43–45 (Mapy aktivity – první verze) jsou v lokálním commitu `ea72562` a čekají na schválení nasazení na betu.
 
 ## Nasazená beta a lokální Preview
 
