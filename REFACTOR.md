@@ -781,6 +781,38 @@ a přítomnost skrytého kontextového panelu a správce vrstev bez chyby strán
   backendem zobrazí stejné upozornění při dosažení limitu. Tato změna
   zachovává stávající limity a nepřidává stránkování.
 
+### Body 51–53 – regrese, výkon a stabilita (lokálně)
+
+Lokální opakovatelný scénář `e2e/release.spec.js` používá syntetickou síť
+24 nodů a 120 archivních tras za 15 minut, stejné náhradní dlaždice a
+Chromium bez externí sítě. Měří čas do použitelného Preview, navigační
+milníky, p50/p95/max intervalů `requestAnimationFrame` po dobu 1,2 s,
+počet a trvání `longtask`, počet dlaždic a jejich přenesené bajty. Výsledky
+jednoho běhu po zahřátí (headless Chromium, náhradní dlaždice):
+
+| Prostředí | Připraveno | DOMContentLoaded / load | Tras | rAF p50 / p95 / max (ms) | Longtask | Dlaždice |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| Desktop 1440×900 | 398 ms | 135 / 243 ms | 120 | 16,7 / 16,7 / 16,8 | 1× 58 ms | 35 / 4 725 B |
+| Mobil 390×844 | 359 ms | 104 / 141 ms | 120 | 16,7 / 16,8 / 16,8 | 0 | 15 / 2 025 B |
+
+Opakování `--repeat-each=3` (9/9 testů) mělo stabilní výsledky: desktop
+ready 441–484 ms, mobil 357–364 ms, rAF p95 16,7–16,8 ms na obou
+velikostech, longtask max 53–63 ms na desktopu a 0 na mobilu. Jde o
+syntetickou lokální vzorku, nikoli měření reálné sítě nebo skutečného
+telefonu; dřívější jednorázové srovnání MapLibre/Canvas na stejné síti je
+v sekci bodu 22. Referenční snímky jsou `e2e/baseline/release-preview-1440.png`
+a `e2e/baseline/release-preview-390.png`.
+
+Zátěžový test `preview SSE burst and reconnect keep DOM and heap bounded`
+posílá přes SSE 4 600 syntetických paketů (3 200 + 1 200 + 200 po obnově
+streamu) a po vynuceném GC měří `JSHeapUsedSize`, počet DOM uzlů a
+listenerů přes CDP. Počet zobrazených tras se zastavil na limitu 3 000.
+Naměřené hodnoty jednoho běhu: halda 3,22 → 6,92 → 7,11 → 7,18 MB, DOM
+3 642 → 3 644 → 3 645 → 3 646 uzlů, listenery 515 → 523 a po přerušení
+a obnově SSE zůstal jeden nový stream bez chyby stránky. Opakování třikrát
+(9/9) skončilo bez chyby a s haldou do 7,62 MB. Delší sledování na betě
+s reálným provozem zůstává před vydáním 2.0.
+
 ### Sdílení pohledu mapy
 
 Lokální úprava sdíleného odkazu nodu zachovává samostatné volby stínování

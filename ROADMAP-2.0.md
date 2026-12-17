@@ -90,7 +90,7 @@ pozorování observerů vést samostatně a odlišovat skutečné pozorování o
 
 | Bod | Úkol |
 | --- | --- |
-| 51–53 | Regrese, krátké srovnání výkonu desktopu a mobilu, delší kontrola stability SSE a paměti. Při srovnání na stejném vzorku sledovat p95 vykreslení, dlouhé úlohy, načtení a přenos dlaždic. Uchovat referenční snímky a počty tras. |
+| 51–53 | Lokálně ověřeno: `e2e/release.spec.js` měří start a vykreslení syntetického vzorku 24 nodů / 120 archivních tras na desktopu 1440×900 a mobilu 390×844, dlouhé úlohy, rAF a dlaždice; zátěžový SSE test posílá 4 600 syntetických paketů, ověřuje limit 3 000 tras, obnovu streamu a stabilitu haldy a DOM. Referenční snímky jsou v `e2e/baseline/release-preview-1440.png` a `release-preview-390.png`. Regrese prošla (`npm run check` 378 testů / 375 úspěšných / 3 přeskočené, 5/5 deploy testů, build; `npm run test:e2e` 63/63). Před vydáním zůstává delší sledování na betě s reálným provozem. |
 | 54–55 | Kompatibilita nastavení, zálohy a návrat na předchozí verzi. |
 | 56–57 | Uživatelská a technická dokumentace, ověření celku na betě. |
 | 58–59 | Schválení vydání a produkční vydání 2.0. |
