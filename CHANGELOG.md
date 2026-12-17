@@ -3,9 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Link Analytics a historie SNR
-- Prostředí: beta (připraveno k nasazení)
-
+## 2026-12-17 — Link Analytics a historie SNR
+- Prostředí: beta
+- Build: 20261217-0753-c1b6feb
 - V detailu nodu u každého souseda přibylo tlačítko Spoj s analytikou za 24 h / 7 / 30 dní: počet pozorování a směr, unikátní pakety, vzdálenost, poslední čas, medián a rozptyl SNR, počet vzorků a tlačítko Profil a LOS.
 
 ## 2026-12-17 — Aktivita nodu v archivu

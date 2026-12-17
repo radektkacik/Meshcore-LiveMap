@@ -809,7 +809,7 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
-### Link Analytics a historie SNR (body 41–42, lokálně)
+### Link Analytics a historie SNR (body 41–42)
 
 Detail nodu u sousedů přidává tlačítko Spoj, které otevře dialog Link
 Analytics s okny 24 h / 7 / 30 dní. Backend `/api/link-analytics` ověřuje
@@ -822,7 +822,9 @@ existující LOS dialog s předvybranými body. Testy `test/packet-store.test.mj
 `test/node-activity.test.mjs` a `e2e/node-detail.spec.js` pokrývají SNR
 souhrn, agregaci směrů, validaci API i dialog v Chromiu. `npm run check`
 prošel (362 testů, 359 úspěšných, 3 přeskočené, 5/5 deploy testů, build)
-a `npm run test:e2e` (53/53 scénářů Chromium). Změna čeká na nasazení na betu.
+a `npm run test:e2e` (53/53 scénářů Chromium). Na betě je změna v buildu
+`20261217-0753-c1b6feb` (release `20261217T075357Z`); reálný endpoint ověřen
+v Chromiu (7 dní: 345 pozorování, 213/132 směr, medián SNR 11 dB).
 
 ### Aktivita nodu v archivu (bod 40)
 
