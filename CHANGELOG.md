@@ -3,9 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Mapy aktivity
-- Prostředí: beta (připraveno k nasazení)
-
+## 2026-12-17 — Mapy aktivity
+- Prostředí: beta
+- Build: 20261217-0816-1f30212
 - Do panelu vrstev na betě přibyla volba Mapa aktivity pro překryv mapy: Provoz (relay provoz za 24 h), Nody (relay + adverty za 24 h) a Observeři (pakety/h podle dostupných dat).
 
 ## 2026-12-17 — Link Analytics a historie SNR

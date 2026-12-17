@@ -76,7 +76,7 @@ nastavení sdílených betou a produkcí.
 | 39 | Na betě od buildu `20261217-0726-c58b662` je Přehled sítě v panelu Statistiky: aktivní nody a repeatery, observery online, typy a počty paketů, SNR, počet hopů a dostupnost zdrojů z backendového `/api/network-overview` (24 h agregace v SQLite). Ověřeno s reálnými daty (~295 tis. paketů). |
 | 40 | Na betě od buildu `20261217-0742-eb8d36a` je aktivita nodu za 24 h / 7 / 30 dní (`/api/node-activity`): výskyty v trasách, unikátní pakety, observery, adverty a průměrné SNR včetně upozornění na omezené pokrytí archivu. Telemetrie, sousedé, observery, trasy a adverty jsou v detailu nodu podle dostupnosti dat; historické polohy nejsou uložené. |
 | 41–42 | Na betě od buildu `20261217-0753-c1b6feb` je u sousedů tlačítko Spoj s Link Analytics za 24 h / 7 / 30 dní: počet a směr pozorování, unikátní pakety, poslední čas, medián, rozptyl a počet SNR vzorků, vzdálenost a otevření Profil a LOS. Backend `/api/link-analytics` agreguje archiv; ověřeno s reálnými daty (7 dní: 345 pozorování, medián 11 dB). |
-| 43–45 | Lokálně doplněna první mapa aktivity s režimy Provoz / Nody / Observeři (velikost kruhů podle aktivity za 24 h). Zbývá hustota spojů, telemetrie, SNR a růst sítě. Ověřeno testy; čeká na nasazení na betu. |
+| 43–45 | Na betě od buildu `20261217-0816-1f30212` je první mapa aktivity s režimy Provoz / Nody / Observeři (velikost kruhů podle aktivity za 24 h); ověřeno na veřejné betě. Zbývá hustota spojů, telemetrie, SNR a růst sítě. |
 | 46–47 | Přehrávání historie s pauzou, krokem a volitelnou rychlostí. Porovnání časových oken. |
 | 48–49 | Network Health. Stabilita spojů, výpadky a neobvyklé změny s doloženým výpočtem. |
 | 50 | Exporty a reporty podle časového rozsahu a filtrů. |
