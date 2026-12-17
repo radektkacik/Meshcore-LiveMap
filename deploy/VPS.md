@@ -1,7 +1,9 @@
 # Provoz VPS a nasazování
 
 Postup pro produkční a beta instanci MeshCore CZ Live Map. Nasazené buildy,
-ověření a ID rollbacku jsou v [RELEASES.md](RELEASES.md).
+ověření a ID rollbacku jsou v [RELEASES.md](RELEASES.md). Aktuální produkční
+a beta vydání 2.0, použité zálohy a ověření zachování dat popisuje
+[RELEASE-2.0.md](../RELEASE-2.0.md).
 
 ## Topologie
 

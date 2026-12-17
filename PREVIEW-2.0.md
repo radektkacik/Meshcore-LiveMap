@@ -1,9 +1,11 @@
-# Návrh MeshCore LiveMap 2.0 Preview
+# MeshCore LiveMap 2.0
 
-Rozhraní se ověřuje na betě přes parametr `?preview=2`. Cílem je vyzkoušet
-nové rozvržení při zachování výchozího rozhraní, uložených voleb a API.
-Stav implementace je v [roadmapě, body 25–38](ROADMAP-2.0.md#4-rozhraní-20-preview).
-Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
+Od 17. 12. 2026 je 2.0 výchozím rozhraním v produkci i na betě. Zachovává
+uložené volby a API; původní rozhraní lze kdykoli zvolit v Nastavení
+(„Původní rozhraní“) nebo jednorázově parametrem `?preview=0`. Parametr
+`?preview=2` naopak 2.0 vynutí. Stav implementace je v
+[roadmapě, body 25–38](ROADMAP-2.0.md#4-rozhraní-20-preview). Nasazené buildy
+a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RELEASE-2.0.md).
 
 ## 1. Principy
 
@@ -12,10 +14,11 @@ Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
 - **Existující obsah se přeskládá, nekopíruje.** Nody, filtry, statistiky,
   historie, LOS, pokrytí, export i detail nodu zůstávají napojené na stejné
   kontrolery a uložené klíče.
-- **Volitelný režim.** Výchozí UI zůstává beze změny. Preview se zapíná
-  parametrem `?preview=2`, nebo na betě uloženou volbou v Nastavení.
-  Explicitní `?preview=0` Preview pro dané otevření vypne. Produkce uloženou
-  volbu ignoruje a sdílené `meshcore*` klíče zůstávají zachované.
+- **Výchozí režim a návrat.** 2.0 je výchozí v produkci i na betě. Původní
+  rozhraní se volí v Nastavení a ukládá se do `meshcorePreviewMode`;
+  explicitní `?preview=0` nebo `?preview=classic` ho zapne pro dané otevření
+  bez změny uložené volby, `?preview=2` naopak 2.0 vynutí. Sdílené
+  `meshcore*` klíče zůstávají zachované.
 - **Postupné kroky.** Každá část musí projít stávajícími testy, Chromium E2E
   a krátkou kontrolou na veřejné betě.
 
@@ -103,28 +106,32 @@ přehrávání historie naváže později.
 | Aktivita | plovoucí panel | pravý panel s volbami Trasy na mapě, Historie a Kanály |
 | Analytika | samostatné sekce | Přehled sítě, Zdraví sítě, aktivita nodu, Link Analytics, mapa aktivity |
 | Export | skrytý | dialog s časovým rozsahem, filtry, CSV/JSON/GeoJSON a Síťovým reportem |
-| Volba rozhraní | jen URL `?preview=2` | uložená volba v Nastavení (jen beta), rychlý návrat na výchozí UI |
+| Volba rozhraní | jen URL `?preview=2` | 2.0 výchozí; v Nastavení volba 2.0 / Původní rozhraní, `?preview=0` a `?preview=2` pro jednorázové přepnutí |
 
 ## 5. Přijímací kritéria
 
-- Výchozí rozhraní bez `?preview=2` je vizuálně i funkčně shodné.
+- 2.0 je výchozí v produkci i na betě; původní rozhraní je dostupné z Nastavení
+  a přes `?preview=0` bez ztráty uložených voleb.
 - Všechny existující E2E scénáře projdou v obou režimech tam, kde dávají smysl.
 - Otevřený detail nodu v preview nezakryje levý panel na desktopu
   1280×720 a 1440×900.
 - Přepnutí časového okna v preview aktualizuje mapu, štítek i sdílený odkaz.
 - Změna jazyka, motivu a velikosti písma funguje i v preview.
-- Uložená volba Preview se aplikuje jen na betě, produkce ji ignoruje;
-  přepnutí zpět na výchozí rozhraní ani migrace písma nemění klasické klíče.
-  - Mobilní Preview poskytuje přístup k nástrojům i v šířce 320 px a zachová
+- Uložená volba 2.0 / původního rozhraní se aplikuje v produkci i na betě;
+  přepnutí zpět na původní rozhraní ani migrace písma nemění klasické klíče.
+  - Mobilní rozhraní poskytuje přístup k nástrojům i v šířce 320 px a zachová
     rozpracované filtry při otočení telefonu.
   - Světlý i tmavý motiv, export, přehrávání historie, Zimní mapa a nové
     analytické panely jsou čitelné; tmavý režim a kontrast hlídá E2E scénář.
 
 ## 6. Stav a ověření 2.0
 
-Preview 2.0, analytika (body 39–50), export i tmavé a mobilní úpravy jsou
-nasazené na betě; podrobný stav je v [ROADMAP-2.0.md](ROADMAP-2.0.md) a
-měření v [REFACTOR.md](REFACTOR.md). Kompatibilitu uložených voleb hlídá
-`test/settings-compatibility.test.mjs` a E2E scénář starých uložených hodnot
-(včetně odebereného podkladu VersaTiles). Postup zálohy, rollbacku a
-kontrolní seznam před vydáním jsou v [deploy/VPS.md](deploy/VPS.md#kontrolní-seznam-před-vydáním-20).
+2.0, analytika (body 39–50), export, Zimní mapa jako výchozí podklad, tmavý
+motiv i mobilní úpravy jsou nasazené v produkci i na betě. Produkční build
+`20261217-1430-ecfc1aa` je popsaný v [RELEASE-2.0.md](RELEASE-2.0.md);
+podrobný stav je v [ROADMAP-2.0.md](ROADMAP-2.0.md) a měření v
+[REFACTOR.md](REFACTOR.md). Kompatibilitu uložených voleb hlídá
+`test/settings-compatibility.test.mjs` a E2E scénáře starých uložených hodnot
+(včetně odebráného podkladu VersaTiles a migrace automaticky uloženého OSM
+na Zimní mapu). Postup zálohy, rollbacku a kontrolní seznam jsou v
+[deploy/VPS.md](deploy/VPS.md#kontrolní-seznam-před-vydáním-20).

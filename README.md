@@ -13,9 +13,10 @@ npm ci
 npm run dev
 ```
 
-Mobilní i desktopové Preview spustíš přes `VITE_BETA=1 npm run dev` a parametr
-`?preview=2`; na beta verzi lze 2.0 Preview uložit i v Nastavení. Další odkazy
-pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
+Rozhraní 2.0 je výchozí v produkci i na betě. Lokálně ho spustíš přes
+`npm run dev`; beta prostředí s připravovanými změnami zapne `VITE_BETA=1`.
+Původní rozhraní vrátí volba v Nastavení nebo jednorázově parametr
+`?preview=0`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
 
 Pro lokální spuštění serveru sestav frontend přes `npm run build` a spusť
 `npm start`. Server je dostupný na `http://localhost:4173` a port lze změnit
@@ -357,9 +358,11 @@ je neúplná.
 
 ## Preview 2.0, analytika a export
 
-Preview 2.0 je volitelná nadstavba bety (`?preview=2`, na betě i uložená v
-Nastavení); popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md).
-Klasické rozhraní zůstává výchozí a produkce uloženou volbu Preview ignoruje.
+Od 17. 12. 2026 je MeshCore LiveMap 2.0 výchozím rozhraním v produkci i na
+betě (`?preview=2` ho vynutí). Původní rozhraní lze kdykoli zvolit v Nastavení
+(„Původní rozhraní“) nebo jednorázově parametrem `?preview=0`; volba se ukládá
+ve sdíleném klíči `meshcorePreviewMode` a ostatní `meshcore*` klíče zůstávají
+zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md).
 
 - **Panely a čas:** levý panel se sbalitelnými sekcemi, ukotvený pravý detail
   nodu/trasy/paketu, mobilní spodní panel, časová okna Živě / 15 min / 1 h /
@@ -380,10 +383,12 @@ Klasické rozhraní zůstává výchozí a produkce uloženou volbu Preview igno
   ji vypne). Přesní observeři se kreslí jako poloprůhledné oranžové kolečko
   stejného průměru pod markerem nodu, přibližní jako čárkovaný oranžový kruh
   s oblastí podle IATA; stav je v popupu a tooltipu.
-- **Mapové podklady:** OpenStreetMap, OSM Vector (OpenFreeMap), Zimní mapa na
-  betě se stínovaným reliéfem, vrstevnicemi a popisky výšek, OpenTopoMap a
-  satelitní snímky Esri. VersaTiles byl odstraněn a starší uložená volba se
-  bezpečně přepne na výchozí podklad.
+- **Mapové podklady:** Výchozím podkladem je Zimní mapa se stínovaným reliéfem,
+  vrstevnicemi a popisky výšek; dále lze zvolit OpenStreetMap, OSM Vector
+  (OpenFreeMap), OpenTopoMap a satelitní snímky Esri. VersaTiles byl odstraněn
+  a starší uložená volba se bezpečně přepne na výchozí podklad; původní
+  automaticky uložené OSM se při prvním načtení 2.0 převede na Zimní mapu,
+  dokud uživatel podklad ručně nezmění.
 - **Motiv:** světlý a tmavý režim včetně Zimní mapy, nových analytických
   panelů, exportu a přehrávání historie.
 

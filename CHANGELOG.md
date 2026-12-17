@@ -3,6 +3,16 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — MeshCore LiveMap 2.0 v produkci
+- Prostředí: produkce i beta
+- Build: 20261217-1430-ecfc1aa
+
+- Beta build tohoto vydání je `20261217-1431-ecfc1aa`; MeshCore LiveMap 2.0 je od dnešního dne výchozí rozhraní v produkci i na betě. V Nastavení lze kdykoli přepnout zpět na Původní rozhraní (nebo jednorázově `?preview=0`), volba se ukládá a starší `meshcore*` klíče zůstávají zachované.
+- Výchozím mapovým podkladem je Zimní mapa se stínovaným reliéfem, vrstevnicemi a popisky výšek; starší automaticky uložené OSM se převede na Zimní mapu, dokud uživatel podklad ručně nezmění.
+- Součástí produkčního vydání jsou analytické panely Přehled sítě, Zdraví sítě, aktivita nodu, Link Analytics, Mapa aktivity (Provoz / Nody / Observeři / Spoje / SNR / Telemetrie / Růst sítě), přehrávání historie a porovnání oken, Export a Síťový report CSV/JSON, tmavý motiv a mobilní 2.0.
+- Observery jsou ve výchozím stavu zapnuté jako stejně velká oranžová poloprůhledná kolečka pod nody; přibližní observeři mají jen čárkované kolečko a skupiny bez číselného markeru. Maximální rádius Pokrytí terénu je 200 km a detail nodu v 2.0 správně scrolluje.
+- Všechna existující produkční data, fotky, uživatelské popisy a komentáře zůstaly zachované; podrobnosti o záloze a ověření jsou v [RELEASE-2.0.md](RELEASE-2.0.md).
+
 ## 2026-12-17 — Pokrytí terénu až do 200 km
 - Prostředí: beta
 - Build: 20261217-1421-168609f

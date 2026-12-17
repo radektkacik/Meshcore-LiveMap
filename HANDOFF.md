@@ -1,6 +1,7 @@
 # Předání MeshCore LiveMap
 
-- Integrační větev: `integration/livemap-refactor-beta`.
+- Produkční a beta build: `main` / `integration/livemap-refactor-beta`, commit `ecfc1aa`.
+- Produkční vydání 2.0: [RELEASE-2.0.md](RELEASE-2.0.md).
 - Stav úkolů a další kroky: [ROADMAP-2.0.md](ROADMAP-2.0.md).
 - Měření a technické závěry: [REFACTOR.md](REFACTOR.md).
 - Návrh Preview a přijímací kritéria: [PREVIEW-2.0.md](PREVIEW-2.0.md).
