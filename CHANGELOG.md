@@ -3,9 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Aktivita nodu v archivu
-- Prostředí: beta (připraveno k nasazení)
-
+## 2026-12-17 — Aktivita nodu v archivu
+- Prostředí: beta
+- Build: 20261217-0742-eb8d36a
 - Detail nodu v záložce Síť nově ukazuje vlastní aktivitu v archivu za 24 h / 7 dní / 30 dní: výskyty v trasách, unikátní pakety, observery, adverty a průměrné SNR. U delšího okna ukáže, od kdy archiv data pokrývá.
 
 ## 2026-12-17 — Přehled sítě

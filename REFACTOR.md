@@ -809,7 +809,7 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
-### Aktivita nodu v archivu (bod 40, lokálně)
+### Aktivita nodu v archivu (bod 40)
 
 `packet-store.mjs` přidává `nodeActivity(key, since, until)` s SQL agregací
 výskytů nodu v `resolved_path`, unikátních hashů, observerů, advertů a SNR.
@@ -820,8 +820,10 @@ v panelu Analytika v záložce Síť zobrazuje metriky a upozornění na omezen�
 pokrytí archivu. Testy `test/node-activity.test.mjs`, `test/packet-store.test.mjs`
 a `e2e/node-detail.spec.js` pokrývají agregaci, API i přepínání oken. Ověřeno
 `npm run check` (360 testů, 357 úspěšných, 3 přeskočené, 5/5 deploy testů,
-build) a `npm run test:e2e` (52/52 scénářů Chromium). Změna čeká na nasazení
-na betu.
+build) a `npm run test:e2e` (52/52 scénářů Chromium). Na betě je změna
+v buildu `20261217-0742-eb8d36a` (release `20261217T074212Z`); reálný endpoint
+ověřen v Chromiu (7 dní: 794 výskytů, 791 unikátních paketů, 37 observerů,
+25 advertů, SNR ø 8,3 dB).
 
 ### Přehled sítě (bod 39)
 
