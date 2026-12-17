@@ -70,14 +70,14 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 | 25–27 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) je vlevo logo MeshCore CZ s plovoucím hledáním, vpravo stav, Nastavení, motiv, jazyk a odkaz na MeshCore.cz. Rozvržení, hlavní panel i přepínání motivu a jazyka z mapy ověřeno lokálně v Chromium. |
 | 28–29 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) 2.0 slučuje nástroje a vrstvy do hlavního panelu. Nástroje jsou nahoře, pod nimi zůstávají sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
 | 30–32 | V produkci i na betě je globální hledání, ukotvený detail nodu, trasy a paketu i seznam nodů s filtry a úplnou tabulkou. Od beta buildu `20261216-2241-addeba7` hledání zachovává dotaz po výběru a po zavření detailu nodu se vrací stejný seznam s filtry. Chování ověřeno lokálně v Chromium. |
-| 33–34 | V produkci i na betě (původně beta build `20261217-0657-b1996af`) je vlastní rozsah se sdíleným odkazem a přesnými hranicemi archivního dotazu (`until` ověřen proti backendu). Aktivita rozlišuje živé a archivní trasy a u vlastního rozsahu ukazuje datum a čas. Přehrávání historie navazuje v bodech 46–47. |
+| 33–34 | Na betě má panel Čas pět předvoleb. Starší odkazy s `from` a `to` otevřou živou mapu, pokud chybí předvolba `window`. Ověřeno v Chromiu včetně změny filtrů a přehrávání historie. Produkce 2.1 zatím podporuje i vlastní rozsah. |
 | 35–36 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) používá mobilní 2.0 jednu horní řadu s cíli 44 px a společný spodní panel otevíraný logem. Zbývá kontrola obou motivů na fyzickém telefonu. |
 | 37–38 | V produkci i na betě je 2.0 výchozí rozhraní; v Nastavení lze zvolit „Původní rozhraní“ a volba se ukládá (`meshcorePreviewMode`). `?preview=0` původní rozhraní vynutí pro dané otevření, `?preview=2` vynutí 2.0. Migrace písma zapisuje jen `meshcorePreviewFontSize` bez změny klasického klíče. |
 
 Na desktopu ponechat mapu ve středu. Nahoře vyhledávání a stav dat a SSE.
 Vlevo nástroje pro nody, statistiky, historii, LOS, pokrytí, vrstvy a export.
 Vpravo kontextový detail s aktivitou, telemetrií, sousedy, trasami, historií,
-fotkami a komentáři. Dole režimy Živě, 15 min, 1 h, 6 h a 24 h i vlastní rozsah.
+fotkami a komentáři. Dole režimy Živě, 15 min, 1 h, 6 h a 24 h.
 Na mobilu použít spodní panel otevřený logem, vysouvací detail, větší dotykové cíle a
 úsporné vykreslování. Zachovat zelené tečky pro novinky a bezpečnou migraci
 nastavení sdílených betou a produkcí.
