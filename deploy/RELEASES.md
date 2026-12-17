@@ -6,6 +6,7 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Beta 2026-12-17
 
+- `20261217T072646Z` – plné nasazení frontendu i backendu `20261217-0726-c58b662` (commit `c58b662`, kód `6bd9c14`): Přehled sítě v panelu Statistiky a nový backend `/api/network-overview` s SQLite agregacemi. Od zastavení po úspěšný probe 4,32 s; první kontrola `degraded`, po zahřátí `ok`, MQTT připojeno, nodes/stats čerstvé. V Chromiu ověřeno vykreslení Přehledu sítě s reálnými daty (~295 tis. paketů za 24 h, typy paketů, SNR, hopů, dostupnost zdrojů), bez chyby stránky. Záloha `/opt/meshcore-live-map-stage/backups/20261217T072646Z.tar.gz`.
 - `20261217T065730Z` – plné nasazení frontendu i backendu `20261217-0657-b1996af` (commit `b1996af`): vlastní časový rozsah archivních tras s `until`, typografie Preview a uložená beta volba Preview v Nastavení. Od zastavení po úspěšný probe 10,63 s; první kontrola `degraded`, po zahřátí `ok`, MQTT připojeno, nodes/stats čerstvé. V Chromium ověřena beta Preview s vlastním obdobím proti reálnému backendu (`until` potvrzeno, 567 tras), bez chyby stránky. Záloha `/opt/meshcore-live-map-stage/backups/20261217T065730Z.tar.gz`.
 
 ### Beta 2026-12-16

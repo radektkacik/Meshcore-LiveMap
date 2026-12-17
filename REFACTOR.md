@@ -809,7 +809,7 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
-### Přehled sítě (bod 39, lokálně)
+### Přehled sítě (bod 39)
 
 Přehled sítě je nový blok v panelu Statistiky, který načítá
 `/api/network-overview?hours=24`. Backend v `packet-store.mjs` agreguje
@@ -821,5 +821,7 @@ uložené pakety). `src/network-overview.js` počítá aktivní nody/repeatery
 `test/packet-store.test.mjs` a `test/archive-history-limit.test.mjs` pokrývají
 agregace, validaci API a model; E2E scénář ověřuje vykreslení panelu v Preview.
 `npm run check` prošel (357 testů, 354 úspěšných, 3 přeskočené, 5/5 deploy
-testů, build) a `npm run test:e2e` (51/51 scénářů Chromium). Změna čeká na
-nasazení na betu.
+testů, build) a `npm run test:e2e` (51/51 scénářů Chromium). Na betě je změna
+v buildu `20261217-0726-c58b662` (release `20261217T072646Z`); veřejné ověření
+načetlo Přehled sítě s reálnými daty (~295 tis. paketů za 24 h, 16 typů, SNR,
+hopů a dostupnost zdrojů) bez chyby stránky.

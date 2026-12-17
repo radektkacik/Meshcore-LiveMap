@@ -4,11 +4,11 @@
 
 Projekt je v `/home/radek/Meshcore`. Komunikuj s uživatelem česky a před dalšími úpravami si přečti `AGENTS.md`. Uživatel postupně ladí opt-in rozhraní Preview 2.0 a chce pokračovat podle `ROADMAP-2.0.md`.
 
-Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v lokálním commitu `6bd9c14`, čeká na schválení nasazení na betu.
+Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v commitu `6bd9c14` a je nasazený na betě v buildu `20261217-0726-c58b662` (release `20261217T072646Z`).
 
 ## Nasazená beta a lokální Preview
 
-Poslední zaznamenané beta nasazení je plné nasazení `20261217-0657-b1996af` (commit `b1996af`), release `20261217T065730Z`. Po zahřátí byl veřejný health `ok`, MQTT připojené, nodes/stats čerstvé. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
+Poslední zaznamenané beta nasazení je plné nasazení `20261217-0726-c58b662` (commit `c58b662`), release `20261217T072646Z`. Po zahřátí byl veřejný health `ok`, MQTT připojené, nodes/stats čerstvé. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
 
 Vlastní časové období je na betě dostupné včetně backendu (`/api/history` přijímá `until`, SQLite filtruje před limitem). Lokální dev server lze spustit z kořene projektu:
 
@@ -23,7 +23,7 @@ VITE_BETA=1 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 - Typografie: základní menší velikost písma běžné bety zůstává dostupná v Preview jako **Normální**; Preview má vlastní klíč `meshcorePreviewFontSize`, při prvním použití převede původní `meshcoreFontSize` a klasický klíč nemění. Původní největší volba má v Preview šestou variantu `xxlarge`.
 - Roadmapa 37–38: Preview lze na betě uložit v Nastavení (`meshcorePreviewMode`, hodnoty `2` / `classic`). Produkce uloženou volbu ignoruje. Tlačítko „Zpět na výchozí rozhraní“ uloží `classic`, odstraní `preview`/`from`/`to` z URL a načte klasické UI; `?preview=0` nebo `?preview=classic` volbu jednorázově potlačí. Uložení Preview přepne rozhraní i bez parametru v adrese.
 - `CHANGELOG.md`, `PREVIEW-2.0.md`, `ROADMAP-2.0.md`, `REFACTOR.md`, `README.md` a `deploy/RELEASES.md` popisují nasazené změny. Záznam nasazení `20261217T065730Z` je v evidenci nasazení.
-- Body 39–50 jsou další analytická část. Bod 39 (Přehled sítě) je hotový lokálně v commitu `6bd9c14`: nový blok v panelu Statistiky, backend `/api/network-overview` a agregace v `packet-store.mjs`; čeká na schválení nasazení na betu.
+- Body 39–50 jsou analytická část. Bod 39 (Přehled sítě) je hotový a nasazený v buildu `20261217-0726-c58b662`: nový blok v panelu Statistiky, backend `/api/network-overview` a agregace v `packet-store.mjs`. Další jsou body 40–50.
 
 ## Ověření a navázání
 
@@ -35,4 +35,4 @@ LD_LIBRARY_PATH=/tmp/opencode/chromium-libs/root/usr/lib/x86_64-linux-gnu npm ru
 
 Pokud `/tmp/opencode/chromium-libs` chybí, lze balíčky `libnspr4 libnss3 libasound2t64` stáhnout přes `apt-get download` a rozbalit `dpkg-deb -x`.
 
-Provedené lokální ověření bodu 39: `npm run check` (357 testů, 354 úspěšných, 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e` (51/51 scénářů Chromium) s Chromiem přes `LD_LIBRARY_PATH=/tmp/opencode/chromium-libs/root/usr/lib/x86_64-linux-gnu`. Před případným commitem spusť projektové kontroly vyžadované v `AGENTS.md`. Pokračovat lze podle `ROADMAP-2.0.md` dalšími analytickými body (40–50), ověřením mobilních motivů na fyzickém telefonu a po schválení nasazením bodu 39 na betu. Nepublikuj tajemství, nenasazuj bez výslovného souhlasu uživatele a neměň produkci ani VPS bez schválení.
+Provedené ověření bodu 39: `npm run check` (357 testů, 354 úspěšných, 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e` (51/51 scénářů Chromium) s Chromiem přes `LD_LIBRARY_PATH=/tmp/opencode/chromium-libs/root/usr/lib/x86_64-linux-gnu`; po nasazení ověřen Přehled sítě na veřejné betě s reálnými daty (~295 tis. paketů za 24 h). Před případným commitem spusť projektové kontroly vyžadované v `AGENTS.md`. Pokračovat lze podle `ROADMAP-2.0.md` analytickými body 40–50 a ověřením mobilních motivů na fyzickém telefonu. Nepublikuj tajemství, nenasazuj bez výslovného souhlasu uživatele a neměň produkci ani VPS bez schválení.

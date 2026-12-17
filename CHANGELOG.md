@@ -3,9 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Přehled sítě
-- Prostředí: beta (připraveno k nasazení)
-
+## 2026-12-17 — Přehled sítě
+- Prostředí: beta
+- Build: 20261217-0726-c58b662
 - Panel Statistiky nově obsahuje Přehled sítě za 24 h: aktivní nody a repeatery, observery online, počty a typy paketů, SNR, počet hopů a dostupnost zdrojů. Data agreguje backend přímo v SQLite.
 
 ## 2026-12-17 — Časový rozsah a uložená volba v Preview 2.0
