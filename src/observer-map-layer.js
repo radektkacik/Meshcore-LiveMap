@@ -161,16 +161,16 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
         }).addTo(layer);
       }
       if (observers.length > 1) {
-        const clusterMarker = L.marker([position.lat, position.lon], {
-          icon: L.divIcon({
-            className: `observer-cluster-icon${position.approx ? "" : " exact"}`,
-            html: `<span>${observers.length}</span>`,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
-          }),
-          interactive: true,
-          keyboard: true,
-          pane: "markerPane",
+        const clusterMarker = L.circleMarker([position.lat, position.lon], {
+          radius: 11,
+          color: "#d18a1f",
+          weight: 1.4,
+          dashArray: position.approx ? "3 3" : null,
+          fillColor: "#f5c06a",
+          fillOpacity: 0.28,
+          pane: "observerPane",
+          className: "observer-circle-marker observer-cluster-marker",
+          webglHitOnly: true,
         })
           .bindTooltip(`${position.approx ? `≈ ${observers[0].iata} · ` : ""}${tCount("units.observers", observers.length)}`, {
             className: "node-tooltip",
@@ -194,6 +194,11 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
             }
           })
           .addTo(layer);
+        singleMarkers.push({
+          marker: clusterMarker,
+          latlng: { lat: position.lat, lon: position.lon },
+          radius: 11,
+        });
         continue;
       }
       const observer = observers[0];

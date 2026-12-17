@@ -114,9 +114,14 @@ test("observer map layer renders approximate circles, single markers and cluster
   assert.equal(layer.layers[0].options.pane, "observerPane");
   assert.equal(layer.layers[1].options.kind, "circle");
   assert.equal(layer.layers[1].options.className, "observer-approx-circle");
-  assert.equal(layer.layers[2].options.kind, "marker");
-  assert.equal(layer.layers[2].options.icon.className, "observer-cluster-icon");
-  assert.equal(layer.layers[2].options.icon.html, "<span>2</span>");
+  assert.equal(layer.layers[2].options.kind, "circleMarker");
+  assert.equal(layer.layers[2].options.className, "observer-circle-marker observer-cluster-marker");
+  assert.equal(layer.layers[2].options.radius, 11);
+  assert.equal(layer.layers[2].options.color, "#d18a1f");
+  assert.equal(layer.layers[2].options.weight, 1.4);
+  assert.equal(layer.layers[2].options.fillOpacity, 0.28);
+  assert.equal(layer.layers[2].options.pane, "observerPane");
+  assert.equal(layer.layers[2].options.icon, undefined);
 
   layer.layers = [];
   const approximateOnly = createObserverMapLayer({
