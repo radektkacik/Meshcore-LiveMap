@@ -1,8 +1,8 @@
 import { erasedRouteHops, LIVE_ROUTE_DRAW_MS, routeAnimationFps, routeDashOffset, routeTrimDashOffset } from "./route-animation.js";
 
 export function createRouteAnimationController({ state, map, routeLayer, routeRenderer, perf }) {
-  let routeAnimationFrame = null;
-  let lastRouteAnimationAt = 0;
+  let animationTimer = null;
+
   function liveRouteErasureEnabled() {
     return state.animationEnabled && state.routeEraseEnabled;
   }
@@ -42,27 +42,36 @@ export function createRouteAnimationController({ state, map, routeLayer, routeRe
     }
   }
 
-  function animateRoutes(timestamp) {
-    routeAnimationFrame = null;
+  function scheduleAnimation() {
+    if (animationTimer != null) return;
+    animationTimer = setTimeout(animateRoutes, 1000 / routeAnimationFps(state.activeRoutes.size));
+  }
+
+  function animateRoutes() {
+    animationTimer = null;
     if (!routeAnimationEnabled()) return;
-    const targetInterval = 1000 / routeAnimationFps(state.activeRoutes.size);
-    if (timestamp - lastRouteAnimationAt >= targetInterval) {
-      const canvas = state.animationMode !== "svg";
-      if (canvas) routeRenderer._dashOffset = routeDashOffset(timestamp);
-      for (const [id, rendered] of state.activeRoutes) {
-        if (!rendered.erasure) continue;
+    const timestamp = performance.now();
+    const canvas = state.animationMode !== "svg";
+    if (canvas) routeRenderer._dashOffset = routeDashOffset(timestamp);
+    for (const [id, rendered] of state.activeRoutes) {
+      if (rendered.erasure) {
         if (timestamp - rendered.erasure.shownAt >= LIVE_ROUTE_DRAW_MS) {
           routeLayer.removeLayer(rendered.group);
           state.activeRoutes.delete(id);
-        } else {
-          updateRouteErasure(rendered, timestamp);
+          continue;
+        }
+        updateRouteErasure(rendered, timestamp);
+      }
+      // Leaflet merges these bounds with pending additions and erasures
+      // and paints them once on the next animation frame.
+      if (canvas) {
+        for (const line of rendered.lines) {
+          if (line._pxBounds?.intersects(routeRenderer._bounds)) routeRenderer._requestRedraw(line);
         }
       }
-      if (canvas) perf.measure("canvas", () => routeRenderer._redraw());
-      perf.hit("kresba");
-      lastRouteAnimationAt = timestamp;
     }
-    if (routeAnimationEnabled()) routeAnimationFrame = requestAnimationFrame(animateRoutes);
+    perf.hit("kresba");
+    if (routeAnimationEnabled()) scheduleAnimation();
   }
 
   function applyLineAnimation(lines, animated) {
@@ -78,11 +87,11 @@ export function createRouteAnimationController({ state, map, routeLayer, routeRe
       for (const rendered of state.activeRoutes.values()) applyLineAnimation(rendered.lines, animated);
     }
     if (!animated || (state.animationMode === "svg" && !state.routeEraseEnabled)) {
-      if (routeAnimationFrame != null) cancelAnimationFrame(routeAnimationFrame);
-      routeAnimationFrame = null;
+      if (animationTimer != null) clearTimeout(animationTimer);
+      animationTimer = null;
       return;
     }
-    if (routeAnimationFrame == null) routeAnimationFrame = requestAnimationFrame(animateRoutes);
+    scheduleAnimation();
   }
 
   return { liveRouteErasureEnabled, updateRouteErasure, updateRouteAnimation };

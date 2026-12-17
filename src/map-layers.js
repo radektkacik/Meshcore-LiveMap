@@ -1,4 +1,4 @@
-export function createMapLayers({ L, map }) {
+export function createMapLayers({ L, map, perf }) {
   const nodeLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const companionTraceLayer = L.layerGroup().addTo(map);
@@ -26,6 +26,10 @@ export function createMapLayers({ L, map }) {
 
   const routeRenderer = L.canvas({ padding: 0.3, tolerance: 8 });
   const routeSvgRenderer = L.svg({ padding: 0.3 });
+  if (perf) {
+    const redraw = routeRenderer._redraw.bind(routeRenderer);
+    routeRenderer._redraw = () => perf.measure("canvas", redraw);
+  }
   routeRenderer._dashOffset = 0;
   routeRenderer._fillStroke = function fillStroke(ctx, layer) {
     ctx.lineDashOffset = layer.options.dashArray ? this._dashOffset + (layer.options.routeTrimOffset ?? 0) : 0;

@@ -539,7 +539,7 @@ const {
   setSelectedRouteLayerVisible,
   setObserverLayerVisible,
   setNeighborLayerVisible,
-} = createMapLayers({ L, map });
+} = createMapLayers({ L, map, perf });
 elements.observersToggle.checked = state.showObservers;
 if (state.showObservers) setObserverLayerVisible(true);
 const activityMapLayer = createActivityMapController({

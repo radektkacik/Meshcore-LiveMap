@@ -145,6 +145,9 @@ test("basemap manager switches raster and vector layers, persists choice and cac
   assert.equal(maplibreLayers.length, 1);
   const winter = maplibreLayers[0];
   assert.equal(winter.options.pixelRatio, 1);
+  assert.equal(winter.options.fadeDuration, 0);
+  assert.equal(winter.options.padding, 0.05);
+  assert.equal(winter.options.updateInterval, 34);
   assert.equal(winter.options.style.layers[0].paint["background-color"], "#f4f6f7");
   assert.equal(winter.options.style.layers[1].paint["fill-color"], "#dce9e4");
   assert.equal(winter.options.style.layers.some(layer => layer.type === "fill-extrusion"), false);

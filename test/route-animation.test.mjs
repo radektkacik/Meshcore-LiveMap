@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createRouteAnimationController } from "../src/route-animation-controller.js";
 import {
   HEAVY_ROUTE_ANIMATION_FPS,
   HEAVY_ROUTE_COUNT,
@@ -64,4 +65,42 @@ test("the dash phase counts the removed screen distance through turns and zoom c
   const project = ([lat, lon], zoom) => ({ x: lon * zoom, y: lat * zoom });
   assert.equal(routeTrimDashOffset(segment, 2, 10, project), 50);
   assert.equal(routeTrimDashOffset(segment, 2, 20, project), 100);
+});
+
+test("route ticks only queue visible lines once and stop when hidden", (t) => {
+  globalThis.document = { hidden: false };
+  t.after(() => { delete globalThis.document; });
+  const queued = [];
+  const timers = new Map();
+  t.mock.method(globalThis, "setTimeout", (fn, delay) => {
+    timers.set(fn, delay);
+    return fn;
+  });
+  t.mock.method(globalThis, "clearTimeout", fn => timers.delete(fn));
+  const visible = { _pxBounds: { intersects: bounds => bounds === "canvas" } };
+  const outside = { _pxBounds: { intersects: () => false } };
+  const activeRoutes = new Map([
+    [1, { lines: [visible, outside] }],
+    [2, { lines: [visible], erasure: { shownAt: -LIVE_ROUTE_DRAW_MS } }],
+  ]);
+  const controller = createRouteAnimationController({
+    state: { animationEnabled: true, activeRoutes },
+    map: { hasLayer: () => true },
+    routeLayer: { removeLayer() {} },
+    routeRenderer: { _bounds: "canvas", _requestRedraw: line => queued.push(line) },
+    perf: { hit() {} },
+  });
+  controller.updateRouteAnimation();
+  controller.updateRouteAnimation();
+  assert.equal(timers.size, 1);
+  const [[tick, delay]] = timers;
+  assert.equal(delay, 1000 / NORMAL_ROUTE_ANIMATION_FPS);
+  timers.delete(tick);
+  tick();
+  assert.deepEqual(queued, [visible]);
+  assert.equal(activeRoutes.size, 1);
+  assert.equal(timers.size, 1);
+  document.hidden = true;
+  controller.updateRouteAnimation();
+  assert.equal(timers.size, 0);
 });

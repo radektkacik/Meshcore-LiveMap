@@ -4,7 +4,7 @@ const LOCALES = ["cs", "en"];
 const TAGS = { cs: "cs-CZ", en: "en-GB" };
 
 const cs = {
-  "preview.badge": "2.1",
+  "preview.badge": "2.1.1",
   "preview.search": "Hledat na mapě…",
   "preview.statusLive": "Živě",
   "preview.statusOffline": "Offline",
@@ -905,7 +905,7 @@ const cs = {
 };
 
 const en = {
-  "preview.badge": "2.1",
+  "preview.badge": "2.1.1",
   "preview.search": "Search the map…",
   "preview.statusLive": "Live",
   "preview.statusOffline": "Offline",
@@ -1810,9 +1810,9 @@ export const STATIC_EN = {
   "Klasické": "Classic",
   "Světlé tlumené": "Muted light",
   "Rozhraní mapy": "Map interface",
-  "2.1 (výchozí)": "2.1 (default)",
+  "2.1.1 (výchozí)": "2.1.1 (default)",
   "Původní rozhraní": "Original interface",
-  "2.1 je výchozí rozhraní. Původní rozhraní lze kdykoli zvolit zpět.": "2.1 is the default interface. You can switch back to the original interface at any time.",
+  "2.1.1 je výchozí rozhraní. Původní rozhraní lze kdykoli zvolit zpět.": "2.1.1 is the default interface. You can switch back to the original interface at any time.",
   "Přepnout na původní rozhraní": "Switch to original interface",
   "Živá mapa paketových tras české sítě MeshCore": "Live map of packet routes on the Czech MeshCore network",
   "MeshCore CZ · živý provoz": "MeshCore CZ · live traffic",

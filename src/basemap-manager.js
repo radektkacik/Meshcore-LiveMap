@@ -200,8 +200,14 @@ export function createBasemapManager({
         if (nextRequestId !== requestId) return;
       }
       nextLayer = maplibreGL({
-        // Keep high-DPI screens from multiplying the pixel workload of this layer.
-        ...(key === "winter" ? { pixelRatio: 1 } : {}),
+        // Avoid continuous symbol fades between Leaflet moves. Keep a small
+        // buffer for dragging and sync the camera at most 30 times per second.
+        ...(key === "winter" ? {
+          pixelRatio: 1,
+          fadeDuration: 0,
+          padding: 0.05,
+          updateInterval: Math.ceil(1000 / 30),
+        } : {}),
         attributionControl: { customAttribution: styles[key].attribution },
         style,
       });
