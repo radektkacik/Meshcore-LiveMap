@@ -4,7 +4,7 @@
 
 Projekt je v `/home/radek/Meshcore`. Komunikuj s uživatelem česky a před dalšími úpravami si přečti `AGENTS.md`. Uživatel postupně ladí opt-in rozhraní Preview 2.0 a chce pokračovat podle `ROADMAP-2.0.md`.
 
-Větev je `integration/livemap-refactor-beta`, HEAD `8180e44` je synchronizovaný s vzdálenou větví. Pracovní strom je čistý. Poslední commit `8180e44` obsahuje lokálně připravené změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview).
+Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Commit `8180e44` obsahuje lokálně připravené změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview); tento handover je v navazujícím dokumentačním commitu.
 
 ## Nasazená beta a lokální Preview
 
