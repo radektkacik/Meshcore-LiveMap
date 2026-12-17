@@ -15,6 +15,7 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 - Zimní mapa při posunu vynechává prolínání popisků a vykresluje menší plochu kolem okrajů. Reliéf i vrstevnice zůstávají dostupné.
 - V tmavém režimu Zimní mapy mají názvy obcí světlé písmo s tmavým obrysem. V produkci jsou menší, mírně tmavší a zachovávají přirozený zápis názvů. Názvy vodních ploch jsou světle modré.
+- V produkci se na Zimní mapě při přiblížení postupně objevují názvy menších měst, vesnic a osad. Platí pro světlý i tmavý režim.
 - Animované trasy se překreslují jen v oblasti změn a jejich aktualizace se slučují s příchodem nových paketů.
 
 ## 2026-12-17 — MeshCore LiveMap 2.1

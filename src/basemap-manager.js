@@ -88,6 +88,14 @@ async function defaultLoadMapLibreLayer() {
   return leaflet.maplibreGL;
 }
 
+// Leaflet zoom levels for OpenFreeMap Dark (place_*) and Liberty (label_*).
+const WINTER_PLACE_ZOOM = new Map([
+  ["place_town", 9], ["label_town", 9],
+  ["place_village", 12], ["label_village", 12],
+  ["place_suburb", 13], ["label_other", 13],
+  ["place_other", 14],
+]);
+
 function applyWinterPalette(style, theme) {
   // A flat topographic basemap does not need the base style's 3D buildings.
   style.layers = style.layers.filter(layer => layer.type !== "fill-extrusion");
@@ -95,6 +103,15 @@ function applyWinterPalette(style, theme) {
     ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
     : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
   for (const layer of style.layers) {
+    const minZoom = WINTER_PLACE_ZOOM.get(layer.id);
+    if (minZoom && layer["source-layer"] === "place") {
+      // The Leaflet adapter runs MapLibre one zoom level lower.
+      layer.minzoom = Math.max(layer.minzoom ?? 0, minZoom - 1);
+      layer.layout = {
+        ...layer.layout,
+        "text-padding": ["step", ["zoom"], 12, 9, 6, 11, 3],
+      };
+    }
     if (theme === "dark" && layer.type === "symbol" && layer.layout?.["text-field"]) {
       // The original dark style uses dim grey labels on almost black land.
       const source = layer["source-layer"];

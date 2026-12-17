@@ -68,6 +68,10 @@ function winterStyle() {
       },
       { id: "water_label", type: "symbol", "source-layer": "water_name", layout: { "text-field": "{name}" } },
       { id: "road_label", type: "symbol", "source-layer": "transportation_name", layout: { "text-field": "{name}", "text-size": 10 } },
+      ...["place_city", "place_town", "place_village", "place_suburb", "place_other",
+        "label_city", "label_town", "label_village", "label_other"].map(id => ({
+        id, type: "symbol", "source-layer": "place", layout: { "text-field": "{name}" },
+      })),
       { id: "arrow", type: "symbol", layout: { "icon-image": "oneway" } },
     ],
   };
@@ -291,3 +295,19 @@ test("manual base choice is persisted as explicit and overrides the winter defau
   const next = createHarness({ settings });
   assert.equal(next.manager.getActiveKey(), "osm");
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`winter ${theme} reveals smaller settlements as the map zooms in`, async () => {
+    const { manager, maplibreLayers } = createHarness({ theme });
+    await manager.setBaseLayer("winter");
+    const { layers } = maplibreLayers.at(-1).options.style;
+    const prefix = theme === "dark" ? "place" : "label";
+    const layer = name => layers.find(item => item.id === `${prefix}_${name}`);
+    assert.equal(layer("city").minzoom, undefined);
+    assert.equal(layer("town").minzoom, 8);
+    assert.equal(layer("village").minzoom, 11);
+    if (theme === "dark") assert.equal(layer("suburb").minzoom, 12);
+    assert.equal(layer("other").minzoom, theme === "dark" ? 13 : 12);
+    assert.equal(layer("town").layout["text-field"], "{name}");
+  });
+}
