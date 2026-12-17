@@ -171,6 +171,11 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
     assert.equal(typeof health.caches.nodes.present, "boolean");
     assert.ok(health.databases.packets.bytes >= 0);
     assert.ok(health.packets.stored >= 0);
+    for (const endpoint of ["network-health?order=traffic", "network-overview", "history?since=1&until=2&page=1"]) {
+      const analytics = await fetch(`http://127.0.0.1:${appPort}/api/${endpoint}`);
+      assert.equal(analytics.status, 200);
+      await analytics.json();
+    }
     assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/health`, { method: "POST" })).status, 405);
     const foreignWrite = await fetch(`http://127.0.0.1:${appPort}/api/feedback`, {
       method: "POST",

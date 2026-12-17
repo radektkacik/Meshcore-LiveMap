@@ -244,6 +244,7 @@ export function createStatsController({
       : `<li class="network-health-empty">${escapeHtml(t("health.anomaliesNone"))}</li>`;
     container.innerHTML = `
       <div class="network-overview-title">${escapeHtml(t("health.title"))}</div>
+      ${data.coveredBuckets < data.bucketCount ? escapeHtml(t("archive.partial")) : ""}
       <div class="network-overview-grid">
         <div><span>${escapeHtml(t("health.averageContinuity"))}</span><strong>${escapeHtml(continuity)}</strong></div>
         <div><span>${escapeHtml(t("health.links"))}</span><strong>${escapeHtml(formatNumber(Number(summary.links) || 0))}</strong></div>

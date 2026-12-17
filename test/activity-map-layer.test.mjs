@@ -223,3 +223,10 @@ test("telemetry markers use a pane above node markers while other modes stay bel
   controller.setMode("traffic");
   assert.equal(markers[0].options.renderer.pane, undefined);
 });
+
+test("growth skips unknown and future first sightings", () => {
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  const input = [undefined, "", null, "invalid", "2027-01-01", "2026-12-16"]
+    .map(first_seen => ({ ...nodes[0], first_seen }));
+  assert.equal(buildActivityMapItems({ mode: "growth", nodes: input, now }).items.length, 1);
+});

@@ -42,6 +42,12 @@ export function networkReportRows(report, nodeName = (key) => String(key || "").
     value: `types=${filters.types || "all"}; min_hash_bytes=${filters.minHashBytes || 1}`,
     detail: `min_observations=${method.minObservations ?? ""}; snr_delta_db=${method.snrDeltaDb ?? ""}; activity_ratio=${method.activityChangeRatio ?? ""}`,
   });
+  rows.push({ section: "summary", subject: "", metric: "available_from", value: iso(report.availableFrom),
+    detail: `covered_buckets=${report.coveredBuckets ?? ""}; sizes=${filters.sizes?.join(",") ?? "by_minimum"}` });
+  for (const [section, truncated] of Object.entries(report.truncated || {})) {
+    rows.push({ section: "summary", subject: section, metric: "truncated", value: truncated,
+      detail: `returned=${report[section]?.length ?? 0}; total=${summary[section] ?? 0}` });
+  }
   for (const [metric, value] of [
     ["packets", summary.packets],
     ["link_observations", summary.observations],

@@ -182,7 +182,11 @@ test("activity map shows link density, SNR, telemetry and network growth modes",
   }));
   await map.goto(base + "?preview=2&anim=canvas");
   const note = map.locator("#analytics-map-note");
+  const newLinks = map.locator('[data-analytics-mode="links"] .settings-new-dot');
+  await expect(newLinks).toBeVisible();
   await map.locator('[data-analytics-mode="links"]').click();
+  await expect(newLinks).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreActivityLinks21Seen"))).toBe("1");
   await expect(map.locator('[data-analytics-mode="links"]')).toHaveAttribute("aria-pressed", "true");
   await expect(note).toContainText("Zobrazeno 1 spojů");
   await expect(note).toContainText("maximum 12 pozorování");
@@ -1254,4 +1258,22 @@ test("docked activity switches views and ignores a late history response", async
   } finally {
     releaseHistory();
   }
+});
+
+test("2.1 falls back to raster without changing the saved preference on WebGL failure", async ({ map }) => {
+  await map.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      return type.includes("webgl") ? null : get.call(this, type, ...args);
+    };
+  });
+  await map.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({
+    json: { version: 8, sources: {}, layers: [{ id: "background", type: "background" }] },
+  }));
+  await map.goto(map.url().split("?")[0] + "?base=winter");
+  await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
+  await expect(map.locator(".leaflet-tile-loaded").first()).toBeVisible();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayerExplicit"))).toBeNull();
+  await map.locator('[data-layer="topo"]').click();
+  await expect(map.locator('[data-layer="topo"]')).toHaveClass(/active/);
 });

@@ -185,7 +185,7 @@ export function createNodeRoutes(runtime, enforceReadRate) {
       const days = Number.isFinite(daysParam) ? Math.min(30, Math.max(1, Math.round(daysParam))) : 7;
       const now = Date.now();
       const since = now - days * 86_400_000;
-      const link = packetStore.linkAnalytics(from, to, since, now);
+      const link = await (runtime.analytics ?? packetStore).linkAnalytics(from, to, since, now);
       if (!link) {
         sendJson(response, 400, { error: "Neplatná dvojice uzlů." });
         return;
@@ -217,7 +217,7 @@ export function createNodeRoutes(runtime, enforceReadRate) {
       const days = Number.isFinite(daysParam) ? Math.min(30, Math.max(1, Math.round(daysParam))) : 7;
       const now = Date.now();
       const since = now - days * 86_400_000;
-      const activity = packetStore.nodeActivity(key, since, now);
+      const activity = await (runtime.analytics ?? packetStore).nodeActivity(key, since, now);
       sendJson(response, 200, {
         key,
         days,

@@ -209,12 +209,21 @@ export function createBasemapManager({
       nextLayer = getRasterLayer(resolvedKey);
     }
     if (!nextLayer) throw new Error(`Neznámý podklad mapy: ${key}`);
-    if (currentLayer) {
-      map.removeLayer(currentLayer);
-      currentLayer = null;
+    try {
+      nextLayer.addTo(map);
+    } catch (error) {
+      // Leaflet registers events before onAdd. MapLibre cannot run its
+      // normal onRemove if WebGL failed before the GL map was created.
+      if (map.hasLayer?.(nextLayer)) {
+        if (isVectorBaseLayer(key) && !nextLayer.getMaplibreMap?.()) {
+          nextLayer.onRemove = () => nextLayer.getContainer?.()?.remove();
+        }
+        map.removeLayer(nextLayer);
+      }
+      throw error;
     }
+    if (currentLayer) map.removeLayer(currentLayer);
     currentLayer = nextLayer;
-    currentLayer.addTo(map);
     currentLayerKey = resolvedKey;
     appliedBaseKey = key;
     onLayerApplied();
@@ -239,8 +248,6 @@ export function createBasemapManager({
       onActiveKeyChange(activeKey, previousKey);
       if (!currentLayer) {
         await showBaseLayer("osm");
-        settingsStore.set(storageKeys.baseLayer, "osm");
-        settingsStore.set(storageKeys.baseLayerExplicit, "1");
       }
       throw error;
     }

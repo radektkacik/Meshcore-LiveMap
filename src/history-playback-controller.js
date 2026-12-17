@@ -47,7 +47,7 @@ export function createHistoryPlaybackController({
   const note = root.querySelector("#preview-playback-note");
   const comparePanel = root.querySelector("#preview-playback-compare-panel");
   const dot = root.querySelector("#preview-playback-dot");
-  const markPlaybackSeen = registerFeatureNotice("meshcorePreviewPlaybackSeen", dot);
+  const markPlaybackSeen = registerFeatureNotice("meshcorePreviewPlaybackSeen", dot, document.querySelector("#hud-feature-dot"));
 
   let range = null;
   let chunks = [];
@@ -195,6 +195,8 @@ export function createHistoryPlaybackController({
     if (!comparePanel || !range) return;
     const current = overviewSummary(currentData);
     const previous = overviewSummary(previousData);
+    const incomplete = [currentData, previousData].some(data =>
+      "oldest" in data && (data.oldest == null || data.oldest > data.since));
     const rows = [
       ["playback.comparePackets", current.total, previous.total, true],
       ["playback.compareUnique", current.unique, previous.unique, true],
@@ -207,11 +209,13 @@ export function createHistoryPlaybackController({
       return withDelta ? formatNumber(value) : formatDecimal(value, 1);
     };
     const deltaText = (currentValue, previousValue) => {
+      if (incomplete) return "";
       const delta = metricDeltaPercent(currentValue, previousValue);
       if (delta == null) return "";
       return `<small>${delta > 0 ? "+" : ""}${formatNumber(delta)} %</small>`;
     };
     comparePanel.innerHTML = `
+      ${incomplete ? `<p class="source-note">${escapeHtml(t("archive.partial"))}</p>` : ""}
       <div class="preview-playback-compare-title">${escapeHtml(t("playback.compareTitle"))}</div>
       <div class="preview-playback-compare-row preview-playback-compare-head">
         <span></span>
@@ -246,6 +250,10 @@ export function createHistoryPlaybackController({
     comparePanel.innerHTML = `<p class="source-note">${escapeHtml(t("playback.compareLoading"))}</p>`;
     const token = ++compareRequest;
     const hours = overviewHours(range);
+    if (hours > 744) {
+      comparePanel.textContent = t("export.rangeInvalid");
+      return;
+    }
     try {
       const [currentData, previousData] = await Promise.all([
         getJson(`/api/network-overview?hours=${hours}&until=${range.to}`),
@@ -422,6 +430,13 @@ export function createHistoryPlaybackController({
     startTimer();
   }
 
+  function refresh(windowMs, end) {
+    if (engaged || !range) return;
+    const reopen = compareOpen;
+    sync(windowMs, { from: end - windowMs, to: end });
+    if (reopen) void toggleCompare();
+  }
+
   function sync(windowMs, customRange = null) {
     stopTimer();
     session += 1;
@@ -468,6 +483,7 @@ export function createHistoryPlaybackController({
 
   return {
     sync,
+    refresh,
     stop() {
       pause();
       updateUI();

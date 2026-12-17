@@ -131,10 +131,10 @@ test("packet store summarizes SNR samples and directional link analytics", () =>
   const path = (...keys) => JSON.stringify(keys.map((key) => key.toUpperCase()));
   try {
     store.record([
-      row({ hash: "h1", observer_id: "o1", observed_at: 2_000, snr: 4, resolved_path: path(a, b, c) }),
-      row({ hash: "h2", observer_id: "o2", observed_at: 3_000, snr: 6, resolved_path: path(c, b, a) }),
+      row({ hash: "h1", observer_id: "o1", observed_at: 2_000, snr: 77, payload_type: 9, decoded_json: JSON.stringify({ snrValues: [null, 4, 3] }), resolved_path: path(a, b, c) }),
+      row({ hash: "h2", observer_id: "o2", observed_at: 3_000, snr: 77, payload_type: 9, decoded_json: JSON.stringify({ snrValues: [null, 2, 6] }), resolved_path: path(c, b, a) }),
       row({ hash: "h3", observer_id: "o1", observed_at: 4_000, snr: 8, resolved_path: path(a, c, b) }),
-      row({ hash: "h4", observer_id: "o1", observed_at: 5_000, snr: 8, resolved_path: path(a, b) }),
+      row({ hash: "h4", observer_id: "o1", observed_at: 5_000, payload_type: 9, decoded_json: '{"snrValues":[null,8]}', resolved_path: path(a, b) }),
       row({ hash: "old", observer_id: "o1", observed_at: 500, snr: 1, resolved_path: path(a, b) }),
     ]);
     assert.deepEqual(store.linkAnalytics(a, b, 1_500, 5_500), {
@@ -187,7 +187,7 @@ test("packet store aggregates network overview by type, SNR and hops", () => {
         path_json: '["X"]', resolved_path: '["X"]',
       }),
     ]);
-    assert.deepEqual(store.overview(1_000, 4_000), {
+    assert.deepEqual(store.overview(1_000, 4_001), {
       total: 4,
       uniqueHashes: 4,
       observers: 2,
@@ -347,10 +347,11 @@ test("packet store computes documented network health, outages and unusual chang
   const packet = (overrides) => {
     sequence += 1;
     return row({
+      decoded_json: JSON.stringify({ snrValues: [null, overrides.snr] }),
       hash: `health-${sequence}`,
       observer_id: `observer-${sequence}`,
       path_hash_bytes: 2,
-      payload_type: 5,
+      payload_type: 9,
       path_json: '["AAAA","BBBB"]',
       ...overrides,
     });
@@ -358,15 +359,15 @@ test("packet store computes documented network health, outages and unusual chang
   try {
     store.record([
       // A-B: observed in buckets 0, 1 and 3; bucket 2 is a 1-minute gap.
-      // First half SNR is 5 dB, second half is 12 dB (+7 dB) once non-primary rows are included.
+      // First half SNR is 5 dB, second half is 12 dB (+7 dB) once one-byte rows are included.
       packet({ observed_at: since + 10_000, snr: 5, resolved_path: path(a, b) }),
       packet({ observed_at: since + 20_000, snr: 5, resolved_path: path(a, b) }),
       packet({ observed_at: since + 70_000, snr: 5, resolved_path: path(a, b) }),
       packet({ observed_at: since + 80_000, snr: 5, resolved_path: path(a, b) }),
-      packet({ observed_at: since + 190_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
-      packet({ observed_at: since + 200_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
-      packet({ observed_at: since + 210_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
-      packet({ observed_at: since + 220_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 190_000, snr: 12, path_hash_bytes: 1, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 200_000, snr: 12, path_hash_bytes: 1, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 210_000, snr: 12, path_hash_bytes: 1, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 220_000, snr: 12, path_hash_bytes: 1, resolved_path: path(a, b) }),
       // B-C: 2 observations in the first half, 6 in the second half, then a trailing 1-minute gap.
       packet({ observed_at: since + 10_000, snr: 6, resolved_path: path(b, c) }),
       packet({ observed_at: since + 30_000, snr: 6, resolved_path: path(b, c) }),
@@ -408,7 +409,7 @@ test("packet store computes documented network health, outages and unusual chang
     const activityAnomaly = health.anomalies.find((entry) => entry.type === "activity_change");
     assert.equal(activityAnomaly.ratio, 3);
 
-    const primary = store.networkHealth(since, until, { bucketMs: minute, minObservations: 5, types: "primary" });
+    const primary = store.networkHealth(since, until, { bucketMs: minute, minObservations: 5, types: "primary", minHashBytes: 2 });
     assert.equal(primary.summary.links, 1);
     assert.equal(primary.links[0].a, b.toUpperCase());
     assert.equal(primary.summary.snrChanges, 0);
@@ -422,4 +423,27 @@ test("packet store computes documented network health, outages and unusual chang
     store.close();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("2.1 measures only TRACE hops, limits after ordering and excludes unavailable buckets", () => {
+  const store = createPacketStore(":memory:");
+  const [a,b,c] = ["A","B","C"].map(x => x.repeat(64));
+  try {
+    store.record([
+      row({ hash: "a", observed_at: 3000, payload_type: 9, snr: 7, decoded_json: '{"snrValues":[null,-8,2]}', resolved_path: JSON.stringify([a,b,c]) }),
+      row({ hash: "b", observed_at: 3000, snr: 12, resolved_path: JSON.stringify([a,b]) }),
+      row({ hash: "c", observed_at: 4000, snr: 13, resolved_path: JSON.stringify([a,b]) }),
+    ]);
+    const result = store.networkHealth(0,5000,{bucketMs:1000, order:"traffic", limit:1, minObservations:1});
+    assert.equal(result.coveredBuckets,2);
+    assert.equal(result.links[0].continuity,1);
+    assert.equal(result.links[0].snr.avg,-8);
+    assert.equal(result.links[0].snr.samples,1);
+    assert.equal(store.linkAnalytics(b,c,0,5000).snr.median,2);
+    assert.equal(store.networkHealth(0,5000,{sizes:[1,3], minObservations:1}).summary.links,0);
+    assert.equal(store.overview(0,3000).total,0);
+    assert.equal(store.overview(3000,5000).total,3);
+    const page = store.querySince(0,2,5000);
+    assert.deepEqual(store.querySince(0,2,3000,page[1].cursor_id-1).map(r=>r.hash),["a"]);
+  } finally { store.close(); }
 });

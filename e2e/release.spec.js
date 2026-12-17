@@ -231,6 +231,7 @@ test("preview SSE burst and reconnect keep DOM and heap bounded", async ({ page,
   console.log("RELEASE_SSE", JSON.stringify(metrics));
   await cdp.detach();
   expect(errors).toEqual([]);
+  expect(Number(routeCountAfterBurst.replace(/\D/g, ""))).toBe(3000);
   expect(afterFirstBurst.domNodes).toBeLessThan(5_000);
   expect(afterSecondBurst.heapMB - afterFirstBurst.heapMB).toBeLessThan(60);
   expect(afterReconnect.domNodes).toBeLessThan(5_000);

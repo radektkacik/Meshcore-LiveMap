@@ -32,6 +32,7 @@ import { createMonitor, startEventLoopMonitor } from "./monitor.mjs";
 import { createHttpRequestHandler } from "./http-server.mjs";
 import { createSecurityEvents } from "./security-events.mjs";
 import { createTurnstile } from "./turnstile.mjs";
+import { createAnalyticsClient } from "./analytics-client.mjs";
 import { createMqttIngest } from "./mqtt-ingest.mjs";
 import { packetToStoreRow } from "./packet-row.mjs";
 import { createLegacyPages } from "./legacy-pages.mjs";
@@ -1133,6 +1134,7 @@ const handleRequest = createHttpRequestHandler({
   notifyNewReport,
   notifyNodeInfo,
   getNeighbors,
+  analytics: createAnalyticsClient(packetDbPath),
   packetStore,
   packetStreams,
   photoAutoApprove,

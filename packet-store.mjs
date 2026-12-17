@@ -3,6 +3,16 @@ import { openSqliteStore } from "./sqlite-store.mjs";
 const DEFAULT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_MAX_ROWS = 500_000;
 
+function traceSamples(row) {
+  if (row.payload_type !== 9) return [];
+  try {
+    const values = JSON.parse(row.decoded_json)?.snrValues;
+    return Array.isArray(values) ? values : [];
+  } catch {
+    return [];
+  }
+}
+
 function safeArray(text) {
   try {
     const value = JSON.parse(text || "[]");
@@ -110,9 +120,10 @@ export function createAdvertCountsQuery(db) {
 export function createPacketStore(dbPath, {
   retentionMs = DEFAULT_RETENTION_MS,
   maxRows = DEFAULT_MAX_ROWS,
+  readonly = false,
 } = {}) {
-  const db = openSqliteStore(dbPath);
-  db.exec(`
+  const db = openSqliteStore(dbPath, { readonly });
+  if (!readonly) db.exec(`
     CREATE TABLE IF NOT EXISTS packet_routes (
       hash TEXT NOT NULL,
       observer_id TEXT NOT NULL,
@@ -135,7 +146,7 @@ export function createPacketStore(dbPath, {
     CREATE INDEX IF NOT EXISTS packet_routes_time_hash ON packet_routes (observed_at, hash);
   `);
   const columns = new Set(db.prepare("PRAGMA table_info(packet_routes)").all().map((column) => column.name));
-  if (!columns.has("scope_name")) {
+  if (!readonly && !columns.has("scope_name")) {
     db.exec("ALTER TABLE packet_routes ADD COLUMN scope_name TEXT");
   }
 
@@ -174,11 +185,11 @@ export function createPacketStore(dbPath, {
     LIMIT ?
   `);
   const selectRange = db.prepare(`
-    SELECT hash, observer_id, observed_at, payload_type, route_type, path_hash_bytes,
+    SELECT rowid AS cursor_id, hash, observer_id, observed_at, payload_type, route_type, path_hash_bytes,
       path_json, resolved_path, observer_name, observer_iata, scope_name, snr, rssi, decoded_json
     FROM packet_routes
-    WHERE observed_at >= ? AND observed_at <= ?
-    ORDER BY observed_at DESC
+    WHERE observed_at >= ? AND (observed_at, rowid) <= (?, ?)
+    ORDER BY observed_at DESC, rowid DESC
     LIMIT ?
   `);
   const selectHash = db.prepare(`
@@ -220,12 +231,12 @@ export function createPacketStore(dbPath, {
       MIN(snr) AS snr_min,
       MAX(snr) AS snr_max
     FROM packet_routes
-    WHERE observed_at >= ? AND observed_at <= ?
+    WHERE observed_at >= ? AND observed_at < ?
   `);
   const overviewTypes = db.prepare(`
     SELECT payload_type AS payload_type, COUNT(*) AS count
     FROM packet_routes
-    WHERE observed_at >= ? AND observed_at <= ?
+    WHERE observed_at >= ? AND observed_at < ?
     GROUP BY payload_type
     ORDER BY count DESC, payload_type ASC
   `);
@@ -245,7 +256,8 @@ export function createPacketStore(dbPath, {
       AND UPPER(resolved_path) LIKE ?
   `);
   const selectLinkRows = db.prepare(`
-    SELECT hash, observed_at, snr, resolved_path
+    SELECT hash, observed_at, payload_type, path_hash_bytes, resolved_path,
+      CASE WHEN payload_type = 9 THEN decoded_json END AS decoded_json
     FROM packet_routes
     WHERE observed_at >= ? AND observed_at <= ?
       AND UPPER(resolved_path) LIKE ?
@@ -277,12 +289,13 @@ export function createPacketStore(dbPath, {
         0
       ) AS hops
       FROM packet_routes
-      WHERE observed_at >= ? AND observed_at <= ?
+      WHERE observed_at >= ? AND observed_at < ?
     )
     WHERE hops > 0
   `);
   const healthRowsAll = db.prepare(`
-    SELECT hash, observed_at, snr, resolved_path
+    SELECT hash, observed_at, payload_type, path_hash_bytes, resolved_path,
+      CASE WHEN payload_type = 9 THEN decoded_json END AS decoded_json
     FROM packet_routes
     WHERE observed_at >= ? AND observed_at <= ?
       AND COALESCE(path_hash_bytes, 0) >= ?
@@ -291,7 +304,8 @@ export function createPacketStore(dbPath, {
     ORDER BY observed_at ASC
   `);
   const healthRowsPrimary = db.prepare(`
-    SELECT hash, observed_at, snr, resolved_path
+    SELECT hash, observed_at, payload_type, path_hash_bytes, resolved_path,
+      CASE WHEN payload_type = 9 THEN decoded_json END AS decoded_json
     FROM packet_routes
     WHERE observed_at >= ? AND observed_at <= ?
       AND COALESCE(path_hash_bytes, 0) >= ?
@@ -351,11 +365,11 @@ export function createPacketStore(dbPath, {
       const duration = Date.now() - startedAt;
       if (duration > 250) console.warn(`Slow DB prune ${duration} ms`);
     },
-    querySince: (sinceMs, limit = 4000, untilMs = null) => {
+    querySince: (sinceMs, limit = 4000, untilMs = null, cursorId = Number.MAX_SAFE_INTEGER) => {
       const startedAt = Date.now();
       const selected = untilMs == null
         ? selectSince.all(Math.floor(sinceMs), Math.floor(limit))
-        : selectRange.all(Math.floor(sinceMs), Math.floor(untilMs), Math.floor(limit));
+        : selectRange.all(Math.floor(sinceMs), Math.floor(untilMs), cursorId, Math.floor(limit));
       const rows = selected.map((row) => ({
         ...row,
         resolved_path: safeArray(row.resolved_path),
@@ -379,6 +393,7 @@ export function createPacketStore(dbPath, {
       const snrValues = [];
       for (const row of selectLinkRows.iterate(since, until, `%${from}%`, `%${to}%`)) {
         const path = safeArray(row.resolved_path).map((hop) => String(hop || "").toUpperCase());
+        const samples = traceSamples(row);
         for (let index = 0; index + 1 < path.length; index += 1) {
           const left = path[index];
           const right = path[index + 1];
@@ -387,7 +402,7 @@ export function createPacketStore(dbPath, {
           else continue;
           observations += 1;
           if (row.hash) hashes.add(row.hash);
-          if (row.snr != null && Number.isFinite(Number(row.snr))) snrValues.push(Number(row.snr));
+          if (Number.isFinite(samples[index + 1])) snrValues.push(samples[index + 1]);
           const observedAt = Number(row.observed_at);
           if (Number.isFinite(observedAt)) {
             firstAt = firstAt == null ? observedAt : Math.min(firstAt, observedAt);
@@ -460,6 +475,8 @@ export function createPacketStore(dbPath, {
       const round = (value, digits = 2) => (
         Number.isFinite(value) ? Number(value.toFixed(digits)) : null
       );
+      const oldest = oldestRow.get().oldest;
+      const availableFrom = oldest == null || oldest > until ? null : Math.max(since, oldest);
       const span = until - since;
       const primaryOnly = options.types === "primary";
       const minHashBytes = Math.max(1, Math.min(3, Math.floor(Number(options.minHashBytes) || 1)));
@@ -477,6 +494,8 @@ export function createPacketStore(dbPath, {
             ? 3_600_000
             : 6 * 3_600_000;
       const bucketCount = Math.max(1, Math.ceil(span / bucketMs));
+      const firstBucket = availableFrom == null ? bucketCount : Math.min(bucketCount - 1, Math.floor((availableFrom - since) / bucketMs));
+      const coveredBuckets = Math.max(0, bucketCount - Math.min(bucketCount, firstBucket));
       const startedAt = Date.now();
       const links = new Map();
       let packets = 0;
@@ -488,9 +507,9 @@ export function createPacketStore(dbPath, {
         if (!Number.isFinite(observedAt) || observedAt < since || observedAt > until) continue;
         const bucket = Math.min(bucketCount - 1, Math.max(0, Math.floor((observedAt - since) / bucketMs)));
         const half = observedAt - since < span / 2 ? 0 : 1;
-        const rawSnr = Number(row.snr);
-        const snr = row.snr != null && Number.isFinite(rawSnr) ? rawSnr : null;
+        if (options.sizes && !options.sizes.includes(row.path_hash_bytes)) continue;
         let packetHasEdge = false;
+        const samples = traceSamples(row);
         for (let index = 0; index + 1 < path.length; index += 1) {
           const left = path[index];
           const right = path[index + 1];
@@ -504,7 +523,6 @@ export function createPacketStore(dbPath, {
               observations: 0,
               hashes: new Set(),
               buckets: new Set(),
-              bucketCounts: new Map(),
               firstAt: null,
               lastAt: null,
               snrSum: 0,
@@ -521,9 +539,9 @@ export function createPacketStore(dbPath, {
           link.observations += 1;
           if (row.hash) link.hashes.add(String(row.hash).toLowerCase());
           link.buckets.add(bucket);
-          link.bucketCounts.set(bucket, (link.bucketCounts.get(bucket) || 0) + 1);
           link.halfObs[half] += 1;
-          if (snr != null) {
+          const snr = samples[index + 1];
+          if (Number.isFinite(snr)) {
             link.snrSum += snr;
             link.snrCount += 1;
             link.snrMin = Math.min(link.snrMin, snr);
@@ -580,12 +598,12 @@ export function createPacketStore(dbPath, {
             if (!maxGap || gap.durationMs > maxGap.durationMs) maxGap = gap;
           }
         }
-        const continuity = bucketIds.length / bucketCount;
+        const continuity = bucketIds.length / Math.max(1, coveredBuckets);
         const snrAvg = link.snrCount ? link.snrSum / link.snrCount : null;
-        const snrDelta = link.halfSnrCount[0] >= minSnrSamples && link.halfSnrCount[1] >= minSnrSamples
+        const snrDelta = firstBucket === 0 && link.halfSnrCount[0] >= minSnrSamples && link.halfSnrCount[1] >= minSnrSamples
           ? link.halfSnrSum[1] / link.halfSnrCount[1] - link.halfSnrSum[0] / link.halfSnrCount[0]
           : null;
-        const activityRatio = link.halfObs[0] >= activityMinHalf && link.halfObs[1] >= activityMinHalf
+        const activityRatio = firstBucket === 0 && link.halfObs[0] >= activityMinHalf && link.halfObs[1] >= activityMinHalf
           ? link.halfObs[1] / link.halfObs[0]
           : null;
         const entry = {
@@ -594,7 +612,7 @@ export function createPacketStore(dbPath, {
           observations: link.observations,
           uniqueHashes: link.hashes.size,
           buckets: bucketIds.length,
-          bucketCount,
+          bucketCount: coveredBuckets,
           continuity: round(continuity, 4),
           gapCount: gaps.length,
           maxGapMs: maxGap?.durationMs || 0,
@@ -648,6 +666,8 @@ export function createPacketStore(dbPath, {
         || right.maxGapMs - left.maxGapMs
         || right.observations - left.observations
       ));
+      if (options.order === "traffic") linkRows.sort((a, b) => b.observations - a.observations);
+      if (options.order === "snr") linkRows.sort((a, b) => b.snr.samples - a.snr.samples);
       outageRows.sort((left, right) => right.durationMs - left.durationMs || right.missingBuckets - left.missingBuckets);
       anomalyRows.sort((left, right) => (
         right.observations - left.observations
@@ -661,7 +681,10 @@ export function createPacketStore(dbPath, {
       return {
         bucketMs,
         bucketCount,
+        availableFrom,
+        coveredBuckets,
         filters: {
+          ...(options.sizes ? { sizes: options.sizes } : {}),
           types: primaryOnly ? "primary" : "all",
           minHashBytes,
         },
@@ -674,7 +697,7 @@ export function createPacketStore(dbPath, {
           activityChangeRatio,
           activityMinHalfObservations: activityMinHalf,
           rules: {
-            continuity: "observed_buckets / bucket_count",
+            continuity: "observed_buckets / covered_buckets",
             outage: "missing_consecutive_buckets_between_observations_and_to_window_end",
             snrChange: "abs(second_half_avg_db - first_half_avg_db) >= snrDeltaDb",
             activityChange: "second_half_count / first_half_count >= activityChangeRatio or <= 1 / activityChangeRatio",
@@ -684,6 +707,7 @@ export function createPacketStore(dbPath, {
           packets,
           observations: totalObservations,
           links: linkRows.length,
+          measuredLinks: linkRows.filter(link => link.snr.samples > 0).length,
           linksWithGaps: linkRows.filter((link) => link.gapCount > 0).length,
           outages: outageRows.length,
           anomalies: anomalyRows.length,

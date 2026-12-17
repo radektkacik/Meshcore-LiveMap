@@ -8,7 +8,13 @@ function healthOptions(url, { limit = 50 } = {}) {
   const rawLimit = url.searchParams.get("limit");
   const limitParam = rawLimit == null || rawLimit === "" ? NaN : Number(rawLimit);
   const rowLimit = Number.isFinite(limitParam) ? Math.min(1000, Math.max(1, Math.floor(limitParam))) : limit;
-  return { types, minHashBytes, minObservations, limit: rowLimit };
+  const order = url.searchParams.get("order");
+  const sizes = url.searchParams.get("sizes");
+  return {
+    types, minHashBytes, minObservations, limit: rowLimit,
+    ...(["traffic", "snr"].includes(order) ? { order } : {}),
+    ...(sizes != null ? { sizes: [1, 2, 3].filter(size => sizes.split(",").includes(String(size))) } : {}),
+  };
 }
 
 export function createPacketRoutes(runtime, enforceReadRate) {
@@ -72,15 +78,21 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
       const since = Number.isFinite(sinceParam) ? sinceParam : Date.now() - 24 * 60 * 60 * 1000;
       const limit = Number.isFinite(limitParam) ? Math.min(Math.max(1, Math.floor(limitParam)), 20_000) : 4_000;
-      const rows = packetStore.querySince(since, limit + 1, Number.isFinite(untilParam) ? untilParam : null);
+      const page = url.searchParams.get("page") === "1" && Number.isFinite(untilParam);
+      const cursor = Number(url.searchParams.get("cursor"));
+      const rows = page
+        ? await (runtime.analytics ?? packetStore).querySince(since, limit + 1, untilParam,
+            Number.isSafeInteger(cursor) && cursor > 0 ? cursor - 1 : Number.MAX_SAFE_INTEGER)
+        : packetStore.querySince(since, limit + 1, Number.isFinite(untilParam) ? untilParam : null);
       const truncated = rows.length > limit;
       if (truncated) rows.pop();
+      const next = page && truncated ? { until: rows.at(-1).observed_at, cursor: rows.at(-1).cursor_id } : undefined;
       const packets = rows.map(historyRowToPacket);
       response.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
       });
-      response.end(JSON.stringify({ count: packets.length, packets, since, truncated, ...(Number.isFinite(untilParam) ? { until: untilParam } : {}) }));
+      response.end(JSON.stringify({ count: packets.length, packets, since, truncated, next, ...(Number.isFinite(untilParam) ? { until: untilParam } : {}) }));
       return;
     },
 
@@ -91,12 +103,12 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       }
       if (!enforceReadRate(request, response)) return;
       const hoursParam = url.searchParams.has("hours") ? Number(url.searchParams.get("hours")) : NaN;
-      const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1 / 60, hoursParam)) : 24;
+      const hours = Number.isFinite(hoursParam) ? Math.min(744, Math.max(1 / 3_600_000, hoursParam)) : 24;
       const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
       const now = Date.now();
-      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : now;
+      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : Math.floor(now / 30_000) * 30_000;
       const since = until - Math.round(hours * 3_600_000);
-      const packets = packetStore.overview(since, until);
+      const packets = await (runtime.analytics ?? packetStore).overview(since, until);
       const health = typeof healthPayload === "function" ? healthPayload() : null;
       const resources = health ? {
         mqtt: {
@@ -113,6 +125,7 @@ export function createPacketRoutes(runtime, enforceReadRate) {
         until,
         hours,
         packets,
+        oldest: packetStore.oldest?.() ?? null,
         ...(resources ? { resources } : {}),
       });
       return;
@@ -128,9 +141,9 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1 / 60, hoursParam)) : 24;
       const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
       const now = Date.now();
-      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : now;
+      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : Math.floor(now / 30_000) * 30_000;
       const since = until - Math.round(hours * 3_600_000);
-      const health = packetStore.networkHealth(since, until, healthOptions(url));
+      const health = await (runtime.analytics ?? packetStore).networkHealth(since, until, healthOptions(url));
       if (!health) {
         sendJson(response, 400, { error: "Neplatný časový rozsah sítě." });
         return;
@@ -162,7 +175,7 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       }
       const start = Math.floor(from);
       const end = Math.floor(to);
-      const health = packetStore.networkHealth(start, end, healthOptions(url, { limit: 500 }));
+      const health = await (runtime.analytics ?? packetStore).networkHealth(start, end, healthOptions(url, { limit: 500 }));
       if (!health) {
         sendJson(response, 400, { error: "Neplatný časový rozsah reportu." });
         return;

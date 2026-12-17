@@ -71,7 +71,7 @@ import { bindPacketHistory } from "./packet-history-controller.js";
 import { createLosController } from "./los-controller.js";
 import { createCoverageController } from "./coverage-controller.js";
 import { createLinkAnalyticsController } from "./link-analytics-controller.js";
-import { createActivityMapLayer } from "./activity-map-layer.js";
+import { createActivityMapController } from "./activity-map-controller.js";
 import { createHistoryPlaybackController } from "./history-playback-controller.js";
 import {
   isNewNode,
@@ -542,83 +542,9 @@ const {
 } = createMapLayers({ L, map });
 elements.observersToggle.checked = state.showObservers;
 if (state.showObservers) setObserverLayerVisible(true);
-let activityMapLayer = null;
-let activityMapLinks = [];
-let activityMapLinksLoadedAt = 0;
-let activityMapLinksPromise = null;
-async function loadActivityMapLinks() {
-  if (activityMapLinksLoadedAt && Date.now() - activityMapLinksLoadedAt < 120_000) return;
-  if (activityMapLinksPromise) return activityMapLinksPromise;
-  activityMapLinksPromise = getJson("/api/network-health?hours=24&limit=500")
-    .then((data) => {
-      activityMapLinks = Array.isArray(data.links) ? data.links : [];
-      activityMapLinksLoadedAt = Date.now();
-      activityMapLayer?.setLinks(activityMapLinks);
-    })
-    .catch((error) => console.error("Spoje mapy aktivity se nepodařilo načíst", error))
-    .finally(() => {
-      activityMapLinksPromise = null;
-    });
-  return activityMapLinksPromise;
-}
-const analyticsMapBlock = document.querySelector("#analytics-map-block");
-if (analyticsMapBlock) {
-  analyticsMapBlock.hidden = false;
-  const title = analyticsMapBlock.querySelector("legend");
-  const group = analyticsMapBlock.querySelector(".filter-chips");
-  const note = analyticsMapBlock.querySelector("#analytics-map-note");
-  if (title) title.textContent = t("activityMap.title");
-  if (group) group.setAttribute("aria-label", t("activityMap.title"));
-  const modeLabels = {
-    "": "activityMap.off",
-    traffic: "activityMap.traffic",
-    nodes: "activityMap.nodes",
-    observers: "activityMap.observers",
-    links: "activityMap.links",
-    snr: "activityMap.snr",
-    telemetry: "activityMap.telemetry",
-    growth: "activityMap.growth",
-  };
-  const modeButtons = [...analyticsMapBlock.querySelectorAll("[data-analytics-mode]")];
-  for (const button of modeButtons) {
-    button.textContent = t(modeLabels[button.dataset.analyticsMode] || "activityMap.off");
-  }
-  if (note) note.textContent = t("activityMap.note");
-  activityMapLayer = createActivityMapLayer({
-    L,
-    map,
-    state,
-    observerPosition,
-    observerHealth,
-    now: nowMs,
-    onSummary: ({ mode, count, maxWeight }) => {
-      if (!note) return;
-      if (!mode) note.textContent = t("activityMap.note");
-      else if (!count) note.textContent = t("activityMap.empty");
-      else if (mode === "links") note.textContent = t("activityMap.summaryLinks", { count: formatNumber(count), max: formatNumber(maxWeight) });
-      else if (mode === "snr") note.textContent = t("activityMap.summarySnr", { count: formatNumber(count) });
-      else if (mode === "telemetry") note.textContent = t("activityMap.summaryTelemetry", { count: formatNumber(count) });
-      else if (mode === "growth") note.textContent = t("activityMap.summaryGrowth", { count: formatNumber(count) });
-      else note.textContent = t("activityMap.summary", {
-        count: formatNumber(count),
-        max: formatNumber(maxWeight),
-      });
-    },
-  });
-  activityMapLayer.setLinks(activityMapLinks);
-  for (const button of modeButtons) {
-    button.addEventListener("click", () => {
-      for (const candidate of modeButtons) {
-        const active = candidate === button;
-        candidate.classList.toggle("active", active);
-        candidate.setAttribute("aria-pressed", String(active));
-      }
-      const mode = button.dataset.analyticsMode || "";
-      activityMapLayer.setMode(mode);
-      if (mode === "links" || mode === "snr") void loadActivityMapLinks();
-    });
-  }
-}
+const activityMapLayer = createActivityMapController({
+  L, map, state, observerPosition, observerHealth, nowMs, getJson,
+});
 const nodeLabelLayerController = createNodeLabelLayer({
   L,
   map,
@@ -3398,6 +3324,13 @@ function routeRecord(packet, path, points, hashBytes, id, versionId, createdAt, 
   };
 }
 
+function archivedRoutePoints(packet, path, hashBytes, resolved) {
+  const stored = resolved ? historyRoutePoints(packet, hashBytes) : [];
+  if (routeSegments(stored).length) return stored;
+  const inferred = packetPoints(packet, path, hashBytes);
+  return routeSegments(inferred).length ? inferred : null;
+}
+
 async function historyRoutesFromPackets(packets) {
   const pendingPrefixes = new Set();
   for (const packet of packets) {
@@ -3413,9 +3346,8 @@ async function historyRoutesFromPackets(packets) {
     const hashBytes = packetPathHashBytes(packet, path);
     if (!path.length) continue;
     const resolved = Array.isArray(packet.resolved_path) ? packet.resolved_path : [];
-    let points = resolved.some(Boolean) ? historyRoutePoints(packet, hashBytes) : [];
-    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
-    if (!routeSegments(points).length) continue;
+    const points = archivedRoutePoints(packet, path, hashBytes, resolved.some(Boolean));
+    if (!points) continue;
     const id = `${packet.hash || packet.id}:${packet.observer_id || "history"}`;
     routes.push(routeRecord(
       packet,
@@ -4149,9 +4081,8 @@ async function archiveRoutesFromPackets(packetsData, { token } = {}) {
   if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true, token });
   const routes = new Map();
   for (const { hashBytes, packet, path, resolved } of packets) {
-    let points = resolved ? historyRoutePoints(packet, hashBytes) : [];
-    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
-    if (!routeSegments(points).length) continue;
+    const points = archivedRoutePoints(packet, path, hashBytes, resolved);
+    if (!points) continue;
     const observedAt = routeTimestamp(packet, 0);
     const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
     routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
@@ -4202,15 +4133,17 @@ async function loadArchiveWindow(windowMs, requestId) {
   const start = perf.routes?.start();
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
   const range = state.customRouteRange;
+  const end = nowMs();
   const query = range
     ? `since=${range.from}&until=${range.to}&limit=${archivePacketLimit(windowMs)}`
-    : archiveQuery(windowMs, nowMs());
+    : archiveQuery(windowMs, end);
   const data = await getJson(`/api/history?${query}`);
   if (range && data.until !== range.to) throw new Error(t("preview.customUnavailable"));
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = await archiveRoutesFromPackets(data.packets || [], { token: start });
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs || state.playbackActive) return;
+  if (!range) historyPlayback?.refresh(windowMs, end);
   // Older backends lack truncation metadata. Treat a full page as potentially incomplete.
   state.archiveTruncated = data.truncated ?? (data.packets?.length >= archivePacketLimit(windowMs));
   state.archiveRoutes.clear();
@@ -5144,18 +5077,22 @@ document.addEventListener("click", (event) => {
   showNodeNeighborsOnMap(node);
 }, true);
 
-async function loadExportArchiveRangeRoutes(range) {
-  const limit = 20_000;
-  const data = await getJson(`/api/history?since=${range.from}&until=${range.to}&limit=${limit}`);
-  if (data.until !== range.to) throw new Error(t("preview.customUnavailable"));
-  const routes = await historyRoutesFromPackets(data.packets || []);
-  return {
-    routes,
-    truncated: data.truncated ?? ((data.packets?.length || 0) >= limit),
-  };
+async function loadExportArchiveRangeRoutes(range, filter) {
+  const routes = [];
+  let until = range.to;
+  let cursor = "";
+  while (true) {
+    const data = await getJson(`/api/history?since=${range.from}&until=${until}&limit=5000&page=1&cursor=${cursor}`);
+    if (data.until !== until) throw new Error(t("preview.customUnavailable"));
+    routes.push(...filter(await historyRoutesFromPackets(data.packets || [])));
+    if (routes.length > 20_000 || !data.next) {
+      return { routes: routes.slice(0, 20_000), truncated: routes.length > 20_000 || data.truncated };
+    }
+    ({ until, cursor } = data.next);
+  }
 }
 
-const markExportSeen = registerFeatureNotice("meshcorePreviewExportSeen", document.querySelector("#export-new-dot"));
+const markExportSeen = registerFeatureNotice("meshcorePreviewExportSeen", document.querySelector("#export-new-dot"), document.querySelector("#hud-feature-dot"));
 
 const exportController = createExportController({
   state,

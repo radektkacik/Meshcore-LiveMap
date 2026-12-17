@@ -79,17 +79,12 @@ export function createExportController({
     return String(elements.exportSearch?.value || "").trim().toLowerCase();
   }
 
-  function nodeHashBytes(node) {
-    const size = Math.max(Number(node.hash_size) || 0, Number(node.multi_byte_max_hash_size) || 0);
-    return size || 1;
-  }
-
   function hashMatches(hashBytes) {
     const mode = elements.exportHash?.value || "map";
     if (mode === "all") return true;
     if (mode === "map") {
       const allowed = state.allowedHashBytes;
-      if (!allowed || !allowed.size || (allowed.has(1) && allowed.has(2) && allowed.has(3))) return true;
+      if (!allowed || (allowed.has(1) && allowed.has(2) && allowed.has(3))) return true;
       return allowed.has(Number(hashBytes));
     }
     return Number(hashBytes) >= Number(mode);
@@ -124,7 +119,6 @@ export function createExportController({
     return [...state.nodeByKey.values()].filter((node) => (
       validCoords(node.lat, node.lon)
       && (role === "all" || (node.role || "unknown") === role)
-      && hashMatches(nodeHashBytes(node))
       && matchesSearch([node.name, node.public_key, shortNodePrefix(node)], query)
     ));
   }
@@ -367,11 +361,18 @@ export function createExportController({
     if (!range) throw new RangeError("range");
     const types = typesMode();
     const minHashBytes = reportHashMinimum();
+    const sizes = elements.exportHash?.value === "map" && state.allowedHashBytes
+      ? "&sizes=" + [...state.allowedHashBytes].join(",") : "";
     const report = await getJson(
-      `/api/network-report?from=${range.from}&to=${range.to}&types=${types}&minHashBytes=${minHashBytes}`,
+      `/api/network-report?from=${range.from}&to=${range.to}&types=${types}&minHashBytes=${minHashBytes}${sizes}`,
     );
+    const note = [
+      report.coveredBuckets < report.bucketCount && t("archive.partial"),
+      Object.values(report.truncated || {}).some(Boolean) && t("report.partial"),
+    ].filter(Boolean).join(" ");
     if (format === "json") {
       return {
+        note,
         mime: "application/json",
         name: exportFileName("report", "json"),
         text: JSON.stringify(report, null, 2),
@@ -380,6 +381,7 @@ export function createExportController({
     return {
       mime: "text/csv;charset=utf-8",
       name: exportFileName("report", "csv"),
+      note,
       text: networkReportCsv(report, nodeKeyName),
     };
   }
@@ -394,7 +396,9 @@ export function createExportController({
     return exportableRouteList().length;
   }
 
+  let exporting = false;
   function updateExportSummary() {
+    if (exporting) return;
     const dataset = elements.exportDataset.value || "nodes";
     const format = elements.exportFormat.value || "geojson";
     if (dataset === "report") {
@@ -421,7 +425,7 @@ export function createExportController({
       elements.exportSummary.textContent = t("export.routesReady", {
         from: formatDateTime(range.from),
         to: formatDateTime(range.to),
-      });
+      }) + " " + t("export.limitNote");
       elements.exportDownload.disabled = false;
       return;
     }
@@ -544,12 +548,17 @@ export function createExportController({
   elements.exportDownload.addEventListener("click", async () => {
     const dataset = elements.exportDataset.value;
     const format = elements.exportFormat.value;
+    if (exporting) return;
+    exporting = true;
+    const controls = elements.exportDialog.querySelectorAll("input:enabled, select:enabled");
+    for (const control of controls) control.disabled = true;
     let note = "";
     elements.exportDownload.disabled = true;
     try {
       let payload;
       if (dataset === "report") {
         payload = await buildReportPayload(format);
+        note = payload.note;
       } else if (dataset === "routes" && exportRangeValue() !== "map") {
         const range = resolveExportRange();
         if (!range) {
@@ -557,8 +566,8 @@ export function createExportController({
           return;
         }
         if (typeof loadArchiveRangeRoutes !== "function") throw new Error("Chybí načítač archivních tras.");
-        const loaded = await loadArchiveRangeRoutes(range);
-        const routes = filterRouteList(Array.isArray(loaded?.routes) ? loaded.routes : []);
+        const loaded = await loadArchiveRangeRoutes(range, filterRouteList);
+        const routes = loaded.routes;
         payload = buildExportPayload("routes", format, routes);
         if (loaded?.truncated) note = t("export.truncated");
       } else {
@@ -568,11 +577,14 @@ export function createExportController({
         elements.exportSummary.textContent = t("export.empty");
         return;
       }
+      if (note && !window.confirm(note + " " + elements.exportDownload.textContent.trim() + "?")) return;
       downloadTextFile(payload.name, payload.text, payload.mime);
     } catch (error) {
       console.error("Export se nepodařilo vytvořit", error);
       note = error instanceof RangeError ? t("export.rangeInvalid") : t("export.failed");
     } finally {
+      exporting = false;
+      for (const control of controls) control.disabled = false;
       updateExportSummary();
       if (note) elements.exportSummary.textContent = note;
     }

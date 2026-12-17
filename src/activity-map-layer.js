@@ -1,4 +1,5 @@
 import { formatDate, formatDecimal, formatNumber, t } from "./i18n.js";
+import { escapeHtml } from "../html.mjs";
 import { validCoords } from "./node-model.js";
 
 export const ACTIVITY_MAP_MODES = ["traffic", "nodes", "observers", "links", "snr", "telemetry", "growth"];
@@ -154,8 +155,8 @@ export function buildActivityMapItems({
     const current = Number(now);
     for (const node of nodes) {
       if (!validCoords(node?.lat, node?.lon)) continue;
-      const firstSeen = Date.parse(node.first_seen || 0);
-      if (!Number.isFinite(firstSeen) || firstSeen <= 0 || !Number.isFinite(current)) continue;
+      const firstSeen = Date.parse(node.first_seen || "");
+      if (!Number.isFinite(firstSeen) || firstSeen <= 0 || firstSeen > current || !Number.isFinite(current)) continue;
       const ageDays = Math.max(0, (current - firstSeen) / DAY_MS);
       const weight = Math.max(1, 31 - Math.min(30, Math.floor(ageDays)));
       const color = ageDays <= 7 ? "#078e62" : ageDays <= 30 ? "#d18a1f" : "#246fc4";
@@ -224,7 +225,7 @@ export function createActivityMapLayer({
           opacity: 0.3 + item.ratio * 0.55,
           interactive: true,
         })
-          .bindTooltip(`${item.label} · ${item.detail}`, {
+          .bindTooltip(escapeHtml(`${item.label} · ${item.detail}`), {
             className: "node-tooltip",
             direction: "top",
             sticky: true,
@@ -244,7 +245,7 @@ export function createActivityMapLayer({
         fillOpacity: telemetry ? 0.82 : 0.16 + item.ratio * 0.34,
         interactive: true,
       })
-        .bindTooltip(`${item.label} · ${item.detail}`, {
+        .bindTooltip(escapeHtml(`${item.label} · ${item.detail}`), {
           className: "node-tooltip",
           direction: "top",
           sticky: true,
@@ -256,7 +257,8 @@ export function createActivityMapLayer({
   }
 
   return {
-    setMode(nextMode) {
+    setMode(nextMode, nextLinks = links) {
+      links = nextLinks;
       mode = ACTIVITY_MAP_MODES.includes(nextMode) ? nextMode : "";
       render();
     },
