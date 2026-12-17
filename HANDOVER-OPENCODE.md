@@ -55,4 +55,6 @@ Provedené ověření beta nasazení `20261217T132209Z` (build `20261217-1322-db
 
 Provedené ověření zvětšení písma panelu Statistiky (commit `a8e1e22`, lokálně): `npm run check` (378 testů, 375 úspěšných, 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e` (63/63 scénářů Chromium); E2E hlídá minimální velikost textu Zdraví sítě a šířku panelu.
 
+Provedené ověření observerů jako oranžového kolečka (commit `1ee5a38`, lokálně): `observerPane` je pod nody (z-index 590 vs markerPane 600), přesný observer má pod nodem oranžový kruh s tenkým obrysem (váha 1,4 px), přibližný oranžový čárkovaný kruh (1,5 px). Klik na kolečko mimo node otevře popup observera přes mapový fallback; po načtení nodů se pozice observerů znovu přepočítají. Unit testy `test/observer-map-layer.test.mjs` a `test/map-layers.test.mjs` prošly; po finální změně váhy obrysu je potřeba ještě potvrdit plný `npm run check` a `npm run test:e2e`.
+
 Před případným commitem spusť projektové kontroly vyžadované v `AGENTS.md`; další krok jsou body 54–59 (kompatibilita nastavení, zálohy/rollback, dokumentace, ověření celku a vydání 2.0). Nepublikuj tajemství, nenasazuj bez výslovného souhlasu uživatele a neměň produkci ani VPS bez schválení.
