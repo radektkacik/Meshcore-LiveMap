@@ -8,7 +8,7 @@ Větev byla sloučena do `main` (fast-forward) a je synchronizovaná s `integrat
 
 ## Nasazená beta a lokální Preview
 
-Poslední zaznamenané beta i produkční nasazení je frontend `20261217-1617-0c1ebe2` (commit `0c1ebe2`), release `20261217T161759Z`, bez restartu. Předchozí vydání 2.0: produkce `20261217-1430-ecfc1aa` (release `20261217T143054Z`, plné nasazení `20261217T142848Z`), beta `20261217-1431-ecfc1aa` (release `20261217T143129Z`). Obě prostředí mají výchozí 2.0 rozhraní a Zimní mapu; původní rozhraní je v Nastavení. Veřejný health `ok`, MQTT připojené, opravené CSS pravidlo ověřeno v nasazeném assetu. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
+Poslední zaznamenané beta i produkční nasazení je frontend `20261217-1708-ebed910` (commit `ebed910`), release `20261217T170850Z`, bez restartu. Předchozí opravený build 2.0: `20261217-1617-0c1ebe2` (release `20261217T161759Z`); původní vydání 2.0: produkce `20261217-1430-ecfc1aa` (release `20261217T143054Z`, plné nasazení `20261217T142848Z`), beta `20261217-1431-ecfc1aa` (release `20261217T143129Z`). Obě prostředí mají výchozí 2.0 rozhraní a Zimní mapu; původní rozhraní je v Nastavení. Veřejný health `ok`, MQTT připojené, opravené CSS pravidlo ověřeno v nasazeném assetu. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
 
 Vlastní časové období je na betě dostupné včetně backendu (`/api/history` přijímá `until`, SQLite filtruje před limitem). Lokální dev server lze spustit z kořene projektu:
 
@@ -73,3 +73,6 @@ Před vydáním byla pořízena ruční produkční záloha `/opt/meshcore-live-
 
 
 Oprava po vydání 2.0 (`0c1ebe2`, build `20261217-1617-0c1ebe2`): novinkové tečky u tlačítek Nody a Statistiky se nyní skryjí hned po otevření příslušného panelu (spolu s vnitřními tečkami panelu) a stav se uloží do `meshcoreNodeListRegionSeen` / `meshcore.usefulnessChangeSeen`. Ověřeno `npm run check` (383 testů / 380 úspěšných / 3 přeskočené, 6/6 deploy testů, build), E2E testy (68/68) a živým ověřením na produkci; nasazeno na produkci i betu frontendem bez restartu.
+
+
+Oprava vrstvy Telemetrie (`ebed910`, build `20261217-1708-ebed910`): kolečka režimu Telemetrie v Mapě aktivity byla kvůli stejné velikosti a vrstvě pod markery nodů zcela zakrytá. Nyní se kreslí v `activityMapPane` (z-index 610) nad markery nodů, ostatní režimy zůstávají pod nimi. Ověřeno `npm run check` (384 testů / 381 úspěšných / 3 přeskočené, 6/6 deploy testů, build), cílenými E2E testy a živě na produkci (Telemetrie aktivní, 120 nodů, canvas v pane 610); nasazeno na produkci i betu frontendem bez restartu.

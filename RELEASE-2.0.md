@@ -7,16 +7,18 @@ Větev: `main` (commit `ecfc1aa`, předchozí produkční kód `3076aa1`)
 
 | Prostředí | URL | Release | Build | Commit |
 | --- | --- | --- | --- | --- |
-| Produkce | `https://mapa.meshcore.cz/` | `20261217T161759Z` (frontend oprava teček; předtím `20261217T143054Z` / plné nasazení `20261217T142848Z`) | `20261217-1617-0c1ebe2` | `0c1ebe2` |
-| Beta | `https://mapa.meshcore.cz/beta/` | `20261217T161759Z` (frontend oprava teček; předtím plné nasazení `20261217T143129Z`) | `20261217-1617-0c1ebe2` | `0c1ebe2` |
+| Produkce | `https://mapa.meshcore.cz/` | `20261217T170850Z` (frontend oprava Telemetrie; předtím `20261217T161759Z` / `20261217T143054Z` / plné nasazení `20261217T142848Z`) | `20261217-1708-ebed910` | `ebed910` |
+| Beta | `https://mapa.meshcore.cz/beta/` | `20261217T170850Z` (frontend oprava Telemetrie; předtím `20261217T161759Z` / plné nasazení `20261217T143129Z`) | `20261217-1708-ebed910` | `ebed910` |
 
 Produkční backend byl nejprve plně aktualizován na `3076aa1` (release
 `20261217T142848Z`, od zastavení po úspěšný probe 8,25 s), poté byl nasazen
 frontend `ecfc1aa` s výchozí Zimní mapou (release `20261217T143054Z`, bez
 restartu). Beta byla sjednocena plným nasazením na stejný kód (od zastavení po
-úspěšný probe 4,76 s). Dne 17. 12. večer byla na obě prostředí bez restartu
-nasazena frontend oprava `0c1ebe2`: novinkové tečky u Nody a Statistiky se
-skryjí už po otevření panelu a stav se uloží v prohlížeči.
+úspěšný probe 4,76 s). Dne 17. 12. večer byly na obě prostředí bez restartu
+nasazeny frontend opravy: `0c1ebe2` – novinkové tečky u Nody a Statistiky se
+skryjí už po otevření panelu a stav se uloží v prohlížeči; `ebed910` – režim
+Telemetrie v Mapě aktivity kreslí kolečka nad markery nodů, takže jsou na mapě
+vidět.
 
 ## Zálohy před nasazením
 
