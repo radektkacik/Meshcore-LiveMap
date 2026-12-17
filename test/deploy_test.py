@@ -53,6 +53,15 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(release.manifest(self.app / "dist")["build"], "old")
         self.assertTrue((self.app / "dist/assets/new.js").exists())
 
+    @patch.object(release, "probe")
+    def test_frontend_rollback_rejects_different_backend(self, probe):
+        self.deploy()
+        with patch.object(release, "run") as run:
+            with self.assertRaisesRegex(ValueError, "different backend"):
+                release.frontend(self.app, self.stage, "20261212T220100Z", "other-backend", 4174, self.release_id)
+            assert not run.called
+        self.assertEqual(release.manifest(self.app / "dist")["build"], "new")
+
     def test_restrict_sets_private_mode(self):
         path = self.root / "secret"
         path.write_text("x")

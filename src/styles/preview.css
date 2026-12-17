@@ -528,6 +528,7 @@ html[data-preview="2"] .node-detail-page[open] {
   position: fixed;
   inset: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px) var(--preview-gap) 78px auto;
   width: var(--preview-detail-width);
+  height: auto;
   max-height: none;
   margin: 0;
   overflow: hidden;

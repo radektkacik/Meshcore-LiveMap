@@ -264,9 +264,10 @@ Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.
   výskyt kategorie a překročení `SECURITY_ALERT_BURST` událostí v okně
   `SECURITY_ALERT_WINDOW_MS` pošle okamžité upozornění na Telegram.
 - Hledání v HUD prohledává nody, observery, hashe paketů (živé trasy i lokální
-  archiv) a veřejné kanály; výsledek se otevře přímo na mapě. Tlačítko Export
-  stáhne nody, observery nebo právě zobrazené trasy jako CSV (UTF-8, středník)
-  nebo GeoJSON.
+  archiv) a veřejné kanály; výsledek se otevře přímo na mapě. V Preview 2.0
+  tlačítko Export nabízí časový rozsah, filtry role / typu paketů / velikosti
+  hashe / hledání a formáty CSV, JSON a GeoJSON včetně Síťového reportu;
+  v klasickém rozhraní zůstává skryté.
 - Režim Live zobrazuje výhradně živé pakety z MQTT (SSE). Při výpadku MQTT se
   tedy nevykreslují žádné trasy — žádná zastaralá cache se nepoužívá.
 - Proti nereálným trasám: u přímých tras (`Direct`, `TransportDirect`) se
@@ -353,6 +354,38 @@ Kliknutí na metriku „Paketů/h“ otevře graf 24 h / 7 dní ze skutečných 
 Analyzeru. Server je ukládá každých 5 minut do `node-metrics.sqlite` (retence
 30 dní); mezery znamenají výpadek nebo dobu před začátkem sběru. Aktuální hodina
 je neúplná.
+
+## Preview 2.0, analytika a export
+
+Preview 2.0 je volitelná nadstavba bety (`?preview=2`, na betě i uložená v
+Nastavení); popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md).
+Klasické rozhraní zůstává výchozí a produkce uloženou volbu Preview ignoruje.
+
+- **Panely a čas:** levý panel se sbalitelnými sekcemi, ukotvený pravý detail
+  nodu/trasy/paketu, mobilní spodní panel, časová okna Živě / 15 min / 1 h /
+  6 h / 24 h / vlastní období a přehrávání historie po úsecích s pauzou,
+  krokem, rychlostí, posuvníkem a porovnáním proti předchozímu oknu.
+- **Analytika:** Přehled sítě (`/api/network-overview`), Zdraví sítě
+  (`/api/network-health` – spojitost spojů, výpadky, neobvyklé změny SNR nebo
+  aktivity s doloženým výpočtem), aktivita nodu v archivu
+  (`/api/node-activity`) a Link Analytics u sousedů (`/api/link-analytics`).
+- **Mapa aktivity:** režimy Provoz, Nody, Observeři, Spoje (hustota spojů),
+  SNR, Telemetrie a Růst sítě. Data jsou za 24 h z archivu, nodů, observerů a
+  sítě.
+- **Export a reporty:** v Preview časový rozsah (okno mapy, 1 h, 24 h, 7 dní,
+  30 dní, vlastní), filtry role, typu paketů, velikosti hashe a hledání.
+  Síťový report (CSV/JSON) přes `/api/network-report` obsahuje souhrn, spoje,
+  výpadky a anomálie; trasy lze exportovat i z jiného archivního rozsahu.
+- **Observery:** vrstva Observer je ve výchozím stavu zapnutá (`observers=0`
+  ji vypne). Přesní observeři se kreslí jako poloprůhledné oranžové kolečko
+  stejného průměru pod markerem nodu, přibližní jako čárkovaný oranžový kruh
+  s oblastí podle IATA; stav je v popupu a tooltipu.
+- **Mapové podklady:** OpenStreetMap, OSM Vector (OpenFreeMap), Zimní mapa na
+  betě se stínovaným reliéfem, vrstevnicemi a popisky výšek, OpenTopoMap a
+  satelitní snímky Esri. VersaTiles byl odstraněn a starší uložená volba se
+  bezpečně přepne na výchozí podklad.
+- **Motiv:** světlý a tmavý režim včetně Zimní mapy, nových analytických
+  panelů, exportu a přehrávání historie.
 
 ## Telemetrie (CzHealth)
 

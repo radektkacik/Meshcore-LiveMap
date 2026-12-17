@@ -91,9 +91,9 @@ pozorování observerů vést samostatně a odlišovat skutečné pozorování o
 | Bod | Úkol |
 | --- | --- |
 | 51–53 | Lokálně ověřeno: `e2e/release.spec.js` měří start a vykreslení syntetického vzorku 24 nodů / 120 archivních tras na desktopu 1440×900 a mobilu 390×844, dlouhé úlohy, rAF a dlaždice; zátěžový SSE test posílá 4 600 syntetických paketů, ověřuje limit 3 000 tras, obnovu streamu a stabilitu haldy a DOM. Referenční snímky jsou v `e2e/baseline/release-preview-1440.png` a `release-preview-390.png`. Regrese prošla (`npm run check` 378 testů / 375 úspěšných / 3 přeskočené, 5/5 deploy testů, build; `npm run test:e2e` 63/63). Po nasazení na betu `20261217-1322-dbcdf1a` ověřeny health a smoke scénáře; před vydáním zůstává delší sledování na betě s reálným provozem. |
-| 54–55 | Kompatibilita nastavení, zálohy a návrat na předchozí verzi. |
-| 56–57 | Uživatelská a technická dokumentace, ověření celku na betě. |
-| 58–59 | Schválení vydání a produkční vydání 2.0. |
+| 54–55 | Lokálně ověřeno: `test/settings-compatibility.test.mjs` hlídá stabilní `localStorage` klíče, migraci písma a Preview, fallback odebraného podkladu VersaTiles a zimní volby; E2E scénář načte kombinaci starých uložených hodnot. `test/deploy_test.py` ověřuje frontend rollback, zachování assetů, návrat při neúspěšném probe/startu včetně dat a odmítnutí rollbacku s jiným backendem. Postup zálohy, rollbacku a release checklist je v `deploy/VPS.md`. Zbývá cvičný rollback celé instance na betě před vydáním. |
+| 56–57 | Lokálně doplněno: README, `PREVIEW-2.0.md` a `deploy/VPS.md` popisují Preview 2.0, analytiku, mapu aktivity, export/reporty, observery, Zimní mapu, tmavý režim, kompatibilitu, zálohy a rollback. Opraveno scrollování ukotveného detailu nodu v Preview (E2E ověřuje výšku dialogu i scroll panelů kolečkem). Ověřeno `npm run check`, `npm run test:deploy`, `npm run test:e2e` a smoke testem na betě; zbývá křížové testování na více prohlížečích a zařízeních. |
+| 58–59 | Schválení vydání po křížovém testování na více modelech a produkční vydání 2.0. |
 
 Původní orientační cíle byly první použitelná mapa do 2,5 s, při posunu
 50 FPS na desktopu a 30 FPS na mobilu a p95 pod 250 ms pro lokální

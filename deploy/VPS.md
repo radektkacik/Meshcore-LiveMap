@@ -138,6 +138,42 @@ pro betu.
 - Databázové migrace musí být zpětně kompatibilní s daty v záloze; plný deploy
   při selhání obnoví snapshot dat.
 
+### Kontrolní seznam před vydáním 2.0
+
+1. **Čistý strom a regrese:** `git status` bez změn, `npm run check`
+   (unit testy, `test:deploy`, build) a `npm run test:e2e` včetně
+   `e2e/release.spec.js` (desktop/mobil, rAF, longtask, SSE zátěž a paměť).
+2. **Kompatibilita uložených voleb:** `node --test test/settings-compatibility.test.mjs`.
+   Ověř, že produkce ignoruje `meshcorePreviewMode`, migrace `meshcoreFontSize`
+   nemění klasický klíč, staré `meshcoreBaseLayer=versatiles` přepne na výchozí
+   podklad, `meshcoreWinterRelief` / `meshcoreWinterContours` zvládnou staré
+   hodnoty a `observers=0` vypne výchozí vrstvu observerů. E2E scénář
+   `legacy stored settings from older builds load cleanly in Preview` pokrývá
+   kombinaci starých klíčů v jednom prohlížeči.
+3. **Zálohy:** plný deploy uloží archiv `backups/<RELEASE_ID>.tar.gz` (retence
+   20, práva `600`) a snapshot dat obsahuje SQLite i WAL. Po nasazení zkontroluj
+   `ls -l backups/` a `tar -tzf backups/<RELEASE_ID>.tar.gz | head`; archiv
+   neobsahuje `.env`, `uploads/` ani `node_modules/`. `PRAGMA quick_check`
+   ověř na kopii databáze, ne na živém souboru.
+4. **Rollback:** `npm run test:deploy` ověřuje výměnu frontendu, návrat
+   `--rollback-frontend`, obnovu po neúspěšném probe i po neúspěšném startu
+   služby včetně dat a odmítnutí rollbacku s jiným backendem. Před vydáním 2.0
+   proveď na betě cvičný návrat celé instance přes
+   `/root/rollback-meshcore-stage.sh <RELEASE_ID>` (záloha z posledního
+   plného deploye), poté ověř `/api/version`, `/api/health`, MQTT a živý paket.
+   Na produkci používej `/root/rollback-meshcore.sh <RELEASE_ID>` jen se
+   schválením; `data/` se při rollbacku nemění.
+5. **Ověření celku na betě:** zkontroluj `/api/version`, `/api/health`, MQTT,
+   čerstvost nodes/stats, světlý i tmavý motiv, Zimní mapu, Preview 2.0,
+   analytické panely, export/report a reconnect SSE. Křížově otestuj desktop
+   a mobil na dostupných prohlížečích; betu a produkci sdílí `localStorage`,
+   proto při ručním testu ukládej a obnov jen konkrétní změněné klíče.
+6. **Produkční vydání:** až po schválení a úspěšném křížovém ověření spusť
+   z čisté větve `./deploy/update-vps.sh --auto` (případně `--full`), ověř
+   veřejné `/api/version` a `/api/health`, zkontroluj nový archiv v `backups/`
+   a zapiš release do `deploy/RELEASES.md` a uživatelské změny do
+   `CHANGELOG.md`.
+
 ## Kontrola po nasazení
 
 Na VPS (bez veřejného vystavení interních portů):

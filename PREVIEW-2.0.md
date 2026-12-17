@@ -43,7 +43,7 @@ přehrávání historie naváže později.
   Po výběru výsledku zůstane dotaz v hledání.
 - **Hlavní panel vlevo:** nástroje (Nody, Aktivita, Statistiky, LOS, Pokrytí,
   Export, Kniha návštěv), časové okno a sbalitelné sekce Podklad mapy,
-  Nody a zdraví, Trasy a provoz a Legenda a stav.
+  Nody a zdraví, Trasy a provoz, Analytika mapy a Legenda a stav.
 - **Pravá část:** kontextový panel pro vybraný nod, trasu nebo paket. Detail
   nodu se v preview režimu ukotví vpravo místo celoobrazovkového dialogu;
   záložky zůstávají Přehled, Fotky, Komentáře a Síť. Detail trasy a paketu se
@@ -51,7 +51,8 @@ přehrávání historie naváže později.
   levé nástroje ani časovou osu.
 - **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h, 24 h a vlastní
   období s výběrem začátku a konce. Sdílený odkaz přenáší vybrané období.
-  Přehrávání historie naváže později.
+  U archivního okna je k dispozici přehrávání historie po úsecích (pauza,
+  krok, rychlost, posuvník) a porovnání s předchozím stejně dlouhým oknem.
 
 ### Rozvržení do 700 px
 
@@ -94,12 +95,14 @@ přehrávání historie naváže později.
 | Hledání | uvnitř HUD | plovoucí pole vlevo, výsledky pod ním |
 | Stav dat | uvnitř HUD | tlačítko vpravo s rozbalovacími podrobnostmi |
 | Nástroje | mřížka tlačítek v HUD | mřížka nahoře v hlavním panelu, který otevírá logo |
-| Filtry a vrstvy | části HUD | levý panel; později správce vrstev |
+| Filtry a vrstvy | části HUD | levý panel se sbalitelnými sekcemi včetně Mapy aktivity a Zimních vrstev |
 | Seznam nodů | modální tabulka | kompaktní levý panel s volitelnou úplnou tabulkou |
 | Detail nodu | modální dialog | ukotvený pravý kontextový panel |
 | Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
 | Aktivita | plovoucí panel | pravý panel s volbami Trasy na mapě, Historie a Kanály |
+| Analytika | samostatné sekce | Přehled sítě, Zdraví sítě, aktivita nodu, Link Analytics, mapa aktivity |
+| Export | skrytý | dialog s časovým rozsahem, filtry, CSV/JSON/GeoJSON a Síťovým reportem |
 | Volba rozhraní | jen URL `?preview=2` | uložená volba v Nastavení (jen beta), rychlý návrat na výchozí UI |
 
 ## 5. Přijímací kritéria
@@ -112,5 +115,16 @@ přehrávání historie naváže později.
 - Změna jazyka, motivu a velikosti písma funguje i v preview.
 - Uložená volba Preview se aplikuje jen na betě, produkce ji ignoruje;
   přepnutí zpět na výchozí rozhraní ani migrace písma nemění klasické klíče.
-- Mobilní Preview poskytuje přístup k nástrojům i v šířce 320 px a zachová
-  rozpracované filtry při otočení telefonu.
+  - Mobilní Preview poskytuje přístup k nástrojům i v šířce 320 px a zachová
+    rozpracované filtry při otočení telefonu.
+  - Světlý i tmavý motiv, export, přehrávání historie, Zimní mapa a nové
+    analytické panely jsou čitelné; tmavý režim a kontrast hlídá E2E scénář.
+
+## 6. Stav a ověření 2.0
+
+Preview 2.0, analytika (body 39–50), export i tmavé a mobilní úpravy jsou
+nasazené na betě; podrobný stav je v [ROADMAP-2.0.md](ROADMAP-2.0.md) a
+měření v [REFACTOR.md](REFACTOR.md). Kompatibilitu uložených voleb hlídá
+`test/settings-compatibility.test.mjs` a E2E scénář starých uložených hodnot
+(včetně odebereného podkladu VersaTiles). Postup zálohy, rollbacku a
+kontrolní seznam před vydáním jsou v [deploy/VPS.md](deploy/VPS.md#kontrolní-seznam-před-vydáním-20).

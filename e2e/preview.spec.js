@@ -44,6 +44,32 @@ test("preview=0 overrides a stored preview choice without changing it", async ({
   await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
 });
 
+test("legacy stored settings from older builds load cleanly in Preview", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.addInitScript(() => {
+    localStorage.setItem("meshcoreBaseLayer", "versatiles");
+    localStorage.setItem("meshcoreFontSize", "xlarge");
+    localStorage.setItem("meshcorePreviewMode", "2");
+    localStorage.setItem("meshcoreTheme", "dark");
+    localStorage.setItem("meshcoreRouteRetentionMs", "60000");
+    localStorage.setItem("meshcoreShowNodeLabels", "true");
+  });
+  await map.goto(base + "?anim=canvas");
+  await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  await expect(map.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(map.locator("html")).toHaveAttribute("data-font-size", "xxlarge");
+  await expect(map.locator("#font-size-select")).toHaveValue("xxlarge");
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
+  await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
+  await expect(map.locator('#base-layer-buttons [data-layer="versatiles"]')).toHaveCount(0);
+  await expect(map.locator("#observers-toggle")).toBeChecked();
+  await map.goto(base + "?preview=0&anim=canvas");
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
+  await expect(map.locator('#base-layer-buttons [data-layer="versatiles"]')).toHaveCount(0);
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
+});
+
 test("activity map switches traffic and node intensity modes", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.goto(base + "?preview=2&anim=canvas");
@@ -750,6 +776,36 @@ test("preview docks route and packet details in the right context panel", async 
   await expect(routeDetail).toBeVisible();
   await map.locator("#preview-context .route-popup-close").click();
   await expect(map.locator("#preview-context")).toBeHidden();
+});
+
+test("preview node detail fits the viewport and its panels scroll", async ({ map }) => {
+  await map.setViewportSize({ width: 1440, height: 520 });
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?anim=canvas&preview=2");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  await map.locator("#node-list-toggle").click();
+  await map.locator(".node-list-open").filter({ hasText: "Test Alfa" }).click();
+  const detail = map.locator("#node-detail-page");
+  await expect(detail).toBeVisible();
+  const metrics = await detail.evaluate((element) => {
+    const panels = element.querySelector(".node-detail-panels");
+    const rect = element.getBoundingClientRect();
+    return {
+      bottom: rect.bottom,
+      viewport: window.innerHeight,
+      overflowY: getComputedStyle(panels).overflowY,
+      scrollHeight: panels.scrollHeight,
+      clientHeight: panels.clientHeight,
+    };
+  });
+  expect(metrics.bottom).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.overflowY).toBe("auto");
+  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+  const panels = detail.locator(".node-detail-panels");
+  const box = await panels.boundingBox();
+  await map.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await map.mouse.wheel(0, 240);
+  await expect.poll(() => panels.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
 
 test("mobile preview switches bottom panels and keeps tools reachable in dark mode", async ({ map, app }) => {
