@@ -54,6 +54,9 @@ test("zoom selection keeps tile counts bounded", () => {
   assert.equal(chooseTerrainZoom(5), 12);
   assert.equal(chooseTerrainZoom(20), 11);
   assert.equal(chooseTerrainZoom(50), 10);
+  assert.equal(chooseTerrainZoom(200), 10);
+  const range = terrainTileRange({ lat: 49.82, lon: 15.45 }, 200, chooseTerrainZoom(200));
+  assert.ok(range.count > 0 && range.count <= 260);
 });
 
 test("flat terrain is clear in every direction", () => {

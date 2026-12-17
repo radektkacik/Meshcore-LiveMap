@@ -65,6 +65,7 @@ test("shared LOS link renders the terrain profile and switches to coverage", asy
   await expect(map.locator("#los-dialog")).toBeHidden();
   await expect(map.locator("#los-toggle")).toHaveAttribute("aria-pressed", "false");
   await expect(map.locator("#coverage-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(map.locator("#coverage-radius")).toHaveAttribute("max", "200");
 });
 
 test("coverage worker draws the synthetic terrain and clears its overlay on exit", async ({ map }) => {
