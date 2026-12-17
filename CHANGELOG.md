@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravované vydání — Odebrání podkladu VersaTiles
+- Prostředí: beta (připraveno k nasazení)
+
+- Z nabídky mapových podkladů byla odebrána VersaTiles. Zůstávají OpenStreetMap, OSM Vector (OpenFreeMap), Zimní mapa, OpenTopoMap a Satelitní. Starší uložená volba VersaTiles se bezpečně přepne na výchozí podklad a z CSP byly odstraněny domény VersaTiles.
+
 ## Připravované vydání — Exporty a reporty podle rozsahu a filtrů
 - Prostředí: beta (připraveno k nasazení)
 

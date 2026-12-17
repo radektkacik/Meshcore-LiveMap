@@ -305,7 +305,7 @@ Viditelnost trasy je pevně nastavená na 60 sekund bez postupného slábnutí; 
 uplynutí této doby se trasa odstraní okamžitě. Současně se vykresluje vždy
 nejvýše 350 nejnovějších živých tras, aby špičkový provoz nezhoršil plynulost mapy. Trasy nad tento strop zůstávají dostupné v popupu nodu.
 Podklady lze přepínat: OpenStreetMap (raster), OpenFreeMap (vektor),
-VersaTiles (vektor), OpenTopoMap a satelitní snímky Esri. Vektorové podklady se
+OpenTopoMap a satelitní snímky Esri. Vektorové podklady se
 načítají lazy přes MapLibre GL až při prvním přepnutí.
 
 Stejný paket může během floodu postupně získávat delší nebo odlišnou cestu.

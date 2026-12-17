@@ -542,6 +542,7 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(hud).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
   await expect(map.locator(".preview-layer-section")).toHaveCount(5);
+  await expect(map.locator('#base-layer-buttons [data-layer="versatiles"]')).toHaveCount(0);
   await expect(map.locator('[data-preview-layer-section="base"] summary')).toContainText("Podklad mapy");
   await expect(map.locator('[data-preview-layer-section="nodes"] #node-labels-toggle')).toBeVisible();
   await expect(map.locator('[data-preview-layer-section="routes"] #hide-routes-toggle')).toBeVisible();

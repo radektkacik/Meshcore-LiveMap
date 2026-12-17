@@ -111,6 +111,7 @@ function createHarness({ beta = true, theme = "light", settings = createSettings
 
 test("initial base layer resolves URL, stored value, beta and theme", () => {
   assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=winter"), beta: true }), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "osm");
   assert.equal(resolveInitialBaseLayer({
     params: new URLSearchParams("base=winter"), storedBase: "vector", beta: false,
   }), "vector");

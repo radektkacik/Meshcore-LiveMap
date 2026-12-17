@@ -257,13 +257,13 @@ const securityHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'",
     "base-uri 'self'",
-    "connect-src 'self' https://tiles.openfreemap.org https://tiles.versatiles.org https://challenges.cloudflare.com"
+    "connect-src 'self' https://tiles.openfreemap.org https://challenges.cloudflare.com"
       + (publicBaseUrl.endsWith("/beta") ? " https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" : ""),
     "frame-src https://challenges.cloudflare.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://tiles.openfreemap.org https://tiles.versatiles.org",
+    "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://tiles.openfreemap.org",
     "manifest-src 'self'",
     "object-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com",

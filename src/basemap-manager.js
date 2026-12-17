@@ -44,11 +44,6 @@ export const VECTOR_BASE_STYLES = {
     dark: "https://tiles.openfreemap.org/styles/dark",
     light: "https://tiles.openfreemap.org/styles/liberty",
   },
-  versatiles: {
-    attribution: '© <a href="https://versatiles.org/" target="_blank" rel="noreferrer">VersaTiles</a> © OpenStreetMap contributors',
-    dark: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
-    light: "https://tiles.versatiles.org/assets/styles/colorful/style.json",
-  },
 };
 
 function vectorStyles(hasWinter) {
