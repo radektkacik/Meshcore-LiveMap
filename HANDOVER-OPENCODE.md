@@ -4,7 +4,7 @@
 
 Projekt je v `/home/radek/Meshcore`. Komunikuj s uživatelem česky a před dalšími úpravami si přečti `AGENTS.md`. Uživatel postupně ladí opt-in rozhraní Preview 2.0 a chce pokračovat podle `ROADMAP-2.0.md`.
 
-Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v commitu `6bd9c14` a je nasazený na betě v buildu `20261217-0726-c58b662` (release `20261217T072646Z`).
+Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou větví. Pracovní strom je čistý. Změny pro body 33–34 a 37–38 (vlastní časový rozsah, typografie Preview a uložená beta volba Preview) jsou v commitu `8180e44` a nasazené na betě. Bod 39 (Přehled sítě) je v commitu `6bd9c14` a je nasazený na betě v buildu `20261217-0726-c58b662` (release `20261217T072646Z`). Bod 40 (aktivita nodu v archivu) je v lokálním commitu `66330e1` a čeká na schválení nasazení na betu.
 
 ## Nasazená beta a lokální Preview
 
@@ -23,7 +23,7 @@ VITE_BETA=1 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 - Typografie: základní menší velikost písma běžné bety zůstává dostupná v Preview jako **Normální**; Preview má vlastní klíč `meshcorePreviewFontSize`, při prvním použití převede původní `meshcoreFontSize` a klasický klíč nemění. Původní největší volba má v Preview šestou variantu `xxlarge`.
 - Roadmapa 37–38: Preview lze na betě uložit v Nastavení (`meshcorePreviewMode`, hodnoty `2` / `classic`). Produkce uloženou volbu ignoruje. Tlačítko „Zpět na výchozí rozhraní“ uloží `classic`, odstraní `preview`/`from`/`to` z URL a načte klasické UI; `?preview=0` nebo `?preview=classic` volbu jednorázově potlačí. Uložení Preview přepne rozhraní i bez parametru v adrese.
 - `CHANGELOG.md`, `PREVIEW-2.0.md`, `ROADMAP-2.0.md`, `REFACTOR.md`, `README.md` a `deploy/RELEASES.md` popisují nasazené změny. Záznam nasazení `20261217T065730Z` je v evidenci nasazení.
-- Body 39–50 jsou analytická část. Bod 39 (Přehled sítě) je hotový a nasazený v buildu `20261217-0726-c58b662`: nový blok v panelu Statistiky, backend `/api/network-overview` a agregace v `packet-store.mjs`. Další jsou body 40–50.
+- Body 39–50 jsou analytická část. Bod 39 (Přehled sítě) je hotový a nasazený v buildu `20261217-0726-c58b662`: nový blok v panelu Statistiky, backend `/api/network-overview` a agregace v `packet-store.mjs`. Bod 40 (aktivita nodu 24 h / 7 / 30 dní) je lokálně v `66330e1`; další jsou body 40 po nasazení a 41–50 (Link Analytics, přehrávání historie, Network Health, exporty).
 
 ## Ověření a navázání
 
