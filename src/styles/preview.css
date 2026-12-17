@@ -4,9 +4,8 @@ html[data-preview="2"] {
   --preview-topbar-height: 48px;
   --preview-side-width: 320px;
   --preview-detail-width: min(400px, calc(100vw - 480px));
-  --font-size-adjustment: 1.03;
   --preview-font: Manrope, system-ui, sans-serif;
-  --preview-text: max(11px, 0.84rem);
+  --preview-text: 0.8125rem;
   --preview-title: 1.125rem;
   --preview-surface: #fffefb;
   --preview-subtle: #f0f4f1;
@@ -15,6 +14,13 @@ html[data-preview="2"] {
   --preview-selected: #def2e8;
   --preview-selected-line: #9dcdb8;
 }
+
+html[data-preview="2"][data-font-size="xsmall"] { --font-size-preset: 0.72; }
+html[data-preview="2"][data-font-size="small"] { --font-size-preset: 0.82; }
+html[data-preview="2"][data-font-size="normal"] { --font-size-preset: 0.9375; }
+html[data-preview="2"][data-font-size="large"] { --font-size-preset: 1; }
+html[data-preview="2"][data-font-size="xlarge"] { --font-size-preset: 1.14; }
+html[data-preview="2"][data-font-size="xxlarge"] { --font-size-preset: 1.28; }
 
 html[data-theme="dark"][data-preview="2"] {
   --preview-surface: #161d24;
@@ -93,7 +99,7 @@ html[data-preview="2"] .preview-topbar :is(.node-search input, #settings-toggle,
 
 html[data-preview="2"] .preview-topbar-search input {
   padding-inline-start: 38px;
-  font: 0.975rem/1.4 var(--preview-font);
+  font: 0.9375rem/1.4 var(--preview-font);
 }
 
 .preview-topbar-search .search-results { top: calc(100% + 6px); }
@@ -338,6 +344,29 @@ html[data-preview="2"] .preview-timeline {
   background: var(--preview-selected);
   border-color: var(--preview-selected-line);
 }
+
+.preview-custom-form:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex-basis: 100%;
+}
+.preview-custom-form label { display: grid; gap: 3px; color: var(--muted); font: 650 var(--preview-text)/1.4 var(--preview-font); }
+.preview-custom-form input, .preview-custom-form button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--preview-ink);
+  background: var(--preview-surface);
+  font: var(--preview-text)/1.4 var(--preview-font);
+  color-scheme: light;
+}
+html[data-theme="dark"] .preview-custom-form input { color-scheme: dark; }
+.preview-custom-form input { width: 100%; }
+.preview-custom-form button { justify-self: start; cursor: pointer; }
+.preview-custom-form p { grid-column: 1 / -1; margin: 0; color: var(--preview-ink); }
 
 html[data-preview="2"] .metrics {
   display: flex;

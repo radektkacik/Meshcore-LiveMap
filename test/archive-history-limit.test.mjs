@@ -25,6 +25,19 @@ test("history reports truncation only when another row exists", async () => {
   }
 });
 
+test("history applies the end of a custom period before its limit", async () => {
+  let received;
+  const routes = createPacketRoutes({
+    packetStore: { querySince(...args) { received = args; return []; } },
+    historyRowToPacket: row => row,
+  }, () => true);
+  await routes["/api/history"]({ method: "GET" }, {
+    writeHead(status) { assert.equal(status, 200); },
+    end() {},
+  }, new URL("https://example.invalid/api/history?since=123&until=456&limit=2"));
+  assert.deepEqual(received, [123, 3, 456]);
+});
+
 test("archive truncation status clears outside the archive and respects loading", () => {
   assert.equal(mapStatusKey({ routeWindowMs: 900000, archiveTruncated: true }), "map.archiveLimited");
   assert.equal(mapStatusKey({ routeWindowMs: 900000, archiveTruncated: true, archiveLoading: true }), "map.preparingArchive");

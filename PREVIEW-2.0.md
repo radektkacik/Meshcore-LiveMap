@@ -13,7 +13,9 @@ Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
   historie, LOS, pokrytí, export i detail nodu zůstávají napojené na stejné
   kontrolery a uložené klíče.
 - **Volitelný režim.** Výchozí UI zůstává beze změny. Preview se zapíná
-  parametrem `?preview=2` (později i uloženou volbou v nastavení).
+  parametrem `?preview=2`, nebo na betě uloženou volbou v Nastavení.
+  Explicitní `?preview=0` Preview pro dané otevření vypne. Produkce uloženou
+  volbu ignoruje a sdílené `meshcore*` klíče zůstávají zachované.
 - **Postupné kroky.** Každá část musí projít stávajícími testy, Chromium E2E
   a krátkou kontrolou na veřejné betě.
 
@@ -30,8 +32,8 @@ Nasazené buildy uvádí [evidence nasazení](deploy/RELEASES.md).
 +---------------+------------------------------------+---------------+
 ```
 
-Časové okno (Živě · 15 min · 1 h · 6 h · 24 h) je součástí levého panelu;
-později k němu přibude vlastní rozsah a přehrávání historie.
+Časové okno (Živě · 15 min · 1 h · 6 h · 24 h · Vlastní) je součástí levého panelu;
+přehrávání historie naváže později.
 
 - **Plovoucí ovládání:** vlevo je logo MeshCore CZ a globální hledání nodu,
   observeru, paketu nebo kanálu, vpravo stav a Nastavení. Logo otevírá hlavní panel.
@@ -47,10 +49,9 @@ později k němu přibude vlastní rozsah a přehrávání historie.
   záložky zůstávají Přehled, Fotky, Komentáře a Síť. Detail trasy a paketu se
   otevírá ve stejném pravém panelu místo Leaflet popupu. Panel nesmí překrýt
   levé nástroje ani časovou osu.
-- **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h a 24 h; později
-  vlastní rozsah a přehrávání historie. Aktivní režim odpovídá
-  `state.routeWindowMs` a sdílený odkaz přenáší i nové hodnoty `window=15m`
-  a `window=6h`.
+- **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h, 24 h a vlastní
+  období s výběrem začátku a konce. Sdílený odkaz přenáší vybrané období.
+  Přehrávání historie naváže později.
 
 ### Rozvržení do 700 px
 
@@ -99,6 +100,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
 | Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
 | Aktivita | plovoucí panel | pravý panel s volbami Trasy na mapě, Historie a Kanály |
+| Volba rozhraní | jen URL `?preview=2` | uložená volba v Nastavení (jen beta), rychlý návrat na výchozí UI |
 
 ## 5. Přijímací kritéria
 
@@ -108,5 +110,7 @@ později k němu přibude vlastní rozsah a přehrávání historie.
   1280×720 a 1440×900.
 - Přepnutí časového okna v preview aktualizuje mapu, štítek i sdílený odkaz.
 - Změna jazyka, motivu a velikosti písma funguje i v preview.
+- Uložená volba Preview se aplikuje jen na betě, produkce ji ignoruje;
+  přepnutí zpět na výchozí rozhraní ani migrace písma nemění klasické klíče.
 - Mobilní Preview poskytuje přístup k nástrojům i v šířce 320 px a zachová
   rozpracované filtry při otočení telefonu.

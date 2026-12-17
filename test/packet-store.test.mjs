@@ -74,6 +74,8 @@ test("packet store filters by time, orders newest first and honors the limit", (
     const rows = store.querySince(1_500, 10);
     assert.deepEqual(rows.map((entry) => entry.hash), ["c", "b"]);
     assert.deepEqual(store.querySince(0, 1).map((entry) => entry.hash), ["c"]);
+    assert.deepEqual(store.querySince(1_000, 10, 2_000).map((entry) => entry.hash), ["b", "a"]);
+    assert.deepEqual(store.querySince(1_000, 1, 2_000).map((entry) => entry.hash), ["b"]);
   } finally {
     store.close();
     rmSync(directory, { recursive: true, force: true });

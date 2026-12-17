@@ -794,3 +794,14 @@ Prošlo 347 testů Node.js (3 přeskočeny), 5 testů nasazení, beta build a
 
 Panel Aktivity v Preview je na betě v buildu `20261216-2110-0b1458d`.
 Chromium ověřilo přepnutí na Historii a návrat k trasám na mapě.
+
+### Uložená volba Preview a migrace (37–38, lokálně)
+
+Preview se na betě nově řídí i uloženou volbou `meshcorePreviewMode`
+(`2` / `classic`), kterou lze vybrat v Nastavení. Produkce uloženou volbu
+ignoruje; explicitní `?preview=0` nebo `?preview=classic` Preview pro dané
+otevření potlačí. Tlačítko „Zpět na výchozí rozhraní“ uloží `classic`,
+odstraní `preview`/`from`/`to` z URL a načte výchozí UI. Při prvním použití
+Preview se původní `meshcoreFontSize` převede do `meshcorePreviewFontSize`
+a klasický klíč zůstane beze změny. Změny jsou lokálně ověřené; nasazení na
+betu vyžaduje souhlas uživatele.

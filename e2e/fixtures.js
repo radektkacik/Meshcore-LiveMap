@@ -47,11 +47,13 @@ export const test = base.extend({
           name: "synthetic-api",
           configurePreviewServer({ middlewares }) {
             middlewares.use((req, res, next) => {
-              const { pathname } = new URL(req.url, "http://localhost");
+              const { pathname, searchParams } = new URL(req.url, "http://localhost");
               if (pathname.startsWith("/beta/api/")) {
                 if (pathname === "/beta/api/resolve-hops") res.setHeader("Server-Timing", "queue;dur=1.5, total;dur=4");
                 res.setHeader("Content-Type", "application/json");
-                return res.end(JSON.stringify(responses[pathname.slice("/beta/api/".length)] ?? {}));
+                const data = responses[pathname.slice("/beta/api/".length)] ?? {};
+                return res.end(JSON.stringify(pathname === "/beta/api/history" && searchParams.has("until")
+                  ? { ...data, until: Number(searchParams.get("until")) } : data));
               }
               if (pathname !== "/beta/events/packets") return next();
               res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });

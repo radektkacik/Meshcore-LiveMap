@@ -1,4 +1,12 @@
 export const PREVIEW_MODE_VERSION = "2";
+export const PREVIEW_MODE_CLASSIC = "classic";
+export const PREVIEW_FONT_MIGRATION = Object.freeze({
+  xsmall: "small",
+  small: "normal",
+  normal: "large",
+  large: "xlarge",
+  xlarge: "xxlarge",
+});
 
 export const PREVIEW_WINDOW_MODES = [0, 900000, 3600000, 21600000, 86400000];
 
@@ -14,6 +22,25 @@ export function previewModeFromParams(params, { beta = false } = {}) {
   if (!beta) return null;
   const requested = String(params?.get?.("preview") || "").trim();
   return requested === PREVIEW_MODE_VERSION ? requested : null;
+}
+
+export function resolvePreviewMode({ params = null, beta = false, stored = null } = {}) {
+  if (!beta) return null;
+  const requested = String(params?.get?.("preview") || "").trim();
+  if (requested === PREVIEW_MODE_VERSION) return PREVIEW_MODE_VERSION;
+  if (requested === "0" || requested === PREVIEW_MODE_CLASSIC) return null;
+  return String(stored || "").trim() === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : null;
+}
+
+export function previewModeStorageValue(mode) {
+  return mode === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : PREVIEW_MODE_CLASSIC;
+}
+
+export function resolvePreviewFontSize({ preview = null, legacy = null } = {}) {
+  const values = ["xsmall", "small", "normal", "large", "xlarge", "xxlarge"];
+  if (values.includes(preview)) return preview;
+  const migrated = PREVIEW_FONT_MIGRATION[legacy];
+  return migrated || "normal";
 }
 
 export function previewWindowMode(windowMs) {

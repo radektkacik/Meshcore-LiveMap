@@ -13,7 +13,12 @@ import {
 } from "./observer-map-layer.js";
 import { createNodeLabelLayer } from "./node-label-layer.js";
 import { createNodeMapLayer, nodeMarkerStyle, nodeStackRank } from "./node-map-layer.js";
-import { previewModeFromParams } from "./preview-mode.js";
+import {
+  PREVIEW_MODE_CLASSIC,
+  PREVIEW_MODE_VERSION,
+  resolvePreviewFontSize,
+  resolvePreviewMode,
+} from "./preview-mode.js";
 import { createPreviewShell } from "./preview-shell.js";
 import { createCommentsController } from "./comments-controller.js";
 import { createNodeDetailController } from "./node-detail-controller.js";
@@ -193,7 +198,11 @@ function appPath(path) {
 const { getResponse, getJsonWithResponse, getJson, postJson } = createApiClient(appPath);
 
 const INITIAL_PARAMS = new URLSearchParams(location.search);
-const PREVIEW_MODE = previewModeFromParams(INITIAL_PARAMS, { beta: IS_BETA });
+const PREVIEW_MODE = resolvePreviewMode({
+  params: INITIAL_PARAMS,
+  beta: IS_BETA,
+  stored: settings.get(settingKeys.previewMode),
+});
 let previewShell = null;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
@@ -212,9 +221,18 @@ const themeSelect = document.querySelector("#theme-select");
 const storedTheme = settings.get(settingKeys.theme);
 const storedLightTheme = settings.get(settingKeys.lightTheme);
 themeSelect.value = (storedLightTheme ?? storedTheme) === "muted" ? "muted" : "light";
-const FONT_SIZE_VALUES = ["xsmall", "small", "normal", "large", "xlarge"];
-const storedFontSize = settings.get(settingKeys.fontSize);
-const initialFontSize = FONT_SIZE_VALUES.includes(storedFontSize) ? storedFontSize : "small";
+const FONT_SIZE_VALUES = ["xsmall", "small", "normal", "large", "xlarge", ...(PREVIEW_MODE ? ["xxlarge"] : [])];
+const legacyFontSize = settings.get(settingKeys.fontSize);
+const previewFontSize = settings.get(settingKeys.previewFontSize);
+const storedFontSize = PREVIEW_MODE
+  ? resolvePreviewFontSize({ preview: previewFontSize, legacy: legacyFontSize })
+  : legacyFontSize;
+if (PREVIEW_MODE && !previewFontSize && legacyFontSize) {
+  settings.set(settingKeys.previewFontSize, storedFontSize);
+}
+const initialFontSize = PREVIEW_MODE
+  ? storedFontSize
+  : (FONT_SIZE_VALUES.includes(storedFontSize) ? storedFontSize : "small");
 document.documentElement.dataset.theme = storedTheme === "dark" ? "dark" : themeSelect.value;
 document.documentElement.dataset.fontSize = initialFontSize;
 
@@ -249,6 +267,35 @@ if (IS_BETA) {
 }
 elements.exportToggle.hidden = true;
 
+const previewModeBlock = document.querySelector("#preview-mode-block");
+const previewModeSelect = document.querySelector("#preview-mode-select");
+const previewExitButton = document.querySelector("#preview-exit-button");
+
+function applyPreviewModePreference(value) {
+  const next = value === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : PREVIEW_MODE_CLASSIC;
+  const current = PREVIEW_MODE === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : PREVIEW_MODE_CLASSIC;
+  if (next === current) return;
+  settings.set(settingKeys.previewMode, next);
+  const url = new URL(location.href);
+  url.searchParams.delete("preview");
+  url.searchParams.delete("from");
+  url.searchParams.delete("to");
+  location.replace(url.toString());
+}
+
+if (IS_BETA && previewModeBlock && previewModeSelect) {
+  previewModeBlock.hidden = false;
+  previewModeBlock.dataset.settingsNew = "preview-mode-v2";
+  previewModeSelect.value = PREVIEW_MODE === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : PREVIEW_MODE_CLASSIC;
+  if (previewExitButton) previewExitButton.hidden = PREVIEW_MODE !== PREVIEW_MODE_VERSION;
+  previewModeSelect.addEventListener("change", () => {
+    applyPreviewModePreference(previewModeSelect.value);
+  });
+  previewExitButton?.addEventListener("click", () => {
+    applyPreviewModePreference(PREVIEW_MODE_CLASSIC);
+  });
+}
+
 const nextLocale = getLocale() === "cs" ? "en" : "cs";
 const langButton = document.createElement("button");
 langButton.id = "lang-toggle";
@@ -268,6 +315,7 @@ langButton.addEventListener("click", () => {
 elements.themeToggle.after(langButton);
 if (elements.fontSizeLabel) elements.fontSizeLabel.textContent = t("fontSize.label");
 if (elements.fontSizeSelect) {
+  if (PREVIEW_MODE) elements.fontSizeSelect.add(new Option(t("fontSize.xxlarge"), "xxlarge"));
   elements.fontSizeSelect.value = initialFontSize;
   for (const option of elements.fontSizeSelect.options) {
     option.textContent = t(`fontSize.${option.value}`);
@@ -275,9 +323,9 @@ if (elements.fontSizeSelect) {
   elements.fontSizeSelect.addEventListener("change", () => {
     const next = FONT_SIZE_VALUES.includes(elements.fontSizeSelect.value)
       ? elements.fontSizeSelect.value
-      : "small";
+      : PREVIEW_MODE ? "normal" : "small";
     document.documentElement.dataset.fontSize = next;
-    settings.set(settingKeys.fontSize, next);
+    settings.set(PREVIEW_MODE ? settingKeys.previewFontSize : settingKeys.fontSize, next);
     scheduleNodeLabels();
   });
 }
@@ -2778,7 +2826,10 @@ function buildShareUrl(node = null) {
   url.searchParams.set("observers", state.showObservers ? "1" : "0");
   if (state.animationMode === "svg") url.searchParams.set("anim", "svg");
   const windowValue = routeWindowParam(state.routeWindowMs);
-  if (windowValue) url.searchParams.set("window", windowValue);
+  if (state.customRouteRange) {
+    url.searchParams.set("from", String(state.customRouteRange.from));
+    url.searchParams.set("to", String(state.customRouteRange.to));
+  } else if (windowValue) url.searchParams.set("window", windowValue);
   if (node) url.searchParams.set("node", String(node.public_key || "").toUpperCase());
   return url.toString();
 }
@@ -3576,7 +3627,7 @@ function flushFeed(force = false) {
   setFeedBadge();
   if (signature === feedState.lastSignature) return;
   feedState.lastSignature = signature;
-  renderFeedNow(groups, feedState.latestEmptyText);
+  renderFeedNow(groups, feedState.latestEmptyText, { history: state.routeWindowMs !== 0 });
 }
 
 function updateFeed(routes, emptyText = t("feed.empty"), { immediate = false } = {}) {
@@ -3786,7 +3837,10 @@ function syncFeedModeUi() {
   elements.activityTitleText.textContent = t(history
     ? "activity.historyTitle"
     : channels ? "activity.channelsTitle"
-    : previewContextActive() && state.routeWindowMs ? "preview.activityArchive" : "activity.liveTitle");
+    : previewContextActive() ? (state.routeWindowMs ? "preview.activityArchive" : "preview.activityLive") : "activity.liveTitle");
+  if (!history && !channels && previewContextActive() && state.customRouteRange) {
+    elements.activityTitleText.textContent += ` · ${formatDateTime(state.customRouteRange.from)} – ${formatDateTime(state.customRouteRange.to)}`;
+  }
   elements.activityPause.hidden = history || channels;
   elements.historyFilters.hidden = !history;
   elements.channelTabs.hidden = !channels;
@@ -3968,7 +4022,12 @@ function clearArchivePresentation() {
 async function loadArchiveWindow(windowMs, requestId) {
   const start = perf.routes?.start();
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
-  const data = await getJson(`/api/history?${archiveQuery(windowMs, nowMs())}`);
+  const range = state.customRouteRange;
+  const query = range
+    ? `since=${range.from}&until=${range.to}&limit=${archivePacketLimit(windowMs)}`
+    : archiveQuery(windowMs, nowMs());
+  const data = await getJson(`/api/history?${query}`);
+  if (range && data.until !== range.to) throw new Error(t("preview.customUnavailable"));
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const { packets, pendingPrefixes } = archivePacketCandidates(data.packets || [], state, MAX_ROUTE_PATH_LENGTH);
@@ -4236,21 +4295,23 @@ function renderArchiveViewport(routes) {
   updateArchiveLayers(visible);
 }
 
-async function setRouteWindow(windowMs) {
+async function setRouteWindow(windowMs, customRange = null) {
   const requestedWindowMs = Number(windowMs);
   const previousWindowMs = state.routeWindowMs;
+  const previousRange = state.customRouteRange;
   const requestId = ++state.windowRequestId;
   clearCachedRoutes();
   state.routeWindowMs = requestedWindowMs;
-  if (previousWindowMs !== requestedWindowMs) {
+  state.customRouteRange = customRange;
+  if (previousWindowMs !== requestedWindowMs || previousRange?.from !== customRange?.from || previousRange?.to !== customRange?.to) {
     state.archiveNodeFilterKey = null;
     state.archiveLinkMode = false;
     updateArchiveFocusBar();
   }
   for (const button of elements.windowButtons) {
-    button.classList.toggle("active", Number(button.dataset.windowMs) === state.routeWindowMs);
+    button.classList.toggle("active", !customRange && Number(button.dataset.windowMs) === state.routeWindowMs);
   }
-  previewShell?.syncWindow(state.routeWindowMs);
+  previewShell?.syncWindow(state.routeWindowMs, customRange);
   if (feedState.mode === "live") syncFeedModeUi();
   clearSelectedRoute();
   if (!requestedWindowMs) {
@@ -4270,6 +4331,7 @@ async function setRouteWindow(windowMs) {
     await loadArchiveWindow(requestedWindowMs, requestId);
   } catch (error) {
     console.error("Historii tras se nepodařilo načíst", error);
+    if (requestId === state.windowRequestId) updateFeed([], customRange ? t("preview.customUnavailable") : t("activity.historyFailed"), { immediate: true });
   } finally {
     if (requestId === state.windowRequestId) {
       state.archiveLoading = false;
@@ -4379,7 +4441,7 @@ function refreshAfterFilterChange() {
   clearCachedRoutes();
   if (state.selectedRouteId
     && !isRouteVisible(state.selectedRoutePacketType, state.selectedRouteHashBytes, state)) clearSelectedRoute();
-  if (state.routeWindowMs !== 0) void setRouteWindow(state.routeWindowMs);
+  if (state.routeWindowMs !== 0) void setRouteWindow(state.routeWindowMs, state.customRouteRange);
   else syncRoutePresentation();
   if (feedState.mode === "history") renderHistoryFeed();
 }
@@ -5082,6 +5144,7 @@ if (PREVIEW_MODE) {
     mobileQuery: mobileSheetQuery,
     initialWindowMs: state.routeWindowMs,
     onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
+    onSelectRange: (range) => void setRouteWindow(range.to - range.from, range),
     toggleHud,
     setActivityVisible,
     closeContext: closePreviewContext,
@@ -5091,7 +5154,11 @@ if (PREVIEW_MODE) {
 }
 
 const initialWindow = parseRouteWindowParam(INITIAL_PARAMS.get("window"));
-if (initialWindow != null && initialWindow !== 0) void setRouteWindow(initialWindow);
+const initialFrom = Number(INITIAL_PARAMS.get("from"));
+const initialTo = Number(INITIAL_PARAMS.get("to"));
+if (previewContextActive() && initialFrom > 0 && initialFrom < initialTo && initialTo <= Date.now()) {
+  void setRouteWindow(initialTo - initialFrom, { from: initialFrom, to: initialTo });
+} else if (initialWindow != null && initialWindow !== 0) void setRouteWindow(initialWindow);
 if (INITIAL_PARAMS.get("photos") === "1") {
   void loadPhotoNodes().then(() => refreshNodeState()).catch(() => {});
 }

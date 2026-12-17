@@ -14,7 +14,8 @@ npm run dev
 ```
 
 Mobilní i desktopové Preview spustíš přes `VITE_BETA=1 npm run dev` a parametr
-`?preview=2`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
+`?preview=2`; na beta verzi lze 2.0 Preview uložit i v Nastavení. Další odkazy
+pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
 
 Pro lokální spuštění serveru sestav frontend přes `npm run build` a spusť
 `npm start`. Server je dostupný na `http://localhost:4173` a port lze změnit

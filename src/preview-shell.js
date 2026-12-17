@@ -7,6 +7,7 @@ export function createPreviewShell({
   mobileQuery,
   initialWindowMs = 0,
   onSelectWindow = () => {},
+  onSelectRange = () => {},
   toggleHud = () => {},
   setActivityVisible = () => {},
   closeContext = () => {},
@@ -38,6 +39,11 @@ export function createPreviewShell({
   const badge = doc.querySelector("#preview-version-badge");
   const timeLabel = doc.querySelector("#preview-time-label");
   const modeGroup = doc.querySelector("#preview-timeline-modes");
+  const customToggle = doc.querySelector("#preview-custom-toggle");
+  const customForm = doc.querySelector("#preview-custom-form");
+  const customFrom = doc.querySelector("#preview-custom-from");
+  const customTo = doc.querySelector("#preview-custom-to");
+  const customError = doc.querySelector("#preview-custom-error");
   const buttons = [...timeline.querySelectorAll("[data-preview-window-ms]")];
   const baseBlock = hud.querySelector("#base-layer-buttons")?.closest(".filter-block");
   const hashBlock = hud.querySelector("#size-toggle-1")?.closest(".filter-block");
@@ -73,7 +79,9 @@ export function createPreviewShell({
   let mounted = false;
   let markNodePanelSeen;
   let markActivitySeen;
+  let markCustomSeen;
   let currentWindowMs = Number(initialWindowMs) || 0;
+  const localDateTimeValue = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
   function mountLayerSections() {
     if (!layerSections.length) return;
@@ -139,12 +147,18 @@ export function createPreviewShell({
     syncHudToggle();
   });
 
-  function syncWindow(windowMs) {
+  function syncWindow(windowMs, customRange = null) {
     currentWindowMs = Number(windowMs) || 0;
     for (const button of buttons) {
-      const active = Number(button.dataset.previewWindowMs) === currentWindowMs;
+      const active = !customRange && Number(button.dataset.previewWindowMs) === currentWindowMs;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
+    }
+    customToggle.classList.toggle("active", Boolean(customRange));
+    customToggle.setAttribute("aria-pressed", String(Boolean(customRange)));
+    if (customRange) {
+      customFrom.value = localDateTimeValue(new Date(customRange.from));
+      customTo.value = localDateTimeValue(new Date(customRange.to));
     }
   }
 
@@ -153,6 +167,11 @@ export function createPreviewShell({
     if (activityModes) activityModes.setAttribute("aria-label", t("preview.activityModes"));
     if (activityMap) activityMap.textContent = t("preview.activityMap");
     if (timeLabel) timeLabel.textContent = t("preview.timeLabel");
+    doc.querySelector("#preview-custom-label").textContent = t("preview.custom");
+    doc.querySelector("#preview-custom-from-label").textContent = t("preview.customFrom");
+    doc.querySelector("#preview-custom-to-label").textContent = t("preview.customTo");
+    doc.querySelector("#preview-custom-apply").textContent = t("preview.customApply");
+    customError.textContent = t("preview.customInvalid");
     if (modeGroup) modeGroup.setAttribute("aria-label", t("preview.timeWindow"));
     timeline.setAttribute("aria-label", t("preview.timeWindow"));
     if (contextPanel) contextPanel.setAttribute("aria-label", t("preview.context"));
@@ -187,6 +206,30 @@ export function createPreviewShell({
     });
   }
 
+  customToggle.addEventListener("click", () => {
+    customForm.hidden = !customForm.hidden;
+    customToggle.setAttribute("aria-expanded", String(!customForm.hidden));
+    if (!customForm.hidden && !customTo.value) {
+      const now = new Date();
+      customTo.value = localDateTimeValue(now);
+      customFrom.value = localDateTimeValue(new Date(now.getTime() - 3_600_000));
+    }
+  });
+  customForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const from = new Date(customFrom.value).getTime();
+    const to = new Date(customTo.value).getTime();
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to || to > Date.now()) {
+      customError.hidden = false;
+      return;
+    }
+    customError.hidden = true;
+    markCustomSeen?.();
+    onSelectRange({ from, to });
+    customForm.hidden = true;
+    customToggle.setAttribute("aria-expanded", "false");
+  });
+
   function mount() {
     if (mounted) return;
     applyLabels();
@@ -212,6 +255,7 @@ export function createPreviewShell({
     }
     const activityDot = doc.querySelector("#preview-activity-dot");
     const hudDot = doc.querySelector("#hud-feature-dot");
+    markCustomSeen ??= registerFeatureNotice("meshcorePreviewCustomRangeSeen", doc.querySelector("#preview-custom-dot"), hudDot);
     if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot, hudDot);
     const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
     if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot, hudDot);

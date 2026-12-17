@@ -3,14 +3,100 @@ import { sendPacket, test } from "./fixtures.js";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("beta stores the preview choice and returns to the default UI without losing classic settings", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.evaluate(() => {
+    localStorage.setItem("meshcoreFontSize", "xlarge");
+    localStorage.setItem("meshcorePreviewMode", "classic");
+  });
+  await map.goto(base + "?anim=canvas");
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-block")).toBeVisible();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
+  await expect(map.locator("#preview-exit-button")).toBeHidden();
+  await map.locator("#preview-mode-select").selectOption("2");
+  await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBe("2");
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewFontSize"))).toBe("xxlarge");
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("2");
+  await expect(map.locator("#preview-exit-button")).toBeVisible();
+  await map.locator("#preview-exit-button").click();
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBe("classic");
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
+  await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
+});
+
+test("preview=0 overrides a stored preview choice without changing it", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.evaluate(() => localStorage.setItem("meshcorePreviewMode", "2"));
+  await map.goto(base + "?preview=0");
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBe("2");
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
+});
+
+test("preview translates saved font size without changing the standard setting", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.evaluate(() => localStorage.setItem("meshcoreFontSize", "xlarge"));
+  await map.goto(base + "?preview=2");
+  await expect(map.locator("#font-size-select")).toHaveValue("xxlarge");
+  await expect(map.locator("html")).toHaveAttribute("data-font-size", "xxlarge");
+  await map.locator("#settings-toggle").click();
+  await map.locator("#font-size-select").selectOption("normal");
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
+  await map.reload();
+  await expect(map.locator("#font-size-select")).toHaveValue("normal");
+  await map.goto(base);
+  await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
+});
+
+test("custom period requests both bounds and survives filter refresh", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?preview=2");
+  await expect(map.locator("#preview-custom-dot")).toBeVisible();
+  await map.locator("#preview-custom-toggle").click();
+  await expect(map.locator("#preview-custom-dot")).toBeVisible();
+  await map.locator("#preview-custom-from").fill("2020-01-01T10:00");
+  await map.locator("#preview-custom-to").fill("2020-01-01T12:00");
+  const request = map.waitForRequest(request => request.url().includes("/api/history?") && request.url().includes("until="));
+  await map.locator("#preview-custom-apply").click();
+  const url = new URL((await request).url());
+  const expected = await map.evaluate(() => ({
+    from: new Date("2020-01-01T10:00").getTime(),
+    to: new Date("2020-01-01T12:00").getTime(),
+  }));
+  expect(Number(url.searchParams.get("since"))).toBe(expected.from);
+  expect(Number(url.searchParams.get("until"))).toBe(expected.to);
+  await expect(map.locator("#preview-custom-dot")).toBeHidden();
+  await expect(map.locator("#preview-custom-toggle")).toHaveClass(/active/);
+  await map.locator("#activity-toggle").click();
+  await expect(map.locator("#activity-title-text")).toContainText("Trasy ve vybraném období");
+  const refresh = map.waitForRequest(request => request.url().includes("/api/history?") && request.url().includes("until="));
+  await map.locator("#other-types-toggle").check();
+  expect(new URL((await refresh).url()).searchParams.get("until")).toBe(String(expected.to));
+  await map.locator('[data-preview-window-ms="0"]').click();
+  await expect(map.locator("#activity-title-text")).toHaveText("Živé trasy na mapě");
+  await map.reload();
+  await expect(map.locator("#preview-custom-dot")).toBeHidden();
+});
+
 test("preview opt-in mounts the 2.0 shell and updates the time window", async ({ map }) => {
   const base = map.url().split("?")[0];
   const standardFontSize = await map.locator("#activity-toggle").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   await map.goto(base + "?anim=canvas&preview=2");
   await expect(map.locator("#packet-rate")).toHaveText("123");
   await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
-  await expect(map.locator("html")).toHaveAttribute("data-font-size", "small");
-  await expect(map.locator("#font-size-select")).toHaveValue("small");
+  await expect(map.locator("html")).toHaveAttribute("data-font-size", "normal");
+  await expect(map.locator("#font-size-select")).toHaveValue("normal");
 
   await expect(map.locator("#preview-topbar")).toBeVisible();
   const search = map.getByRole("searchbox", { name: "Hledat na mapě…" });
@@ -53,7 +139,8 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(tools.locator("#node-list-toggle")).toBeVisible();
   await expect(tools.locator("#activity-toggle")).toBeVisible();
   const toolFontSize = await tools.locator("#activity-toggle").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  expect(toolFontSize - standardFontSize).toBeCloseTo(0.8, 1);
+  expect(toolFontSize).toBeCloseTo(standardFontSize, 2);
+  expect(toolFontSize).toBeCloseTo(12.1875, 2);
   await expect(logo).toHaveAttribute("aria-expanded", "true");
   await logo.click();
   await expect(logo).toHaveAttribute("aria-expanded", "false");
@@ -288,7 +375,7 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   await settings.click();
   await expect(map.locator("#preview-version-badge")).toBeVisible();
   const initialControlSize = await activityToggle.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  await map.locator("#font-size-select").selectOption("xlarge");
+  await map.locator("#font-size-select").selectOption("xxlarge");
   await map.locator("#settings-dialog button[type=submit]").click();
   expect(await activityToggle.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(initialControlSize);
   expect(await search.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(16);
@@ -327,7 +414,7 @@ test("mobile preview shows stale data and packet age in the connection details",
 test("activity keeps its caption inside the button at enlarged font sizes", async ({ map, app }) => {
   await map.addInitScript(() => localStorage.setItem("meshcoreFontSize", "xlarge"));
   await map.goto(app.origin + "/beta/?preview=2");
-  await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
+  await expect(map.locator("#font-size-select")).toHaveValue("xxlarge");
   const activity = map.locator("#activity-toggle");
   for (const width of [1440, 768, 320]) {
     await map.setViewportSize({ width, height: 800 });

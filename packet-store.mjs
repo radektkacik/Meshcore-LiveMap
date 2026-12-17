@@ -152,6 +152,14 @@ export function createPacketStore(dbPath, {
     ORDER BY observed_at DESC
     LIMIT ?
   `);
+  const selectRange = db.prepare(`
+    SELECT hash, observer_id, observed_at, payload_type, route_type, path_hash_bytes,
+      path_json, resolved_path, observer_name, observer_iata, scope_name, snr, rssi, decoded_json
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+    ORDER BY observed_at DESC
+    LIMIT ?
+  `);
   const selectHash = db.prepare(`
     SELECT hash, observer_id, observed_at, payload_type, route_type, path_hash_bytes,
       path_json, resolved_path, observer_name, observer_iata, scope_name, snr, rssi, decoded_json
@@ -232,9 +240,12 @@ export function createPacketStore(dbPath, {
       const duration = Date.now() - startedAt;
       if (duration > 250) console.warn(`Slow DB prune ${duration} ms`);
     },
-    querySince: (sinceMs, limit = 4000) => {
+    querySince: (sinceMs, limit = 4000, untilMs = null) => {
       const startedAt = Date.now();
-      const rows = selectSince.all(Math.floor(sinceMs), Math.floor(limit)).map((row) => ({
+      const selected = untilMs == null
+        ? selectSince.all(Math.floor(sinceMs), Math.floor(limit))
+        : selectRange.all(Math.floor(sinceMs), Math.floor(untilMs), Math.floor(limit));
+      const rows = selected.map((row) => ({
         ...row,
         resolved_path: safeArray(row.resolved_path),
       }));

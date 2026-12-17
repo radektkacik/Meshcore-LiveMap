@@ -51,6 +51,8 @@ export const keys = {
   baseLayer: "meshcoreBaseLayer",
   eraseRoutes: "meshcoreEraseLiveRoutes",
   fontSize: "meshcoreFontSize",
+  previewMode: "meshcorePreviewMode",
+  previewFontSize: "meshcorePreviewFontSize",
   healthMode: "meshcoreHealthValueMode",
   hideRoutes: "meshcoreHideRoutes",
   hudCollapsed: "meshcoreHudCollapsed",

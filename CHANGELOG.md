@@ -3,8 +3,16 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Ovládání v Preview 2.0
+## Připravované vydání — Časový rozsah a uložená volba v Preview 2.0
 - Prostředí: beta (připraveno k nasazení)
+
+- Preview umožňuje zobrazit vlastní časové období a sdílet jej odkazem. Aktivita rozlišuje živé a archivní trasy.
+- Stupnice písma v Preview má dosavadní menší velikost označenou jako normální. Původní volba velikosti zůstává zachována.
+- 2.0 Preview lze na betě uložit jako volbu v Nastavení; platí jen v beta prostředí a produkce ji ignoruje. Tlačítko „Zpět na výchozí rozhraní“ nebo `?preview=0` vrátí klasické rozhraní bez změny sdílených voleb.
+
+## 2026-12-16 — Ovládání v Preview 2.0
+- Prostředí: beta
+- Build: 20261216-2241-addeba7
 
 - Preview má logo MeshCore CZ s plovoucím hledáním vlevo a stav připojení s nastavením vpravo. Klepnutí na stav ukáže podrobnosti a stáří posledního paketu.
 - Motiv, přepínač jazyka a odkaz na MeshCore.cz jsou přímo na mapě. Na mobilu tvoří malou skupinu pod hlavní řadou.

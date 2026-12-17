@@ -115,7 +115,14 @@
                 <button type="button" data-preview-window-ms="3600000" aria-pressed="false">1 h</button>
                 <button type="button" data-preview-window-ms="21600000" aria-pressed="false">6 h</button>
                 <button type="button" data-preview-window-ms="86400000" aria-pressed="false">24 h</button>
+                <button id="preview-custom-toggle" class="settings-new-dot-anchor" type="button" aria-expanded="false" aria-controls="preview-custom-form"><span id="preview-custom-label">Vlastní</span><span id="preview-custom-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>
               </div>
+              <form id="preview-custom-form" class="preview-custom-form" hidden>
+                <label><span id="preview-custom-from-label">Od</span><input id="preview-custom-from" type="datetime-local" required></label>
+                <label><span id="preview-custom-to-label">Do</span><input id="preview-custom-to" type="datetime-local" required></label>
+                <button id="preview-custom-apply" type="submit">Zobrazit</button>
+                <p id="preview-custom-error" role="alert" hidden></p>
+              </form>
             </nav>
 
             <div class="node-search">
@@ -890,6 +897,15 @@
       <dialog id="settings-dialog" class="export-dialog settings-dialog" aria-labelledby="settings-title">
         <header><h2 id="settings-title">Nastavení</h2></header>
         <div id="preview-settings-brand" class="preview-settings-brand" hidden>MeshCore CZ <span id="preview-version-badge" class="preview-version-badge">2.0 Preview</span></div>
+        <div class="filter-block" id="preview-mode-block" hidden>
+          <label class="filter-title" id="preview-mode-label" for="preview-mode-select">Rozhraní mapy <span class="settings-new-dot" aria-hidden="true" hidden></span></label>
+          <select id="preview-mode-select" class="route-retention-select">
+            <option value="classic">Výchozí (beta)</option>
+            <option value="2">2.0 Preview</option>
+          </select>
+          <p class="source-note" id="preview-mode-note">Na beta verzi lze vyzkoušet 2.0 Preview. Výchozí rozhraní zůstává dostupné.</p>
+          <button id="preview-exit-button" class="preview-exit-button" type="button" hidden>Zpět na výchozí rozhraní</button>
+        </div>
         <div class="filter-block" data-settings-new="color-theme-v1">
           <label class="filter-title" for="theme-select">Světlé téma <span class="settings-new-dot" aria-hidden="true" hidden></span></label>
           <select id="theme-select" class="route-retention-select">
