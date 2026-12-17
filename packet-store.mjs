@@ -281,6 +281,25 @@ export function createPacketStore(dbPath, {
     )
     WHERE hops > 0
   `);
+  const healthRowsAll = db.prepare(`
+    SELECT hash, observed_at, snr, resolved_path
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+      AND COALESCE(path_hash_bytes, 0) >= ?
+      AND resolved_path IS NOT NULL AND resolved_path != '[]' AND json_valid(resolved_path)
+      AND json_array_length(resolved_path) >= 2
+    ORDER BY observed_at ASC
+  `);
+  const healthRowsPrimary = db.prepare(`
+    SELECT hash, observed_at, snr, resolved_path
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+      AND COALESCE(path_hash_bytes, 0) >= ?
+      AND payload_type IN (2, 4, 5, 9)
+      AND resolved_path IS NOT NULL AND resolved_path != '[]' AND json_valid(resolved_path)
+      AND json_array_length(resolved_path) >= 2
+    ORDER BY observed_at ASC
+  `);
   const purgeOld = db.prepare("DELETE FROM packet_routes WHERE observed_at < ?");
   const purgeOverflow = db.prepare(`
     DELETE FROM packet_routes WHERE rowid IN (
@@ -431,6 +450,254 @@ export function createPacketStore(dbPath, {
           avg: hops.avg_hops,
           min: hops.min_hops,
           max: hops.max_hops,
+        },
+      };
+    },
+    networkHealth: (sinceMs, untilMs = Date.now(), options = {}) => {
+      const since = Math.floor(Number(sinceMs));
+      const until = Math.floor(Number(untilMs));
+      if (!Number.isFinite(since) || !Number.isFinite(until) || until <= since) return null;
+      const round = (value, digits = 2) => (
+        Number.isFinite(value) ? Number(value.toFixed(digits)) : null
+      );
+      const span = until - since;
+      const primaryOnly = options.types === "primary";
+      const minHashBytes = Math.max(1, Math.min(3, Math.floor(Number(options.minHashBytes) || 1)));
+      const minObservations = Math.max(1, Math.floor(Number(options.minObservations) || 5));
+      const minSnrSamples = Math.max(1, Math.floor(Number(options.minSnrSamples) || 4));
+      const snrDeltaDb = Number(options.snrDeltaDb) > 0 ? Number(options.snrDeltaDb) : 6;
+      const activityChangeRatio = Number(options.activityChangeRatio) > 1 ? Number(options.activityChangeRatio) : 2;
+      const activityMinHalf = Math.max(1, Math.floor(Number(options.activityMinHalf) || 2));
+      const limit = Math.max(1, Math.min(1000, Math.floor(Number(options.limit) || 50)));
+      const bucketMs = Number(options.bucketMs) > 0
+        ? Math.floor(Number(options.bucketMs))
+        : span <= 26 * 3_600_000
+          ? 15 * 60_000
+          : span <= 8 * 86_400_000
+            ? 3_600_000
+            : 6 * 3_600_000;
+      const bucketCount = Math.max(1, Math.ceil(span / bucketMs));
+      const startedAt = Date.now();
+      const links = new Map();
+      let packets = 0;
+      const rows = (primaryOnly ? healthRowsPrimary : healthRowsAll).iterate(since, until, minHashBytes);
+      for (const row of rows) {
+        const path = safeArray(row.resolved_path).map((hop) => String(hop || "").toUpperCase());
+        if (path.length < 2) continue;
+        const observedAt = Number(row.observed_at);
+        if (!Number.isFinite(observedAt) || observedAt < since || observedAt > until) continue;
+        const bucket = Math.min(bucketCount - 1, Math.max(0, Math.floor((observedAt - since) / bucketMs)));
+        const half = observedAt - since < span / 2 ? 0 : 1;
+        const rawSnr = Number(row.snr);
+        const snr = row.snr != null && Number.isFinite(rawSnr) ? rawSnr : null;
+        let packetHasEdge = false;
+        for (let index = 0; index + 1 < path.length; index += 1) {
+          const left = path[index];
+          const right = path[index + 1];
+          if (!/^[0-9A-F]{64}$/.test(left) || !/^[0-9A-F]{64}$/.test(right) || left === right) continue;
+          const [a, b] = left < right ? [left, right] : [right, left];
+          const id = `${a}|${b}`;
+          let link = links.get(id);
+          if (!link) {
+            link = {
+              a, b,
+              observations: 0,
+              hashes: new Set(),
+              buckets: new Set(),
+              bucketCounts: new Map(),
+              firstAt: null,
+              lastAt: null,
+              snrSum: 0,
+              snrCount: 0,
+              snrMin: Infinity,
+              snrMax: -Infinity,
+              halfSnrSum: [0, 0],
+              halfSnrCount: [0, 0],
+              halfObs: [0, 0],
+            };
+            links.set(id, link);
+          }
+          packetHasEdge = true;
+          link.observations += 1;
+          if (row.hash) link.hashes.add(String(row.hash).toLowerCase());
+          link.buckets.add(bucket);
+          link.bucketCounts.set(bucket, (link.bucketCounts.get(bucket) || 0) + 1);
+          link.halfObs[half] += 1;
+          if (snr != null) {
+            link.snrSum += snr;
+            link.snrCount += 1;
+            link.snrMin = Math.min(link.snrMin, snr);
+            link.snrMax = Math.max(link.snrMax, snr);
+            link.halfSnrSum[half] += snr;
+            link.halfSnrCount[half] += 1;
+          }
+          if (link.firstAt == null || observedAt < link.firstAt) link.firstAt = observedAt;
+          if (link.lastAt == null || observedAt > link.lastAt) link.lastAt = observedAt;
+        }
+        if (packetHasEdge) packets += 1;
+      }
+      const linkRows = [];
+      const outageRows = [];
+      const anomalyRows = [];
+      let totalObservations = 0;
+      for (const link of links.values()) {
+        if (link.observations < minObservations) continue;
+        totalObservations += link.observations;
+        const bucketIds = [...link.buckets].sort((left, right) => left - right);
+        const gaps = [];
+        let maxGap = null;
+        for (let index = 1; index < bucketIds.length; index += 1) {
+          const previous = bucketIds[index - 1];
+          const current = bucketIds[index];
+          if (current <= previous + 1) continue;
+          const from = since + (previous + 1) * bucketMs;
+          const to = since + current * bucketMs;
+          const gap = {
+            a: link.a,
+            b: link.b,
+            from,
+            to,
+            durationMs: to - from,
+            missingBuckets: current - previous - 1,
+          };
+          gaps.push(gap);
+          if (!maxGap || gap.durationMs > maxGap.durationMs) maxGap = gap;
+        }
+        const lastBucket = bucketIds.at(-1);
+        if (lastBucket < bucketCount - 1) {
+          const from = since + (lastBucket + 1) * bucketMs;
+          const durationMs = until - from;
+          if (durationMs > 0) {
+            const gap = {
+              a: link.a,
+              b: link.b,
+              from,
+              to: until,
+              durationMs,
+              missingBuckets: bucketCount - lastBucket - 1,
+            };
+            gaps.push(gap);
+            if (!maxGap || gap.durationMs > maxGap.durationMs) maxGap = gap;
+          }
+        }
+        const continuity = bucketIds.length / bucketCount;
+        const snrAvg = link.snrCount ? link.snrSum / link.snrCount : null;
+        const snrDelta = link.halfSnrCount[0] >= minSnrSamples && link.halfSnrCount[1] >= minSnrSamples
+          ? link.halfSnrSum[1] / link.halfSnrCount[1] - link.halfSnrSum[0] / link.halfSnrCount[0]
+          : null;
+        const activityRatio = link.halfObs[0] >= activityMinHalf && link.halfObs[1] >= activityMinHalf
+          ? link.halfObs[1] / link.halfObs[0]
+          : null;
+        const entry = {
+          a: link.a,
+          b: link.b,
+          observations: link.observations,
+          uniqueHashes: link.hashes.size,
+          buckets: bucketIds.length,
+          bucketCount,
+          continuity: round(continuity, 4),
+          gapCount: gaps.length,
+          maxGapMs: maxGap?.durationMs || 0,
+          maxGap: maxGap
+            ? { from: maxGap.from, to: maxGap.to, durationMs: maxGap.durationMs, missingBuckets: maxGap.missingBuckets }
+            : null,
+          firstAt: link.firstAt,
+          lastAt: link.lastAt,
+          snr: {
+            samples: link.snrCount,
+            avg: round(snrAvg, 2),
+            min: Number.isFinite(link.snrMin) ? round(link.snrMin, 2) : null,
+            max: Number.isFinite(link.snrMax) ? round(link.snrMax, 2) : null,
+            deltaDb: round(snrDelta, 2),
+          },
+        };
+        linkRows.push(entry);
+        outageRows.push(...gaps);
+        if (snrDelta != null && Math.abs(snrDelta) >= snrDeltaDb) {
+          anomalyRows.push({
+            type: "snr_shift",
+            a: link.a,
+            b: link.b,
+            observations: link.observations,
+            continuity: entry.continuity,
+            firstHalfAvgDb: round(link.halfSnrSum[0] / link.halfSnrCount[0], 2),
+            secondHalfAvgDb: round(link.halfSnrSum[1] / link.halfSnrCount[1], 2),
+            deltaDb: round(snrDelta, 2),
+            firstHalfSamples: link.halfSnrCount[0],
+            secondHalfSamples: link.halfSnrCount[1],
+            thresholdDb: snrDeltaDb,
+          });
+        }
+        if (activityRatio != null && (activityRatio >= activityChangeRatio || activityRatio <= 1 / activityChangeRatio)) {
+          anomalyRows.push({
+            type: "activity_change",
+            a: link.a,
+            b: link.b,
+            observations: link.observations,
+            continuity: entry.continuity,
+            firstHalfObservations: link.halfObs[0],
+            secondHalfObservations: link.halfObs[1],
+            ratio: round(activityRatio, 2),
+            changePercent: round((activityRatio - 1) * 100, 1),
+            thresholdRatio: activityChangeRatio,
+          });
+        }
+      }
+      linkRows.sort((left, right) => (
+        left.continuity - right.continuity
+        || right.maxGapMs - left.maxGapMs
+        || right.observations - left.observations
+      ));
+      outageRows.sort((left, right) => right.durationMs - left.durationMs || right.missingBuckets - left.missingBuckets);
+      anomalyRows.sort((left, right) => (
+        right.observations - left.observations
+        || Math.abs(right.deltaDb ?? right.changePercent ?? 0) - Math.abs(left.deltaDb ?? left.changePercent ?? 0)
+      ));
+      const averageContinuity = linkRows.length
+        ? linkRows.reduce((sum, link) => sum + link.continuity, 0) / linkRows.length
+        : null;
+      const duration = Date.now() - startedAt;
+      if (duration > 250) console.warn(`Slow DB networkHealth ${duration} ms, rows ${packets}`);
+      return {
+        bucketMs,
+        bucketCount,
+        filters: {
+          types: primaryOnly ? "primary" : "all",
+          minHashBytes,
+        },
+        method: {
+          bucketMs,
+          bucketCount,
+          minObservations,
+          minSnrSamples,
+          snrDeltaDb,
+          activityChangeRatio,
+          activityMinHalfObservations: activityMinHalf,
+          rules: {
+            continuity: "observed_buckets / bucket_count",
+            outage: "missing_consecutive_buckets_between_observations_and_to_window_end",
+            snrChange: "abs(second_half_avg_db - first_half_avg_db) >= snrDeltaDb",
+            activityChange: "second_half_count / first_half_count >= activityChangeRatio or <= 1 / activityChangeRatio",
+          },
+        },
+        summary: {
+          packets,
+          observations: totalObservations,
+          links: linkRows.length,
+          linksWithGaps: linkRows.filter((link) => link.gapCount > 0).length,
+          outages: outageRows.length,
+          anomalies: anomalyRows.length,
+          snrChanges: anomalyRows.filter((entry) => entry.type === "snr_shift").length,
+          activityChanges: anomalyRows.filter((entry) => entry.type === "activity_change").length,
+          averageContinuity: round(averageContinuity, 4),
+        },
+        links: linkRows.slice(0, limit),
+        outages: outageRows.slice(0, limit),
+        anomalies: anomalyRows.slice(0, limit),
+        truncated: {
+          links: linkRows.length > limit,
+          outages: outageRows.length > limit,
+          anomalies: anomalyRows.length > limit,
         },
       };
     },

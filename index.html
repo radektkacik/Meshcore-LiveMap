@@ -166,7 +166,7 @@
               </button>
               <button id="los-toggle" type="button" aria-pressed="false" title="Změřit přímou viditelnost mezi dvěma body">LOS</button>
               <button id="coverage-toggle" type="button" aria-pressed="false" title="Simulovat pokrytí terénu z jednoho bodu">Pokrytí</button>
-              <button id="export-toggle" type="button" class="wide" title="Stáhnout nody, observery nebo trasy jako CSV či GeoJSON">Export</button>
+              <button id="export-toggle" type="button" class="wide settings-new-dot-anchor" title="Stáhnout nody, observery, trasy nebo report jako CSV, JSON či GeoJSON">Export<span id="export-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>
               <button id="share-view" type="button" class="wide" hidden title="Zkopírovat odkaz na aktuální pohled mapy">Sdílet pohled</button>
               <button id="feedback-toggle" type="button" class="wide">Kniha návštěv</button>
             </div>
@@ -404,6 +404,7 @@
           </header>
           <div id="network-summary" class="network-summary"></div>
           <div id="network-overview" class="network-overview"></div>
+          <div id="network-health" class="network-health"></div>
           <details class="stats-help">
             <summary><span class="stats-help-icon" aria-hidden="true">i</span> Vysvětlení metrik</summary>
             <div class="stats-help-panel">
@@ -1012,9 +1013,67 @@
             <select id="export-format">
               <option value="geojson">GeoJSON</option>
               <option value="csv">CSV</option>
+              <option value="json">JSON</option>
             </select>
           </label>
         </div>
+        <div class="export-controls">
+          <label id="export-range-wrap">
+            <span id="export-range-label"></span>
+            <select id="export-range">
+              <option value="map"></option>
+              <option value="1h"></option>
+              <option value="24h"></option>
+              <option value="7d"></option>
+              <option value="30d"></option>
+              <option value="custom"></option>
+            </select>
+          </label>
+          <label id="export-role-wrap">
+            <span id="export-role-label"></span>
+            <select id="export-role">
+              <option value="all"></option>
+              <option value="repeater"></option>
+              <option value="companion"></option>
+              <option value="room"></option>
+              <option value="sensor"></option>
+              <option value="unknown"></option>
+            </select>
+          </label>
+        </div>
+        <div class="export-controls" id="export-filter-row">
+          <label id="export-types-wrap">
+            <span id="export-types-label"></span>
+            <select id="export-types">
+              <option value="map"></option>
+              <option value="primary"></option>
+              <option value="all"></option>
+            </select>
+          </label>
+          <label id="export-hash-wrap">
+            <span id="export-hash-label"></span>
+            <select id="export-hash">
+              <option value="map"></option>
+              <option value="all"></option>
+              <option value="2"></option>
+              <option value="3"></option>
+            </select>
+          </label>
+        </div>
+        <div class="export-controls" id="export-custom-range" hidden>
+          <label>
+            <span id="export-from-label"></span>
+            <input id="export-from" type="datetime-local" />
+          </label>
+          <label>
+            <span id="export-to-label"></span>
+            <input id="export-to" type="datetime-local" />
+          </label>
+        </div>
+        <label class="export-search-wrap" id="export-search-wrap">
+          <span id="export-search-label"></span>
+          <input id="export-search" type="search" autocomplete="off" />
+        </label>
         <p id="export-summary" class="export-summary" role="status"></p>
         <div class="export-actions">
           <button id="export-download" type="button"></button>

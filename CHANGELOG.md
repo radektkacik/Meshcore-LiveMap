@@ -3,6 +3,19 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravované vydání — Exporty a reporty podle rozsahu a filtrů
+- Prostředí: beta (připraveno k nasazení)
+
+- Preview 2.0 na betě zobrazuje Export s volbou časového rozsahu (aktuální okno mapy, 1 h, 24 h, 7 dní, 30 dní nebo vlastní rozsah) a filtry role nodu, typů paketů, velikosti hashe a hledání.
+- Přibyl Síťový report (CSV/JSON) s popisem okna, filtrů, výpočtu, souhrnem, spoji, výpadky a neobvyklými změnami. Trasy lze exportovat i z jiného archivního rozsahu, než je právě zobrazené okno mapy.
+- Nová volba Exportu má zelenou tečku novinky; v klasickém rozhraní zůstává skrytá.
+
+## Připravované vydání — Network Health
+- Prostředí: beta (připraveno k nasazení)
+
+- Panel Statistiky nově obsahuje Zdraví sítě za 24 h: průměrnou spojitost spojů, nejméně stabilní spoje, nejdelší výpadky a neobvyklé změny SNR nebo aktivity mezi polovinami okna.
+- Výpočet je doložený přímo v panelu: spojitost = pozorované úseky / všechny úseky, výpadek = chybějící úseky mezi pozorováními nebo do konce okna, neobvyklá změna = posun průměru SNR ≥ 6 dB nebo změna aktivity ≥ 2×. Backend agreguje archiv přes `/api/network-health`.
+
 ## Připravované vydání — Observery ve výchozím zobrazení
 - Prostředí: beta (připraveno k nasazení)
 

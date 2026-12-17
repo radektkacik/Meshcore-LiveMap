@@ -36,6 +36,19 @@ html[data-theme="dark"] .network-grid strong { color: #e6ecef; }
 .resource-state.stale { color: #b27616; }
 .resource-state.offline { color: #8a8f8c; }
 html[data-theme="dark"] .network-overview { border-color: var(--line); }
+.network-health { flex: 0 0 auto; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.network-health:empty { display: none; }
+.network-health-section { margin-top: 6px; }
+.network-health-list { list-style: none; margin: 3px 0 0; padding: 0; display: grid; gap: 3px; }
+.network-health-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; align-items: baseline; padding: 2px 0; border-bottom: 1px solid rgba(30, 65, 49, 0.07); }
+.network-health-list li:last-child { border-bottom: 0; }
+.network-health-list li > span { min-width: 0; overflow: hidden; color: #263b33; font: calc(10px * var(--font-scale)) Manrope, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.network-health-list li > b { color: #263b33; font: 600 calc(10px * var(--font-scale)) "DM Mono", monospace; white-space: nowrap; }
+.network-health-list li > small { grid-column: 1 / -1; color: var(--muted); font: calc(9px * var(--font-scale))/1.35 "DM Mono", monospace; }
+.network-health-list .network-health-empty { display: block; color: var(--muted); font: calc(10px * var(--font-scale))/1.4 "DM Mono", monospace; }
+.network-health-method { margin: 7px 0 0; color: var(--muted); font: calc(9px * var(--font-scale))/1.4 "DM Mono", monospace; }
+html[data-theme="dark"] .network-health { border-color: var(--line); }
+html[data-theme="dark"] .network-health-list li > span, html[data-theme="dark"] .network-health-list li > b { color: #cdd9de; }
 html[data-theme="dark"] .network-overview-title, html[data-theme="dark"] .network-size-line b, html[data-theme="dark"] .network-type-row, html[data-theme="dark"] .resource-state b { color: #cdd9de; }
 html[data-theme="dark"] .network-overview-grid strong, html[data-theme="dark"] .network-type-row strong { color: #eef4f6; }
 html[data-theme="dark"] .network-type-bar { background: rgba(255, 255, 255, 0.14); }

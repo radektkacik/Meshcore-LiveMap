@@ -332,3 +332,94 @@ test("packet store counts distinct adverts per node in a time window", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("packet store computes documented network health, outages and unusual changes", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
+  const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 600_000 });
+  const a = "a".repeat(64);
+  const b = "b".repeat(64);
+  const c = "c".repeat(64);
+  const since = 1_000_000;
+  const minute = 60_000;
+  const until = since + 4 * minute;
+  const path = (...keys) => JSON.stringify(keys.map((key) => key.toUpperCase()));
+  let sequence = 0;
+  const packet = (overrides) => {
+    sequence += 1;
+    return row({
+      hash: `health-${sequence}`,
+      observer_id: `observer-${sequence}`,
+      path_hash_bytes: 2,
+      payload_type: 5,
+      path_json: '["AAAA","BBBB"]',
+      ...overrides,
+    });
+  };
+  try {
+    store.record([
+      // A-B: observed in buckets 0, 1 and 3; bucket 2 is a 1-minute gap.
+      // First half SNR is 5 dB, second half is 12 dB (+7 dB) once non-primary rows are included.
+      packet({ observed_at: since + 10_000, snr: 5, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 20_000, snr: 5, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 70_000, snr: 5, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 80_000, snr: 5, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 190_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 200_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 210_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
+      packet({ observed_at: since + 220_000, snr: 12, payload_type: 6, resolved_path: path(a, b) }),
+      // B-C: 2 observations in the first half, 6 in the second half, then a trailing 1-minute gap.
+      packet({ observed_at: since + 10_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 30_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 130_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 140_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 150_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 160_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 170_000, snr: 6, resolved_path: path(b, c) }),
+      packet({ observed_at: since + 175_000, snr: 6, resolved_path: path(b, c) }),
+      // Too little data: must not be reported as a considered link.
+      packet({ observed_at: since + 10_000, snr: 4, resolved_path: path(c, a) }),
+    ]);
+    const health = store.networkHealth(since, until, { bucketMs: minute, minObservations: 5, limit: 10 });
+    assert.equal(health.bucketMs, minute);
+    assert.equal(health.bucketCount, 4);
+    assert.deepEqual(health.filters, { types: "all", minHashBytes: 1 });
+    assert.equal(health.summary.packets, 17);
+    assert.equal(health.summary.links, 2);
+    assert.equal(health.summary.linksWithGaps, 2);
+    assert.equal(health.summary.outages, 3);
+    assert.equal(health.summary.anomalies, 2);
+    assert.equal(health.summary.snrChanges, 1);
+    assert.equal(health.summary.activityChanges, 1);
+    assert.equal(health.summary.averageContinuity, 0.625);
+    assert.match(health.method.rules.continuity, /observed_buckets/);
+
+    const [unstable, altered] = health.links;
+    assert.deepEqual([unstable.a, unstable.b], [b.toUpperCase(), c.toUpperCase()]);
+    assert.equal(unstable.continuity, 0.5);
+    assert.equal(unstable.gapCount, 2);
+    assert.equal(unstable.maxGapMs, minute);
+    assert.deepEqual([altered.a, altered.b], [a.toUpperCase(), b.toUpperCase()]);
+    assert.equal(altered.continuity, 0.75);
+    assert.equal(altered.snr.deltaDb, 7);
+    assert.equal(health.outages[0].durationMs, minute);
+    assert.deepEqual(health.anomalies.map((entry) => entry.type).sort(), ["activity_change", "snr_shift"]);
+    const snrAnomaly = health.anomalies.find((entry) => entry.type === "snr_shift");
+    assert.equal(snrAnomaly.deltaDb, 7);
+    const activityAnomaly = health.anomalies.find((entry) => entry.type === "activity_change");
+    assert.equal(activityAnomaly.ratio, 3);
+
+    const primary = store.networkHealth(since, until, { bucketMs: minute, minObservations: 5, types: "primary" });
+    assert.equal(primary.summary.links, 1);
+    assert.equal(primary.links[0].a, b.toUpperCase());
+    assert.equal(primary.summary.snrChanges, 0);
+    assert.equal(primary.summary.activityChanges, 1);
+
+    const strictHash = store.networkHealth(since, until, { bucketMs: minute, minObservations: 5, minHashBytes: 3 });
+    assert.equal(strictHash.summary.links, 0);
+    assert.deepEqual(strictHash.links, []);
+    assert.equal(store.networkHealth(until, until, { bucketMs: minute }), null);
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

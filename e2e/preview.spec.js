@@ -197,6 +197,203 @@ test("observers are visible on the map by default and can still be hidden", asyn
   await expect(map.locator("#map")).not.toHaveClass(/observers-visible/);
 });
 
+test("network health shows documented continuity, outages and unusual changes", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const now = await map.evaluate(() => Date.now());
+  await map.route("**/beta/api/network-health**", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("hours")).toBe("24");
+    await route.fulfill({
+      json: {
+        generatedAt: new Date(now).toISOString(),
+        since: now - 86_400_000,
+        until: now,
+        hours: 24,
+        bucketMs: 900_000,
+        bucketCount: 96,
+        filters: { types: "all", minHashBytes: 1 },
+        method: {
+          bucketMs: 900_000,
+          bucketCount: 96,
+          minObservations: 5,
+          minSnrSamples: 4,
+          snrDeltaDb: 6,
+          activityChangeRatio: 2,
+          activityMinHalfObservations: 2,
+          rules: { continuity: "observed_buckets / bucket_count" },
+        },
+        summary: {
+          packets: 120,
+          observations: 340,
+          links: 4,
+          linksWithGaps: 2,
+          outages: 3,
+          anomalies: 2,
+          snrChanges: 1,
+          activityChanges: 1,
+          averageContinuity: 0.875,
+        },
+        links: [
+          { a: "AA11".repeat(16), b: "BB22".repeat(16), observations: 20, continuity: 0.75, buckets: 72, bucketCount: 96, gapCount: 1, maxGapMs: 900_000, snr: { avg: 7.5, deltaDb: 6.5 } },
+          { a: "BB22".repeat(16), b: "CC33".repeat(16), observations: 12, continuity: 0.5, buckets: 48, bucketCount: 96, gapCount: 2, maxGapMs: 1_800_000, snr: { avg: 5, deltaDb: null } },
+        ],
+        outages: [{
+          a: "AA11".repeat(16),
+          b: "BB22".repeat(16),
+          from: now - 86_400_000 + 1_000,
+          to: now - 86_400_000 + 901_000,
+          durationMs: 900_000,
+          missingBuckets: 1,
+        }],
+        anomalies: [
+          { type: "snr_shift", a: "AA11".repeat(16), b: "BB22".repeat(16), observations: 20, firstHalfAvgDb: 4, secondHalfAvgDb: 10.5, deltaDb: 6.5, firstHalfSamples: 10, secondHalfSamples: 10, thresholdDb: 6 },
+          { type: "activity_change", a: "BB22".repeat(16), b: "CC33".repeat(16), observations: 12, firstHalfObservations: 4, secondHalfObservations: 12, ratio: 3, changePercent: 200, thresholdRatio: 2 },
+        ],
+        truncated: { links: false, outages: false, anomalies: false },
+      },
+    });
+  });
+  await map.goto(base + "?preview=2&anim=canvas");
+  await map.locator("#stats-toggle").click();
+  const health = map.locator("#network-health");
+  await expect(health).toBeVisible();
+  await expect(health).toContainText("Zdraví sítě");
+  await expect(health).toContainText("Průměrná spojitost");
+  await expect(health).toContainText("87,5 %");
+  await expect(health).toContainText("Test Alfa ↔ Test Beta");
+  await expect(health).toContainText("75,0 %");
+  await expect(health).toContainText("SNR 4,0 → 10,5 dB (+6,5)");
+  await expect(health).toContainText("Aktivita 4 → 12 (+200 %)");
+  await expect(health).toContainText("Výpočet: úseky 15 min");
+  await expect(health).toContainText("spojitost = pozorované úseky / všechny úseky");
+  await expect(health).toContainText("posun průměru SNR ≥ 6 dB");
+});
+
+test("preview export uses range and filters and builds a network report", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const now = await map.evaluate(() => Date.now());
+  const reportRequests = [];
+  await map.route("**/beta/api/network-report**", async (route) => {
+    const url = new URL(route.request().url());
+    reportRequests.push(Object.fromEntries(url.searchParams));
+    await route.fulfill({
+      json: {
+        generatedAt: new Date(now).toISOString(),
+        from: Number(url.searchParams.get("from")),
+        to: Number(url.searchParams.get("to")),
+        hours: 24,
+        filters: {
+          types: url.searchParams.get("types"),
+          minHashBytes: Number(url.searchParams.get("minHashBytes")),
+        },
+        bucketMs: 900_000,
+        bucketCount: 96,
+        method: {
+          bucketMs: 900_000,
+          bucketCount: 96,
+          minObservations: 5,
+          snrDeltaDb: 6,
+          activityChangeRatio: 2,
+          rules: { continuity: "observed_buckets / bucket_count" },
+        },
+        summary: {
+          packets: 120,
+          observations: 340,
+          links: 4,
+          linksWithGaps: 1,
+          outages: 1,
+          anomalies: 0,
+          snrChanges: 0,
+          activityChanges: 0,
+          averageContinuity: 0.875,
+        },
+        links: [{
+          a: "AA11".repeat(16),
+          b: "BB22".repeat(16),
+          observations: 20,
+          continuity: 0.75,
+          buckets: 72,
+          bucketCount: 96,
+          gapCount: 1,
+          maxGapMs: 900_000,
+          snr: { avg: 7.5, deltaDb: null },
+        }],
+        outages: [],
+        anomalies: [],
+        truncated: { links: false, outages: false, anomalies: false },
+      },
+    });
+  });
+  await map.goto(base + "?preview=2&anim=canvas");
+  const exportButton = map.locator("#export-toggle");
+  await expect(exportButton).toBeVisible();
+  await expect(map.locator("#export-new-dot")).toBeVisible();
+  await exportButton.click();
+  await expect(map.locator("#export-dialog")).toBeVisible();
+  await expect(map.locator("#export-new-dot")).toBeHidden();
+  await expect(map.locator("#export-range-wrap")).toBeHidden();
+  await expect(map.locator("#export-role-wrap")).toBeVisible();
+  await expect(map.locator("#export-filter-row")).toBeHidden();
+
+  await map.locator("#export-dataset").selectOption("report");
+  await expect(map.locator("#export-range-wrap")).toBeVisible();
+  await expect(map.locator("#export-role-wrap")).toBeHidden();
+  await expect(map.locator("#export-filter-row")).toBeVisible();
+  await expect(map.locator("#export-search-wrap")).toBeHidden();
+  await expect(map.locator("#export-format")).toHaveValue("csv");
+  await map.locator("#export-range").selectOption("24h");
+  await map.locator("#export-types").selectOption("primary");
+  await map.locator("#export-hash").selectOption("2");
+  await expect(map.locator("#export-summary")).toContainText("Report se sestaví");
+
+  const csvDownloadPromise = map.waitForEvent("download");
+  await map.locator("#export-download").click();
+  const csvDownload = await csvDownloadPromise;
+  expect(csvDownload.suggestedFilename()).toMatch(/^meshcore-report-\d{8}\.csv$/);
+  const csvStream = await csvDownload.createReadStream();
+  const csvChunks = [];
+  for await (const chunk of csvStream) csvChunks.push(chunk);
+  const csv = Buffer.concat(csvChunks).toString("utf8");
+  expect(csv).toContain("section;subject;metric;value;detail");
+  expect(csv).toContain("average_continuity_pct;87.5");
+  expect(csv).toContain("Test Alfa ↔ Test Beta;continuity_pct;75");
+  expect(reportRequests).toHaveLength(1);
+  expect(reportRequests[0].types).toBe("primary");
+  expect(reportRequests[0].minHashBytes).toBe("2");
+  expect(Number(reportRequests[0].to) - Number(reportRequests[0].from)).toBe(86_400_000);
+
+  await map.locator("#export-format").selectOption("json");
+  const jsonDownloadPromise = map.waitForEvent("download");
+  await map.locator("#export-download").click();
+  const jsonDownload = await jsonDownloadPromise;
+  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+  const jsonStream = await jsonDownload.createReadStream();
+  const jsonChunks = [];
+  for await (const chunk of jsonStream) jsonChunks.push(chunk);
+  expect(JSON.parse(Buffer.concat(jsonChunks).toString("utf8")).summary.links).toBe(4);
+
+  await map.locator("#export-dataset").selectOption("routes");
+  await expect(map.locator("#export-format")).toHaveValue("geojson");
+  await map.locator("#export-format").selectOption("csv");
+  await map.locator("#export-range").selectOption("custom");
+  await expect(map.locator("#export-custom-range")).toBeVisible();
+  await map.locator("#export-from").fill("2020-01-01T10:00");
+  await map.locator("#export-to").fill("2020-01-01T12:00");
+  await expect(map.locator("#export-summary")).toContainText("Trasy se načtou");
+  const historyRequest = map.waitForRequest(request => request.url().includes("/api/history?") && request.url().includes("until="));
+  const routeDownloadPromise = map.waitForEvent("download");
+  await map.locator("#export-download").click();
+  const requestedUrl = new URL((await historyRequest).url());
+  const expected = await map.evaluate(() => ({
+    from: new Date("2020-01-01T10:00").getTime(),
+    to: new Date("2020-01-01T12:00").getTime(),
+  }));
+  expect(Number(requestedUrl.searchParams.get("since"))).toBe(expected.from);
+  expect(Number(requestedUrl.searchParams.get("until"))).toBe(expected.to);
+  const routeDownload = await routeDownloadPromise;
+  expect(routeDownload.suggestedFilename()).toMatch(/^meshcore-routes-\d{8}\.csv$/);
+});
+
 test("network overview shows node roles, packet types, SNR, hops and resources", async ({ map }) => {
   const base = map.url().split("?")[0];
   const until = await map.evaluate(() => Date.now());

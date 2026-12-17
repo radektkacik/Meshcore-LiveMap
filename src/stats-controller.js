@@ -1,7 +1,8 @@
 import { escapeHtml } from "../html.mjs";
 import { registerFeatureNotice } from "./feature-notices.js";
-import { formatDateTime, formatDecimal, formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
+import { formatDateTime, formatDateTimeShort, formatDecimal, formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
 import { packetTypeLabel, summarizeNodes, summarizeObservers } from "./network-overview.js";
+import { formatHealthDuration } from "./network-health.js";
 import { rankNodesByMetric, resolveStatsField } from "./node-model.js";
 
 const STATS_ROLES = new Set(["repeater", "room", "sensor"]);
@@ -25,6 +26,10 @@ export function createStatsController({
   let overviewLoading = false;
   let overviewFailed = false;
   let overviewLoadedAt = 0;
+  let networkHealth = null;
+  let healthLoading = false;
+  let healthFailed = false;
+  let healthLoadedAt = 0;
   let windowValue = "24h";
   const usefulnessByPeriod = new Map();
   const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
@@ -169,6 +174,128 @@ export function createStatsController({
     }
   }
 
+  function nodeKeyName(key) {
+    const node = state.nodeByKey.get(String(key || "").toUpperCase());
+    return node?.name || String(key || "").slice(0, 8).toUpperCase() || "—";
+  }
+
+  function renderNetworkHealth() {
+    const container = elements.networkHealth;
+    if (!container) return;
+    if (!networkHealth) {
+      container.innerHTML = `
+        <div class="network-overview-title">${escapeHtml(t("health.title"))}</div>
+        <p class="network-overview-empty">${escapeHtml(t(healthFailed ? "health.failed" : "health.loading"))}</p>
+      `;
+      return;
+    }
+    const data = networkHealth;
+    const summary = data.summary || {};
+    const method = data.method || {};
+    const links = Array.isArray(data.links) ? data.links : [];
+    const outages = Array.isArray(data.outages) ? data.outages : [];
+    const anomalies = Array.isArray(data.anomalies) ? data.anomalies : [];
+    const pair = (a, b) => `${nodeKeyName(a)} ↔ ${nodeKeyName(b)}`;
+    const percentText = (value) => (
+      value == null || !Number.isFinite(Number(value))
+        ? "—"
+        : `${formatDecimal(Number(value) * 100, 1)} %`
+    );
+    const continuity = percentText(summary.averageContinuity);
+    const linkRows = links.length
+      ? links.slice(0, 5).map((link) => `
+        <li>
+          <span>${escapeHtml(pair(link.a, link.b))}</span>
+          <b>${escapeHtml(percentText(link.continuity))}</b>
+          <small>${escapeHtml(t("health.linkGaps", {
+            count: formatNumber(Number(link.gapCount) || 0),
+            duration: formatHealthDuration(link.maxGapMs),
+          }))}</small>
+        </li>
+      `).join("")
+      : `<li class="network-health-empty">${escapeHtml(t("health.noLinks"))}</li>`;
+    const outageRows = outages.length
+      ? outages.slice(0, 4).map((outage) => `
+        <li>
+          <span>${escapeHtml(pair(outage.a, outage.b))}</span>
+          <b>${escapeHtml(formatHealthDuration(outage.durationMs))}</b>
+          <small>${escapeHtml(t("health.outageWindow", {
+            from: formatDateTimeShort(outage.from),
+            to: formatDateTimeShort(outage.to),
+          }))}</small>
+        </li>
+      `).join("")
+      : "";
+    const anomalyRows = anomalies.length
+      ? anomalies.slice(0, 4).map((entry) => {
+        const detail = entry.type === "snr_shift"
+          ? t("health.snrShift", {
+            first: formatDecimal(Number(entry.firstHalfAvgDb), 1),
+            second: formatDecimal(Number(entry.secondHalfAvgDb), 1),
+            delta: `${Number(entry.deltaDb) > 0 ? "+" : "−"}${formatDecimal(Math.abs(Number(entry.deltaDb)), 1)}`,
+          })
+          : t("health.activityChange", {
+            first: formatNumber(Number(entry.firstHalfObservations) || 0),
+            second: formatNumber(Number(entry.secondHalfObservations) || 0),
+            percent: `${Number(entry.changePercent) > 0 ? "+" : "−"}${formatDecimal(Math.abs(Number(entry.changePercent)), 0)}`,
+          });
+        return `<li><span>${escapeHtml(pair(entry.a, entry.b))}</span><small>${escapeHtml(detail)}</small></li>`;
+      }).join("")
+      : `<li class="network-health-empty">${escapeHtml(t("health.anomaliesNone"))}</li>`;
+    container.innerHTML = `
+      <div class="network-overview-title">${escapeHtml(t("health.title"))}</div>
+      <div class="network-overview-grid">
+        <div><span>${escapeHtml(t("health.averageContinuity"))}</span><strong>${escapeHtml(continuity)}</strong></div>
+        <div><span>${escapeHtml(t("health.links"))}</span><strong>${escapeHtml(formatNumber(Number(summary.links) || 0))}</strong></div>
+        <div><span>${escapeHtml(t("health.outages"))}</span><strong>${escapeHtml(formatNumber(Number(summary.outages) || 0))}</strong></div>
+        <div><span>${escapeHtml(t("health.anomalies"))}</span><strong>${escapeHtml(formatNumber(Number(summary.anomalies) || 0))}</strong></div>
+      </div>
+      <small class="network-overview-sub">${escapeHtml(t("health.summaryLine", {
+        packets: formatNumber(Number(summary.packets) || 0),
+        observations: formatNumber(Number(summary.observations) || 0),
+        gaps: formatNumber(Number(summary.linksWithGaps) || 0),
+        snr: formatNumber(Number(summary.snrChanges) || 0),
+        activity: formatNumber(Number(summary.activityChanges) || 0),
+      }))}</small>
+      <div class="network-health-section">
+        <span class="filter-title">${escapeHtml(t("health.unstable"))}</span>
+        <ul class="network-health-list">${linkRows}</ul>
+      </div>
+      ${outageRows ? `<div class="network-health-section">
+        <span class="filter-title">${escapeHtml(t("health.outageList"))}</span>
+        <ul class="network-health-list">${outageRows}</ul>
+      </div>` : ""}
+      <div class="network-health-section">
+        <span class="filter-title">${escapeHtml(t("health.changeList"))}</span>
+        <ul class="network-health-list">${anomalyRows}</ul>
+      </div>
+      <p class="network-health-method">${escapeHtml(t("health.method", {
+        bucket: formatHealthDuration(method.bucketMs || data.bucketMs),
+        minObs: formatNumber(Number(method.minObservations) || 5),
+        snr: formatDecimal(Number(method.snrDeltaDb) || 6, 0),
+        ratio: formatDecimal(Number(method.activityChangeRatio) || 2, 1),
+      }))}</p>
+    `;
+  }
+
+  async function loadNetworkHealth(force = false) {
+    if (!elements.networkHealth) return;
+    if (healthLoading || (!force && networkHealth && Date.now() - healthLoadedAt < 120_000)) return;
+    healthLoading = true;
+    healthFailed = false;
+    renderNetworkHealth();
+    try {
+      networkHealth = await getJson("/api/network-health?hours=24&limit=20");
+      healthLoadedAt = Date.now();
+    } catch (error) {
+      console.error("Zdraví sítě se nepodařilo načíst", error);
+      healthFailed = true;
+    } finally {
+      healthLoading = false;
+      renderNetworkHealth();
+    }
+  }
+
   function renderStats() {
     if (elements.statsPanel.hidden) return;
     if (metric === CHANGE_METRIC) {
@@ -309,6 +436,7 @@ export function createStatsController({
         void loadStats();
         void loadObservers().then(() => renderNetworkSummary());
         void loadNetworkOverview();
+        void loadNetworkHealth();
         void loadVisitStats();
       }
     });

@@ -809,6 +809,49 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
+### Exporty a reporty podle rozsahu a filtrů (bod 50, lokálně)
+
+`export-controller.js` nově zobrazuje tlačítko Export v Preview 2.0 (s tečkou
+novinky `meshcorePreviewExportSeen`; klasické rozhraní ho dál skrývá).
+Dialog přidává časový rozsah (aktuální okno mapy, 1 h, 24 h, 7 dní, 30 dní
+nebo vlastní datetime rozsah), filtry role nodu, typů paketů (podle mapy /
+hlavní / všechny), velikosti hashe a hledání. Uzly a observery se filtrují
+před exportem, trasy z jiného než mapového rozsahu se načtou přes
+`/api/history` s `since`/`until` (limit 20 000, zkrácení se v dialogu
+oznámí). Formát JSON je dostupný u Síťového reportu, CSV a GeoJSON zůstávají
+u datových sad. `src/network-health.js` skládá CSV reportu
+(`section;subject;metric;value;detail`) se souhrnem, filtry, pravidly
+výpočtu, spoji, výpadky a anomáliemi; endpoint `/api/network-report` vrací
+strukturovaný JSON stejného výpočtu. Testy `test/network-health.test.mjs`
+a E2E scénář ověřují filtry, časové rozsahy, stažení CSV/JSON reportu
+a načtení tras vlastního rozsahu. `npm run check` prošel (375 testů,
+372 úspěšných, 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e`
+(58/58 scénářů Chromium). Změna čeká na nasazení na betu a vyžaduje restart
+backend kvůli `/api/network-report`.
+
+### Network Health (body 48–49, lokálně)
+
+`packet-store.mjs` přidává `networkHealth(since, until, options)` nad
+tabulkou archivních tras. Okno se dělí na úseky (15 min do 26 h, 1 h do
+8 dnů, 6 h pro delší okna; počet úseků dokumentuje odpověď). Pro každý spoj
+(normalizovaná dvojice klíčů) počítá počet pozorování, unikátní hashe,
+pozorované úseky, spojitost `observed_buckets / bucket_count`, mezery mezi
+pozorováními a na konci okna, průměr SNR a posun průměru SNR mezi prvním
+a druhým půlkou okna a změnu počtu pozorování mezi půlkami. Mezi výchozí
+prahy patří min. 5 pozorování pro zařazení spoje, min. 4 SNR vzorky v každé
+půlce, posun SNR ≥ 6 dB a změna aktivity ≥ 2× (resp. ≤ 0,5×). Odpověď nese
+`method.rules` s textovým popisem výpočtu, `summary`, seřazené `links`,
+`outages` a `anomalies`. Endpoint `/api/network-health` (a stejný výpočet
+pod `/api/network-report`) validuje okno, typy (hlavní/všechny) a minimální
+velikost hashe. Panel Statistiky vykresluje průměrnou spojitost, počty
+spojů/výpadků/anomálií, nejméně stabilní spoje, nejdelší výpadky, neobvyklé
+změny a viditelný popis výpočtu. Testy `test/packet-store.test.mjs`,
+`test/network-health.test.mjs` a E2E scénář ověřují agregaci, výpadky,
+SNR i aktivitní anomálie a vykreslení panelu. `npm run check` prošel
+(375 testů, 372 úspěšných, 3 přeskočené, 5/5 deploy testů, build)
+a `npm run test:e2e` (58/58 scénářů Chromium). Změna čeká na nasazení
+na betu; jedná se o první verzi výpočtu.
+
 ### Přehrávání historie a porovnání oken (body 46–47)
 
 `src/history-playback.js` dědí čistou logiku: výběr rozsahu (pevné okno

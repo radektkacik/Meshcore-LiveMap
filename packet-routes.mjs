@@ -1,5 +1,16 @@
 import { methodNotAllowed } from "./http-utils.mjs";
 
+function healthOptions(url, { limit = 50 } = {}) {
+  const types = String(url.searchParams.get("types") || "all").toLowerCase() === "primary" ? "primary" : "all";
+  const hashParam = url.searchParams.get("minHashBytes") ?? url.searchParams.get("hash");
+  const minHashBytes = Math.min(3, Math.max(1, Math.floor(Number(hashParam) || 1)));
+  const minObservations = Math.min(100, Math.max(1, Math.floor(Number(url.searchParams.get("minObservations")) || 5)));
+  const rawLimit = url.searchParams.get("limit");
+  const limitParam = rawLimit == null || rawLimit === "" ? NaN : Number(rawLimit);
+  const rowLimit = Number.isFinite(limitParam) ? Math.min(1000, Math.max(1, Math.floor(limitParam))) : limit;
+  return { types, minHashBytes, minObservations, limit: rowLimit };
+}
+
 export function createPacketRoutes(runtime, enforceReadRate) {
   const {
     addLocalDays, checkPacketHistory, healthPayload, historyRowToPacket, metricsStore, packetStore,
@@ -103,6 +114,66 @@ export function createPacketRoutes(runtime, enforceReadRate) {
         hours,
         packets,
         ...(resources ? { resources } : {}),
+      });
+      return;
+    },
+
+    async "/api/network-health"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const hoursParam = url.searchParams.has("hours") ? Number(url.searchParams.get("hours")) : NaN;
+      const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1 / 60, hoursParam)) : 24;
+      const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
+      const now = Date.now();
+      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : now;
+      const since = until - Math.round(hours * 3_600_000);
+      const health = packetStore.networkHealth(since, until, healthOptions(url));
+      if (!health) {
+        sendJson(response, 400, { error: "Neplatný časový rozsah sítě." });
+        return;
+      }
+      sendJson(response, 200, {
+        generatedAt: new Date(now).toISOString(),
+        since,
+        until,
+        hours,
+        oldest: typeof packetStore.oldest === "function" ? packetStore.oldest() ?? null : null,
+        ...health,
+      });
+      return;
+    },
+
+    async "/api/network-report"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const from = Number(url.searchParams.get("from"));
+      const to = Number(url.searchParams.get("to"));
+      const now = Date.now();
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from
+        || to - from > 31 * 86_400_000 || to > now + 60_000) {
+        sendJson(response, 400, { error: "Neplatný časový rozsah reportu." });
+        return;
+      }
+      const start = Math.floor(from);
+      const end = Math.floor(to);
+      const health = packetStore.networkHealth(start, end, healthOptions(url, { limit: 500 }));
+      if (!health) {
+        sendJson(response, 400, { error: "Neplatný časový rozsah reportu." });
+        return;
+      }
+      sendJson(response, 200, {
+        generatedAt: new Date(now).toISOString(),
+        from: start,
+        to: end,
+        hours: (end - start) / 3_600_000,
+        oldest: typeof packetStore.oldest === "function" ? packetStore.oldest() ?? null : null,
+        ...health,
       });
       return;
     },

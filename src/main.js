@@ -270,7 +270,7 @@ if (IS_BETA) {
     ? "https://mapa.meshcore.cz/?lang=en"
     : "https://mapa.meshcore.cz/";
 }
-elements.exportToggle.hidden = true;
+elements.exportToggle.hidden = !PREVIEW_MODE;
 
 const previewModeBlock = document.querySelector("#preview-mode-block");
 const previewModeSelect = document.querySelector("#preview-mode-select");
@@ -5117,6 +5117,19 @@ document.addEventListener("click", (event) => {
   showNodeNeighborsOnMap(node);
 }, true);
 
+async function loadExportArchiveRangeRoutes(range) {
+  const limit = 20_000;
+  const data = await getJson(`/api/history?since=${range.from}&until=${range.to}&limit=${limit}`);
+  if (data.until !== range.to) throw new Error(t("preview.customUnavailable"));
+  const routes = await historyRoutesFromPackets(data.packets || []);
+  return {
+    routes,
+    truncated: data.truncated ?? ((data.packets?.length || 0) >= limit),
+  };
+}
+
+const markExportSeen = registerFeatureNotice("meshcorePreviewExportSeen", document.querySelector("#export-new-dot"));
+
 const exportController = createExportController({
   state,
   elements,
@@ -5128,6 +5141,11 @@ const exportController = createExportController({
   nodeIsActive,
   nodeActiveMs: NODE_ACTIVE_MS,
   loadObservers,
+  getJson,
+  loadArchiveRangeRoutes: loadExportArchiveRangeRoutes,
+  onOpen: markExportSeen,
+  copyText,
+  buildShareUrl,
 });
 
 

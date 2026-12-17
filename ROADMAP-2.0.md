@@ -78,8 +78,8 @@ nastavení sdílených betou a produkcí.
 | 41–42 | Na betě od buildu `20261217-0753-c1b6feb` je u sousedů tlačítko Spoj s Link Analytics za 24 h / 7 / 30 dní: počet a směr pozorování, unikátní pakety, poslední čas, medián, rozptyl a počet SNR vzorků, vzdálenost a otevření Profil a LOS. Backend `/api/link-analytics` agreguje archiv; ověřeno s reálnými daty (7 dní: 345 pozorování, medián 11 dB). |
 | 43–45 | Na betě od buildu `20261217-0816-1f30212` je první mapa aktivity s režimy Provoz / Nody / Observeři (velikost kruhů podle aktivity za 24 h); ověřeno na veřejné betě. Zbývá hustota spojů, telemetrie, SNR a růst sítě. |
 | 46–47 | Na betě od buildu `20261217-0837-ef0b2ac` je v Preview 2.0 přehrávání archivního okna po časových úsecích s pauzou, krokem vpřed/vzad, rychlostí 1×–8×, posuvníkem a návratem na celé okno. Přehrávání načítá úseky průběžně, označuje doložená data a odvozené polohy, upozorňuje na chybějící či zkrácená data a zachovává mezery u neznámých hopů. Porovnat zobrazí vybrané okno proti předchozímu stejně dlouhému oknu. Ověřeno na veřejné betě. |
-| 48–49 | Network Health. Stabilita spojů, výpadky a neobvyklé změny s doloženým výpočtem. |
-| 50 | Exporty a reporty podle časového rozsahu a filtrů. |
+| 48–49 | Lokálně doplněno v panelu Statistiky: Zdraví sítě za 24 h počítá spojitost spojů po úsecích, výpadky (chybějící úseky) a neobvyklé změny SNR či aktivity mezi polovinami okna. Panel uvádí použitý výpočet a prahy; backend agreguje archiv přes `/api/network-health`. Ověřeno testy; čeká na nasazení na betu (frontend i backend). |
+| 50 | Lokálně doplněno v Preview 2.0: Export s časovým rozsahem (okno mapy, 1 h, 24 h, 7 dní, 30 dní, vlastní) a filtry (role, typy paketů, velikost hashe, hledání). Přibyl Síťový report (CSV/JSON) přes `/api/network-report` a export tras z libovolného archivního rozsahu. Ověřeno testy; čeká na nasazení na betu (frontend i backend). |
 
 Při přehrávání číst po časových úsecích a respektovat historickou platnost
 poloh. Označit doložená, odvozená, nejednoznačná, chybějící či zastaralá data.

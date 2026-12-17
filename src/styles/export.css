@@ -3,9 +3,13 @@
 .export-dialog header { padding: 0 30px 12px 0; }
 .export-dialog h2 { margin: 0 0 4px; font-size: calc(16px * var(--font-scale)); }
 .export-dialog header p { margin: 0; color: var(--muted); font-size: calc(11px * var(--font-scale)); }
+.export-dialog [hidden] { display: none !important; }
 .export-controls { display: flex; gap: 10px; }
-.export-controls label { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
-.export-controls select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: #263b31; background: #fff; font: calc(12px * var(--font-scale)) Manrope, sans-serif; }
+.export-controls + .export-controls { margin-top: 8px; }
+.export-controls label, .export-search-wrap { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
+.export-search-wrap { margin-top: 8px; }
+.export-controls select, .export-controls input, .export-search-wrap input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: #263b31; background: #fff; font: calc(12px * var(--font-scale)) Manrope, sans-serif; }
+.export-controls input, .export-search-wrap input { color-scheme: light; }
 .export-summary { min-height: 16px; margin: 12px 0; color: #40574c; font: calc(11px * var(--font-scale)) "DM Mono", monospace; }
 .export-actions { display: flex; justify-content: flex-end; }
 .export-actions button { padding: 8px 16px; border: 1px solid var(--green); border-radius: 7px; color: #fff; background: var(--green); font-size: calc(12px * var(--font-scale)); cursor: pointer; }
@@ -13,3 +17,4 @@
 .preview-exit-button { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(7, 142, 98, 0.32); border-radius: 7px; color: #087a57; background: #edf7f1; font: 600 calc(11px * var(--font-scale)) Manrope, system-ui, sans-serif; cursor: pointer; }
 .preview-exit-button:hover { border-color: var(--green); background: #e4f3ea; }
 html[data-theme="dark"] .preview-exit-button { color: #5fd0a5; background: rgba(7, 142, 98, 0.16); border-color: rgba(7, 142, 98, 0.4); }
+html[data-theme="dark"] .export-controls input, html[data-theme="dark"] .export-search-wrap input { color: #e6ecef; background: #1b232b; border-color: var(--line); color-scheme: dark; }
