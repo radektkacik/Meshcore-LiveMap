@@ -485,7 +485,6 @@ const basemapManager = createBasemapManager({
   onLayerApplied: () => scheduleWebGLMarkers(),
 });
 let mapLibreMarkerPreview = null;
-let observerApproxPolygonFeature = null;
 let webglMarkerTimer = null;
 let markWinterLayersSeen = null;
 let markWinterContourLabelsSeen = null;
@@ -1116,9 +1115,8 @@ function buildNodeMarkerFeatures() {
 
 function buildObserverMarkerFeatures(groups) {
   const features = [];
-  if (!state.showObservers || !observerApproxPolygonFeature) return { type: "FeatureCollection", features };
+  if (!state.showObservers) return { type: "FeatureCollection", features };
   for (const { observers, position } of groups) {
-    if (position.approx) features.push(observerApproxPolygonFeature(position.lat, position.lon));
     if (observers.length !== 1) continue;
     const health = observerHealth(observers[0]);
     features.push({
@@ -5388,8 +5386,7 @@ async function start() {
   restoreRouteCache();
   if (IS_BETA && import.meta.env.VITE_MARKER_PREVIEW === "1"
     && INITIAL_PARAMS.get("markerRenderer") === "maplibre") {
-    void import("./maplibre-marker-preview.js").then(({ createMapLibreMarkerPreview, observerApproxPolygon }) => {
-      observerApproxPolygonFeature = observerApproxPolygon;
+    void import("./maplibre-marker-preview.js").then(({ createMapLibreMarkerPreview }) => {
       mapLibreMarkerPreview = createMapLibreMarkerPreview({
         getMap: () => basemapManager.getMaplibreMap(),
         onClusterZoom: ({ lat, lon, zoom }) => {

@@ -55,7 +55,7 @@ test("observer popup and cluster cards include details", () => {
   assert.match(cluster, /≈ PED · 2 observery/);
 });
 
-test("observer map layer renders approximate circles, single markers and clusters", () => {
+test("observer map layer renders approximate rings, single markers and clusters", () => {
   const added = [];
   let cleared = 0;
   let scheduled = 0;
@@ -104,7 +104,7 @@ test("observer map layer renders approximate circles, single markers and cluster
   controller.render();
   assert.equal(cleared, 1);
   assert.equal(scheduled, 1);
-  assert.equal(layer.layers.length, 3);
+  assert.equal(layer.layers.length, 2);
   assert.equal(layer.layers[0].options.kind, "circleMarker");
   assert.equal(layer.layers[0].options.className, "observer-circle-marker");
   assert.equal(layer.layers[0].options.radius, 11);
@@ -112,16 +112,16 @@ test("observer map layer renders approximate circles, single markers and cluster
   assert.equal(layer.layers[0].options.weight, 1.4);
   assert.equal(layer.layers[0].options.fillColor, "#f5c06a");
   assert.equal(layer.layers[0].options.pane, "observerPane");
-  assert.equal(layer.layers[1].options.kind, "circle");
-  assert.equal(layer.layers[1].options.className, "observer-approx-circle");
-  assert.equal(layer.layers[2].options.kind, "circleMarker");
-  assert.equal(layer.layers[2].options.className, "observer-circle-marker observer-cluster-marker");
-  assert.equal(layer.layers[2].options.radius, 11);
-  assert.equal(layer.layers[2].options.color, "#d18a1f");
-  assert.equal(layer.layers[2].options.weight, 1.4);
-  assert.equal(layer.layers[2].options.fillOpacity, 0.28);
-  assert.equal(layer.layers[2].options.pane, "observerPane");
-  assert.equal(layer.layers[2].options.icon, undefined);
+  assert.equal(layer.layers[1].options.kind, "circleMarker");
+  assert.equal(layer.layers[1].options.className, "observer-circle-marker observer-cluster-marker");
+  assert.equal(layer.layers[1].options.radius, 11);
+  assert.equal(layer.layers[1].options.color, "#d18a1f");
+  assert.equal(layer.layers[1].options.weight, 1.4);
+  assert.equal(layer.layers[1].options.fillOpacity, 0.28);
+  assert.equal(layer.layers[1].options.dashArray, "3 3");
+  assert.equal(layer.layers[1].options.pane, "observerPane");
+  assert.equal(layer.layers[1].options.icon, undefined);
+  assert.equal(layer.layers.some((entry) => entry.options.kind === "circle"), false);
 
   layer.layers = [];
   const approximateOnly = createObserverMapLayer({
@@ -132,17 +132,16 @@ test("observer map layer renders approximate circles, single markers and cluster
     scheduleMarkers: () => { scheduled += 1; },
   });
   approximateOnly.render();
-  assert.equal(layer.layers.length, 2);
-  assert.equal(layer.layers[0].options.kind, "circle");
-  assert.equal(layer.layers[1].options.kind, "circleMarker");
-  assert.equal(layer.layers[1].options.radius, 11);
-  assert.equal(layer.layers[1].options.color, "#d18a1f");
-  assert.equal(layer.layers[1].options.weight, 1.4);
-  assert.equal(layer.layers[1].options.fillOpacity, 0.28);
-  assert.equal(layer.layers[1].options.dashArray, "3 3");
-  assert.equal(layer.layers[1].options.pane, "observerPane");
+  assert.equal(layer.layers.length, 1);
+  assert.equal(layer.layers[0].options.kind, "circleMarker");
+  assert.equal(layer.layers[0].options.radius, 11);
+  assert.equal(layer.layers[0].options.color, "#d18a1f");
+  assert.equal(layer.layers[0].options.weight, 1.4);
+  assert.equal(layer.layers[0].options.fillOpacity, 0.28);
+  assert.equal(layer.layers[0].options.dashArray, "3 3");
+  assert.equal(layer.layers[0].options.pane, "observerPane");
   assert.equal(typeof map.handlers.click, "function");
   const approximatePoint = observerPosition(approximate, nodeByKey);
   map.handlers.click({ containerPoint: { x: approximatePoint.lon * 10, y: approximatePoint.lat * 10 } });
-  assert.equal(layer.layers[1].popupOpened, true);
+  assert.equal(layer.layers[0].popupOpened, true);
 });

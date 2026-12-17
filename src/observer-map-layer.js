@@ -146,20 +146,6 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
     layer.clearLayers();
     singleMarkers = [];
     for (const { observers, position } of groups()) {
-      if (position.approx) {
-        L.circle([position.lat, position.lon], {
-          radius: 25000,
-          color: "#b07a2a",
-          weight: 1,
-          opacity: 0.5,
-          dashArray: "4 7",
-          fillColor: "#d18a1f",
-          fillOpacity: 0.07,
-          interactive: false,
-          className: "observer-approx-circle",
-          webglHitOnly: true,
-        }).addTo(layer);
-      }
       if (observers.length > 1) {
         const clusterMarker = L.circleMarker([position.lat, position.lon], {
           radius: 11,
