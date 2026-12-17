@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — Pokrytí terénu až do 200 km
+- Prostředí: beta
+- Build: 20261217-1421-168609f
+
+- Maximální rádius výpočtu pokrytí terénu se zvýšil ze 100 na 200 km; výchozí hodnota zůstává 100 km.
+
 ## 2026-12-17 — Bez velké oranžové plochy přibližných observerů
 - Prostředí: beta
 - Build: 20261217-1409-de016b9

@@ -8,7 +8,7 @@ Větev je `integration/livemap-refactor-beta` a je synchronizovaná s vzdálenou
 
 ## Nasazená beta a lokální Preview
 
-Poslední zaznamenané beta nasazení je frontend `20261217-1409-de016b9` (commit `de016b9`), release `20261217T140913Z`, bez restartu. Veřejný health `ok`, MQTT připojené, opravené CSS pravidlo ověřeno v nasazeném assetu. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
+Poslední zaznamenané beta nasazení je frontend `20261217-1421-168609f` (commit `168609f`), release `20261217T142123Z`, bez restartu. Veřejný health `ok`, MQTT připojené, opravené CSS pravidlo ověřeno v nasazeném assetu. Beta Preview je na `https://mapa.meshcore.cz/beta/?preview=2&lang=cs`. Produkce se neměnila.
 
 Vlastní časové období je na betě dostupné včetně backendu (`/api/history` přijímá `until`, SQLite filtruje před limitem). Lokální dev server lze spustit z kořene projektu:
 
