@@ -781,7 +781,7 @@ a přítomnost skrytého kontextového panelu a správce vrstev bez chyby strán
   backendem zobrazí stejné upozornění při dosažení limitu. Tato změna
   zachovává stávající limity a nepřidává stránkování.
 
-### Body 51–53 – regrese, výkon a stabilita (lokálně)
+### Body 51–53 – regrese, výkon a stabilita (lokálně a na betě)
 
 Lokální opakovatelný scénář `e2e/release.spec.js` používá syntetickou síť
 24 nodů a 120 archivních tras za 15 minut, stejné náhradní dlaždice a
@@ -841,7 +841,7 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
-### Exporty a reporty podle rozsahu a filtrů (bod 50, lokálně)
+### Exporty a reporty podle rozsahu a filtrů (bod 50)
 
 `export-controller.js` nově zobrazuje tlačítko Export v Preview 2.0 (s tečkou
 novinky `meshcorePreviewExportSeen`; klasické rozhraní ho dál skrývá).
@@ -858,10 +858,10 @@ strukturovaný JSON stejného výpočtu. Testy `test/network-health.test.mjs`
 a E2E scénář ověřují filtry, časové rozsahy, stažení CSV/JSON reportu
 a načtení tras vlastního rozsahu. `npm run check` prošel (375 testů,
 372 úspěšných, 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e`
-(58/58 scénářů Chromium). Změna čeká na nasazení na betu a vyžaduje restart
-backend kvůli `/api/network-report`.
+(58/58 scénářů Chromium). Na betě je změna v plném buildu
+`20261217-1322-dbcdf1a`.
 
-### Network Health (body 48–49, lokálně)
+### Network Health (body 48–49)
 
 `packet-store.mjs` přidává `networkHealth(since, until, options)` nad
 tabulkou archivních tras. Okno se dělí na úseky (15 min do 26 h, 1 h do
@@ -881,8 +881,8 @@ změny a viditelný popis výpočtu. Testy `test/packet-store.test.mjs`,
 `test/network-health.test.mjs` a E2E scénář ověřují agregaci, výpadky,
 SNR i aktivitní anomálie a vykreslení panelu. `npm run check` prošel
 (375 testů, 372 úspěšných, 3 přeskočené, 5/5 deploy testů, build)
-a `npm run test:e2e` (58/58 scénářů Chromium). Změna čeká na nasazení
-na betu; jedná se o první verzi výpočtu.
+a `npm run test:e2e` (58/58 scénářů Chromium). Na betě je změna v plném
+buildu `20261217-1322-dbcdf1a`; jedná se o první verzi výpočtu.
 
 ### Přehrávání historie a porovnání oken (body 46–47)
 
@@ -936,7 +936,7 @@ teplotou (barva podle teploty, tooltip hodnoty) a Růst sítě nody podle
 pokrývají výpočet i kreslení čar a E2E scénář ověřuje všechny nové režimy
 v Preview. `npm run check` prošel (378 testů, 375 úspěšných, 3 přeskočené,
 5/5 deploy testů, build) a `npm run test:e2e` (60/60 scénářů Chromium).
-Změna čeká na nasazení na betu.
+Na betě je rozšíření v plném buildu `20261217-1322-dbcdf1a`.
 
 ### Link Analytics a historie SNR (body 41–42)
 

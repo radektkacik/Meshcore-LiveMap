@@ -3,32 +3,44 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Mapa aktivity: spoje, SNR, telemetrie a růst sítě
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Tmavý režim a zimní mapa
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
+
+- Tmavý režim dostal tmavé pozadí mapy před načtením i bez WebGL, kontrastnější sekce Zdraví sítě a nová verze ovládacích prvků přehrávání používá SVG ikony místo nečitelných znaků.
+- Ověřena čitelnost nových částí Preview, Exportu, přehrávání, Mapy aktivity a Zimní mapy včetně reliéfu, vrstevnic a popisků výšek v tmavém motivu.
+
+## 2026-12-17 — Mapa aktivity: spoje, SNR, telemetrie a růst sítě
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
 
 - Mapa aktivity má nové režimy: Spoje (hustota spojů za 24 h z `/api/network-health`), SNR (spojů obarvené podle průměrného SNR), Telemetrie (nody s baterií nebo teplotou) a Růst sítě (nody podle data prvního zachycení).
 - Dosavadní režimy Provoz, Nody a Observeři zůstávají beze změny; nové režimy respektují tmavý i světlý motiv a jejich poznámka ukazuje počet zobrazených spojů nebo nodů.
 
-## Připravované vydání — Odebrání podkladu VersaTiles
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Odebrání podkladu VersaTiles
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
 
 - Z nabídky mapových podkladů byla odebrána VersaTiles. Zůstávají OpenStreetMap, OSM Vector (OpenFreeMap), Zimní mapa, OpenTopoMap a Satelitní. Starší uložená volba VersaTiles se bezpečně přepne na výchozí podklad a z CSP byly odstraněny domény VersaTiles.
 
-## Připravované vydání — Exporty a reporty podle rozsahu a filtrů
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Exporty a reporty podle rozsahu a filtrů
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
 
 - Preview 2.0 na betě zobrazuje Export s volbou časového rozsahu (aktuální okno mapy, 1 h, 24 h, 7 dní, 30 dní nebo vlastní rozsah) a filtry role nodu, typů paketů, velikosti hashe a hledání.
 - Přibyl Síťový report (CSV/JSON) s popisem okna, filtrů, výpočtu, souhrnem, spoji, výpadky a neobvyklými změnami. Trasy lze exportovat i z jiného archivního rozsahu, než je právě zobrazené okno mapy.
 - Nová volba Exportu má zelenou tečku novinky; v klasickém rozhraní zůstává skrytá.
 
-## Připravované vydání — Network Health
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Network Health
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
 
 - Panel Statistiky nově obsahuje Zdraví sítě za 24 h: průměrnou spojitost spojů, nejméně stabilní spoje, nejdelší výpadky a neobvyklé změny SNR nebo aktivity mezi polovinami okna.
 - Výpočet je doložený přímo v panelu: spojitost = pozorované úseky / všechny úseky, výpadek = chybějící úseky mezi pozorováními nebo do konce okna, neobvyklá změna = posun průměru SNR ≥ 6 dB nebo změna aktivity ≥ 2×. Backend agreguje archiv přes `/api/network-health`.
 
-## Připravované vydání — Observery ve výchozím zobrazení
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Observery ve výchozím zobrazení
+- Prostředí: beta
+- Build: 20261217-1322-dbcdf1a
 
 - Vrstva Observer je nyní na mapě zapnutá ve výchozím stavu, takže dostupné observery včetně oranžových přibližných oblastí podle IATA jsou vidět hned po načtení. Přepínačem ji lze dál skrýt a odkazy s `observers=0` respektují vypnutou volbu.
 
