@@ -82,6 +82,35 @@ test("packet store filters by time, orders newest first and honors the limit", (
   }
 });
 
+test("packet store aggregates per-node activity over a time window", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
+  const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 60_000 });
+  const key = "a".repeat(64);
+  const other = "b".repeat(64);
+  try {
+    store.record([
+      row({ hash: "p1", observer_id: "o1", observed_at: 2_000, payload_type: 5, snr: 6, path_json: '["AAAA","BBBB"]', resolved_path: JSON.stringify([other, key.toUpperCase()]) }),
+      row({ hash: "p2", observer_id: "o2", observed_at: 3_000, payload_type: 2, snr: 9, path_json: '["AAAA","BBBB"]', resolved_path: JSON.stringify([key, other, key.toUpperCase()]) }),
+      row({ hash: "adv", observer_id: "o1", observed_at: 2_500, payload_type: 4, snr: 4, path_json: '["AAAA"]', resolved_path: "[]", decoded_json: JSON.stringify({ pubKey: key }) }),
+      row({ hash: "old", observer_id: "o1", observed_at: 1_000, payload_type: 5, snr: 1, path_json: '["AAAA"]', resolved_path: JSON.stringify([key]), decoded_json: "{}" }),
+    ]);
+    assert.deepEqual(store.nodeActivity(key, 1_500, 3_500), {
+      observations: 2,
+      uniqueHashes: 2,
+      observers: 2,
+      adverts: 1,
+      snr: { samples: 2, avg: 7.5, min: 6, max: 9 },
+      firstAt: 2_000,
+      lastAt: 3_000,
+    });
+    assert.equal(store.nodeActivity("short", 0, 5_000), null);
+    assert.equal(store.nodeActivity(other, 1_500, 3_500).observations, 2);
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("packet store aggregates network overview by type, SNR and hops", () => {
   const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
   const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 60_000 });

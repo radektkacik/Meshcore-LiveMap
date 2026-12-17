@@ -329,6 +329,18 @@ html[data-theme="dark"] .node-user-info-toggle { color: #5fd0a5; background: rgb
 .node-analytics-details li small { color: var(--muted); font: calc(9px * var(--font-scale)) "DM Mono", monospace; }
 .node-analytics-details li b { color: #246aa6; font: 700 calc(9px * var(--font-scale)) "DM Mono", monospace; text-transform: uppercase; }
 .node-analytics-note { margin: 5px 0 0; color: var(--muted); font: calc(9px * var(--font-scale)) "DM Mono", monospace; }
+.node-activity { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.node-activity-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
+.node-activity-head .filter-title { margin: 0; color: #3f584e; font: 700 calc(10px * var(--font-scale)) "DM Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+.node-activity-windows { display: flex; gap: 4px; }
+.node-activity-windows button { padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; color: #3f584e; background: #fff; font: 600 calc(9px * var(--font-scale)) "DM Mono", monospace; cursor: pointer; }
+.node-activity-windows button:hover { border-color: rgba(7, 142, 98, 0.4); color: var(--green); }
+.node-activity-windows button.active { color: #fff; border-color: var(--green); background: var(--green); }
+.node-activity-body .node-analytics-grid { margin-top: 7px; }
+.node-activity-note { margin: 6px 0 0; color: var(--muted); font: calc(9px * var(--font-scale))/1.4 "DM Mono", monospace; }
+html[data-theme="dark"] .node-activity-head .filter-title { color: #cfd9dd; }
+html[data-theme="dark"] .node-activity-windows button { color: #cdd9de; background: #1b232b; border-color: var(--line); }
+html[data-theme="dark"] .node-activity-windows button.active { color: #fff; background: #067a55; border-color: #067a55; }
 .node-public-key { padding: 10px 15px 13px; border-top: 1px solid var(--line); }
 .node-public-key > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .node-key-copy { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; color: #49665b; background: #fff; font: calc(10px * var(--font-scale)) "DM Mono", monospace; cursor: pointer; }

@@ -1513,10 +1513,18 @@ function setupNodePopup(popup, node) {
     const days = Number(healthSection.querySelector("[data-health-days].active")?.dataset.healthDays) || 1;
     openNodeHealthChart(node, days);
   });
+  for (const button of root.querySelectorAll("[data-node-activity-days]")) {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void loadNodeActivity(root, node, Number(button.dataset.nodeActivityDays) || 1);
+    });
+  }
   void loadNodeHistory(root, node);
   void loadNodeHealthHistory(root, node);
   void loadNodePhotos(root, node);
   void loadNodeAnalytics(root, node);
+  void loadNodeActivity(root, node);
 }
 
 function nodeLastRoute(node) {
@@ -1890,6 +1898,17 @@ function nodeAnalytics(node) {
         <small>${t("analytics.loading")}</small>
       </div>
       <div class="node-analytics-body"></div>
+      <div class="node-activity">
+        <div class="node-activity-head">
+          <span class="filter-title">${t("analytics.activityTitle")}</span>
+          <div class="node-activity-windows" role="group" aria-label="${t("analytics.activityTitle")}">
+            <button type="button" data-node-activity-days="1" class="active" aria-pressed="true">${t("analytics.window24h")}</button>
+            <button type="button" data-node-activity-days="7" aria-pressed="false">${t("analytics.window7d")}</button>
+            <button type="button" data-node-activity-days="30" aria-pressed="false">${t("analytics.window30d")}</button>
+          </div>
+        </div>
+        <div class="node-activity-body"></div>
+      </div>
     </section>
   `;
 }
@@ -4852,7 +4871,7 @@ statsPanel.bind();
 
 const { nodeComments, loadCommentCount, loadDetailComments, openCommentsDialog } =
   createCommentsController({ elements, formatNodeDate, getJson, postJson });
-const { nodeHistory, loadNodeHistory, loadNodeAnalytics } =
+const { nodeHistory, loadNodeHistory, loadNodeAnalytics, loadNodeActivity } =
   createNodeHistoryController({ formatNodeDate, getJson });
 const { applyInitialDetail, closeNodeDetail, openNodeDetail, revealNodeHealthTrend } =
   createNodeDetailController({

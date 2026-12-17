@@ -809,6 +809,20 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
+### Aktivita nodu v archivu (bod 40, lokálně)
+
+`packet-store.mjs` přidává `nodeActivity(key, since, until)` s SQL agregací
+výskytů nodu v `resolved_path`, unikátních hashů, observerů, advertů a SNR.
+Endpoint `/api/node-activity?key=&days=1|7|30` ověřuje klíč, omezuje okno
+a vrací i nejstarší dostupný archivní záznam. `node-history-controller.js`
+načítá okna 24 h / 7 / 30 dní s cache a hlídá pozdní odpovědi při přepínání;
+v panelu Analytika v záložce Síť zobrazuje metriky a upozornění na omezené
+pokrytí archivu. Testy `test/node-activity.test.mjs`, `test/packet-store.test.mjs`
+a `e2e/node-detail.spec.js` pokrývají agregaci, API i přepínání oken. Ověřeno
+`npm run check` (360 testů, 357 úspěšných, 3 přeskočené, 5/5 deploy testů,
+build) a `npm run test:e2e` (52/52 scénářů Chromium). Změna čeká na nasazení
+na betu.
+
 ### Přehled sítě (bod 39)
 
 Přehled sítě je nový blok v panelu Statistiky, který načítá

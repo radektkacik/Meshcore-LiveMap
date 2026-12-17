@@ -212,6 +212,90 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
     `;
   }
 
+  const activityCache = new Map();
+  const NODE_ACTIVITY_TTL_MS = 2 * 60 * 1000;
+
+  function renderNodeActivity(section, data, days) {
+    const body = section.querySelector(".node-activity-body");
+    const buttons = [...section.querySelectorAll("[data-node-activity-days]")];
+    for (const button of buttons) {
+      const active = Number(button.dataset.nodeActivityDays) === days;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    if (!body) return;
+    const activity = data?.activity;
+    if (!activity) {
+      body.textContent = t("analytics.activityFailed");
+      return;
+    }
+    const notes = [];
+    if (activity.observations && Number.isFinite(Number(activity.firstAt)) && Number.isFinite(Number(activity.lastAt))) {
+      notes.push(t("analytics.activityRange", {
+        from: formatDateTimeShort(Number(activity.firstAt)),
+        to: formatDateTimeShort(Number(activity.lastAt)),
+      }));
+    }
+    if (data.oldest && data.since < data.oldest) {
+      notes.push(t("analytics.activityCoverage", { from: formatDateTimeShort(data.oldest) }));
+    }
+    const noteHtml = notes.length
+      ? `<p class="node-activity-note">${escapeHtml(notes.join(" · "))}</p>`
+      : "";
+    if (!activity.observations) {
+      body.innerHTML = `<p class="node-activity-note">${escapeHtml(t("analytics.activityNoData"))}</p>${noteHtml}`;
+      return;
+    }
+    const metrics = [
+      [t("analytics.activityObservations"), analyticsCount(activity.observations)],
+      [t("analytics.activityUnique"), analyticsCount(activity.uniqueHashes)],
+      [t("analytics.activityObservers"), analyticsCount(activity.observers)],
+      [t("analytics.activityAdverts"), analyticsCount(activity.adverts)],
+      [t("analytics.avgSnr"), activity.snr?.samples ? analyticsNumber(activity.snr.avg, " dB") : "—"],
+    ];
+    body.innerHTML = `
+      <div class="node-analytics-grid">${metrics.map(([label, value]) => `
+        <div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
+      `).join("")}</div>
+      ${noteHtml}
+    `;
+  }
+
+  async function loadNodeActivity(root, node, days = 1) {
+    const section = root.querySelector(".node-activity");
+    if (!section) return;
+    const key = String(node.public_key || "").toLowerCase();
+    const dayValue = [1, 7, 30].includes(Number(days)) ? Number(days) : 1;
+    const buttons = [...section.querySelectorAll("[data-node-activity-days]")];
+    for (const button of buttons) {
+      const active = Number(button.dataset.nodeActivityDays) === dayValue;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    const cacheKey = `${key}:${dayValue}`;
+    const cached = activityCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < NODE_ACTIVITY_TTL_MS) {
+      renderNodeActivity(section, cached.data, dayValue);
+      return;
+    }
+    const requestId = String((Number(section.dataset.activityRequestId) || 0) + 1);
+    section.dataset.activityRequestId = requestId;
+    const body = section.querySelector(".node-activity-body");
+    if (body) {
+      body.innerHTML = `<p class="node-activity-note">${escapeHtml(t("analytics.activityLoading"))}</p>`;
+    }
+    try {
+      const data = await getJson(`/api/node-activity?key=${encodeURIComponent(key)}&days=${dayValue}`);
+      if (!section.isConnected || !root.contains(section) || section.dataset.activityRequestId !== requestId) return;
+      activityCache.set(cacheKey, { at: Date.now(), data });
+      renderNodeActivity(section, data, dayValue);
+    } catch (error) {
+      console.error("Aktivitu nodu se nepodařilo načíst", error);
+      if (!section.isConnected || !root.contains(section) || section.dataset.activityRequestId !== requestId) return;
+      if (body) body.textContent = t("analytics.activityFailed");
+    }
+  }
+
   async function loadNodeAnalytics(root, node) {
     const section = root.querySelector(".node-analytics");
     if (!section) return;
@@ -236,5 +320,5 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
     }
   }
 
-  return { nodeHistory, loadNodeHistory, loadNodeAnalytics };
+  return { nodeHistory, loadNodeHistory, loadNodeAnalytics, loadNodeActivity };
 }

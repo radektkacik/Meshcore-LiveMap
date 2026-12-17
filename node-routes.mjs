@@ -169,6 +169,33 @@ export function createNodeRoutes(runtime, enforceReadRate) {
       return sendJson(response, 200, rankings[period]);
     },
 
+    async "/api/node-activity"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response, checkNodeHistory)) return;
+      const key = String(url.searchParams.get("key") || "").toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(key)) {
+        sendJson(response, 400, { error: "Neplatný klíč uzlu." });
+        return;
+      }
+      const daysParam = Number(url.searchParams.get("days") || 7);
+      const days = Number.isFinite(daysParam) ? Math.min(30, Math.max(1, Math.round(daysParam))) : 7;
+      const now = Date.now();
+      const since = now - days * 86_400_000;
+      const activity = packetStore.nodeActivity(key, since, now);
+      sendJson(response, 200, {
+        key,
+        days,
+        since,
+        until: now,
+        oldest: packetStore.oldest() ?? null,
+        activity,
+      });
+      return;
+    },
+
     async "/api/node-history"(request, response, url) {
       if (request.method !== "GET") {
         methodNotAllowed(response, "GET");

@@ -70,6 +70,50 @@ test("switching nodes isolates history and analytics and restores the map", asyn
   await expect(map.locator("#connection-dot")).toHaveClass(/online/);
 });
 
+test("node activity switches archive windows and reports limited coverage", async ({ map }) => {
+  const now = await map.evaluate(() => Date.now());
+  const oldest = now - 7 * 86_400_000;
+  const requests = [];
+  await map.route("**/api/node-activity?*", async route => {
+    const url = new URL(route.request().url());
+    const days = Number(url.searchParams.get("days"));
+    requests.push(days);
+    const observations = days === 7 ? 70 : days === 30 ? 300 : 10;
+    await route.fulfill({
+      json: {
+        key: "aa11".repeat(16).toLowerCase(),
+        days,
+        since: now - days * 86_400_000,
+        until: now,
+        oldest,
+        activity: {
+          observations,
+          uniqueHashes: observations - 2,
+          observers: 3,
+          adverts: 2,
+          snr: { samples: 10, avg: 6.5, min: 2, max: 9 },
+          firstAt: now - 60 * 60 * 1000,
+          lastAt: now - 5 * 60 * 1000,
+        },
+      },
+    });
+  });
+  await openNode(map);
+  await map.locator('[data-node-detail-tab="network"]').click();
+  const body = map.locator(".node-activity-body");
+  await expect(body).toContainText("Výskyty v trasách");
+  await expect(body).toContainText("10");
+  await expect(body).toContainText("6,5 dB");
+  await map.locator('[data-node-activity-days="7"]').click();
+  await expect(map.locator('[data-node-activity-days="7"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(body).toContainText("70");
+  await map.locator('[data-node-activity-days="30"]').click();
+  await expect(body).toContainText("300");
+  await expect(body).toContainText("Archiv pokrývá jen od");
+  expect(requests).toEqual(expect.arrayContaining([1, 7, 30]));
+  await closeNode(map);
+});
+
 test("late comment submission cannot reset a newly opened draft", async ({ map }) => {
   const pending = gate();
   await map.route("**/api/comments", async route => {

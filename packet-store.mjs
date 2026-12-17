@@ -208,6 +208,28 @@ export function createPacketStore(dbPath, {
     GROUP BY payload_type
     ORDER BY count DESC, payload_type ASC
   `);
+  const nodeActivityTotals = db.prepare(`
+    SELECT
+      COUNT(*) AS observations,
+      COUNT(DISTINCT hash) AS unique_hashes,
+      COUNT(DISTINCT observer_id) AS observers,
+      SUM(CASE WHEN snr IS NOT NULL THEN 1 ELSE 0 END) AS snr_samples,
+      AVG(snr) AS snr_avg,
+      MIN(snr) AS snr_min,
+      MAX(snr) AS snr_max,
+      MIN(observed_at) AS first_at,
+      MAX(observed_at) AS last_at
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+      AND UPPER(resolved_path) LIKE ?
+  `);
+  const nodeActivityAdverts = db.prepare(`
+    SELECT COUNT(*) AS adverts
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+      AND payload_type = 4
+      AND LOWER(decoded_json) LIKE ?
+  `);
   const overviewHops = db.prepare(`
     SELECT
       COUNT(*) AS samples,
@@ -293,6 +315,28 @@ export function createPacketStore(dbPath, {
       const duration = Date.now() - startedAt;
       if (duration > 250) console.warn(`Slow DB querySince ${rows.length} rows ${duration} ms`);
       return rows;
+    },
+    nodeActivity: (publicKey, sinceMs, untilMs = Date.now()) => {
+      const key = String(publicKey || "").toUpperCase();
+      if (!/^[0-9A-F]{64}$/.test(key)) return null;
+      const since = Math.floor(sinceMs);
+      const until = Math.floor(untilMs);
+      const totals = nodeActivityTotals.get(since, until, `%${key}%`);
+      const adverts = nodeActivityAdverts.get(since, until, `%${key.toLowerCase()}%`);
+      return {
+        observations: totals.observations || 0,
+        uniqueHashes: totals.unique_hashes || 0,
+        observers: totals.observers || 0,
+        adverts: adverts.adverts || 0,
+        snr: {
+          samples: totals.snr_samples || 0,
+          avg: totals.snr_avg,
+          min: totals.snr_min,
+          max: totals.snr_max,
+        },
+        firstAt: totals.first_at ?? null,
+        lastAt: totals.last_at ?? null,
+      };
     },
     overview: (sinceMs, untilMs = Date.now()) => {
       const since = Math.floor(sinceMs);
