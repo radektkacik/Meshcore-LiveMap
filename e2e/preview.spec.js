@@ -66,6 +66,27 @@ test("preview=0 overrides a stored preview choice without changing it", async ({
   await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
 });
 
+test("winter map is the default base layer and manual choices stay persisted", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({
+    json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#f4f6f7" } }] },
+  }));
+  await map.evaluate(() => {
+    localStorage.removeItem("meshcoreBaseLayer");
+    localStorage.removeItem("meshcoreBaseLayerExplicit");
+  });
+  await map.goto(base + "?anim=canvas");
+  await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
+  await expect(map.locator("#winter-layer-options")).toBeVisible();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBeNull();
+  await map.locator('[data-layer="osm"]').click();
+  await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBe("osm");
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayerExplicit"))).toBe("1");
+  await map.reload();
+  await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
+});
+
 test("legacy stored settings from older builds load cleanly in Preview", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.addInitScript(() => {

@@ -109,22 +109,25 @@ function createHarness({ beta = true, theme = "light", settings = createSettings
   return { manager, settings, map, fakeL, changes, applied, stylesFetched, maplibreLayers };
 }
 
-test("initial base layer resolves URL, stored value, beta and theme", () => {
+test("initial base layer defaults to winter and respects URL and explicit stored choices", () => {
   assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=winter"), beta: true }), "winter");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "winter");
   assert.equal(resolveInitialBaseLayer({
     params: new URLSearchParams("base=winter"), storedBase: "vector", beta: false,
   }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: false }), "winter");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "light" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "light" }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "dark" }), "dark");
-  assert.equal(resolveInitialBaseLayer({ theme: "dark" }), "dark");
-  assert.equal(resolveInitialBaseLayer({}), "osm");
+  assert.equal(resolveInitialBaseLayer({ theme: "dark" }), "winter");
+  assert.equal(resolveInitialBaseLayer({}), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "osm" }), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "osm", explicit: true }), "osm");
+  assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=osm"), storedBase: "winter" }), "osm");
 });
 
 test("basemap manager switches raster and vector layers, persists choice and caches the same view", async () => {
   const { manager, settings, map, fakeL, changes, applied, stylesFetched, maplibreLayers } = createHarness();
-  assert.equal(manager.getActiveKey(), "osm");
+  assert.equal(manager.getActiveKey(), "winter");
   await manager.setBaseLayer("osm");
   assert.equal(fakeL.created.length, 1);
   assert.equal(fakeL.created[0].url, "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
@@ -252,4 +255,16 @@ test("winter map uses the dark style and dark palette with relief and contour la
   const relief = byId("meshcore-winter-relief");
   assert.equal(relief.paint["hillshade-shadow-color"], "#101b27");
   assert.equal(relief.paint["hillshade-highlight-color"], "#92a9ba");
+});
+
+test("manual base choice is persisted as explicit and overrides the winter default", async () => {
+  const settings = createSettings({ [settingKeys.baseLayer]: "osm" });
+  const { manager } = createHarness({ settings });
+  assert.equal(manager.getActiveKey(), "winter");
+  await manager.setBaseLayer("osm");
+  assert.equal(manager.getActiveKey(), "osm");
+  assert.equal(settings.get(settingKeys.baseLayer), "osm");
+  assert.equal(settings.get(settingKeys.baseLayerExplicit), "1");
+  const next = createHarness({ settings });
+  assert.equal(next.manager.getActiveKey(), "osm");
 });

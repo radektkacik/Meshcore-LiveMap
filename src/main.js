@@ -4704,7 +4704,7 @@ for (const button of elements.baseLayerButtons) {
     });
   });
 }
-void basemapManager.setBaseLayer(basemapManager.getActiveKey()).catch((error) => {
+void basemapManager.setBaseLayer(basemapManager.getActiveKey(), { persist: false }).catch((error) => {
   console.error("Výchozí podklad mapy se nepodařilo načíst", error);
 });
 

@@ -49,6 +49,7 @@ export const keys = {
   activitySize: "meshcoreActivitySize",
   animateRoutes: "meshcoreAnimateRoutes",
   baseLayer: "meshcoreBaseLayer",
+  baseLayerExplicit: "meshcoreBaseLayerExplicit",
   eraseRoutes: "meshcoreEraseLiveRoutes",
   fontSize: "meshcoreFontSize",
   previewMode: "meshcorePreviewMode",

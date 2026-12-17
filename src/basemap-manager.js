@@ -62,15 +62,20 @@ export function resolveInitialBaseLayer({
   storedBase = null,
   beta = false,
   theme = "light",
+  explicit = false,
 } = {}) {
   const styles = vectorStyles();
   const keys = ["osm", ...Object.keys(styles), "topo", "sat", "dark"];
   const requested = params?.get?.("base");
   const initial = keys.includes(requested) ? requested : storedBase;
-  if (keys.includes(initial)) {
-    return initial === "dark" && theme !== "dark" ? "osm" : initial;
+  // Older builds auto-saved the OSM default before explicit choices were
+  // marked. Treat that legacy value as "not chosen" so 2.0 starts on the
+  // winter base map; an explicit ?base=osm always wins.
+  const legacyAutoOsm = !explicit && storedBase === "osm" && !keys.includes(requested);
+  if (!legacyAutoOsm && keys.includes(initial)) {
+    return initial === "dark" && theme !== "dark" ? "winter" : initial;
   }
-  return theme === "dark" ? "dark" : "osm";
+  return "winter";
 }
 
 async function defaultLoadMapLibreLayer() {
@@ -120,6 +125,7 @@ export function createBasemapManager({
     storedBase: settingsStore.get(storageKeys.baseLayer),
     beta,
     theme: getTheme(),
+    explicit: settingsStore.get(storageKeys.baseLayerExplicit) === "1",
   });
   let winterOptions = resolveWinterLayerOptions({
     storedRelief: settingsStore.get(storageKeys.winterRelief),
@@ -215,14 +221,17 @@ export function createBasemapManager({
     return true;
   }
 
-  async function setBaseLayer(key) {
+  async function setBaseLayer(key, { persist = true } = {}) {
     if (!baseKeys.includes(key)) return;
     const previousKey = activeKey;
     activeKey = key;
     onActiveKeyChange(activeKey, previousKey);
     try {
       const applied = await showBaseLayer(key);
-      if (applied && activeKey === key) settingsStore.set(storageKeys.baseLayer, key);
+      if (applied && activeKey === key && persist) {
+        settingsStore.set(storageKeys.baseLayer, key);
+        settingsStore.set(storageKeys.baseLayerExplicit, "1");
+      }
     } catch (error) {
       if (activeKey !== key) return;
       const fallbackKey = appliedBaseKey ?? "osm";
@@ -231,6 +240,7 @@ export function createBasemapManager({
       if (!currentLayer) {
         await showBaseLayer("osm");
         settingsStore.set(storageKeys.baseLayer, "osm");
+        settingsStore.set(storageKeys.baseLayerExplicit, "1");
       }
       throw error;
     }
