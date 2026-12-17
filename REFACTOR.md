@@ -795,13 +795,16 @@ Prošlo 347 testů Node.js (3 přeskočeny), 5 testů nasazení, beta build a
 Panel Aktivity v Preview je na betě v buildu `20261216-2110-0b1458d`.
 Chromium ověřilo přepnutí na Historii a návrat k trasám na mapě.
 
-### Uložená volba Preview a migrace (37–38, lokálně)
+### Uložená volba Preview a migrace (37–38)
 
-Preview se na betě nově řídí i uloženou volbou `meshcorePreviewMode`
-(`2` / `classic`), kterou lze vybrat v Nastavení. Produkce uloženou volbu
-ignoruje; explicitní `?preview=0` nebo `?preview=classic` Preview pro dané
-otevření potlačí. Tlačítko „Zpět na výchozí rozhraní“ uloží `classic`,
-odstraní `preview`/`from`/`to` z URL a načte výchozí UI. Při prvním použití
-Preview se původní `meshcoreFontSize` převede do `meshcorePreviewFontSize`
-a klasický klíč zůstane beze změny. Změny jsou lokálně ověřené; nasazení na
-betu vyžaduje souhlas uživatele.
+Na betě v buildu `20261217-0657-b1996af` se Preview řídí i uloženou volbou
+`meshcorePreviewMode` (`2` / `classic`), kterou lze vybrat v Nastavení.
+Produkce uloženou volbu ignoruje; explicitní `?preview=0` nebo
+`?preview=classic` Preview pro dané otevření potlačí. Tlačítko „Zpět na
+výchozí rozhraní“ uloží `classic`, odstraní `preview`/`from`/`to` z URL
+a načte výchozí UI. Při prvním použití Preview se původní `meshcoreFontSize`
+převede do `meshcorePreviewFontSize` a klasický klíč zůstane beze změny.
+Ověřeno `npm run check` (353 testů, 350 úspěšných, 3 přeskočené, 5/5 deploy
+testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
+betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
+567 archivních tras).

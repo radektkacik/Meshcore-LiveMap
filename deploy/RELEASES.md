@@ -4,6 +4,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
+### Beta 2026-12-17
+
+- `20261217T065730Z` – plné nasazení frontendu i backendu `20261217-0657-b1996af` (commit `b1996af`): vlastní časový rozsah archivních tras s `until`, typografie Preview a uložená beta volba Preview v Nastavení. Od zastavení po úspěšný probe 10,63 s; první kontrola `degraded`, po zahřátí `ok`, MQTT připojeno, nodes/stats čerstvé. V Chromium ověřena beta Preview s vlastním obdobím proti reálnému backendu (`until` potvrzeno, 567 tras), bez chyby stránky. Záloha `/opt/meshcore-live-map-stage/backups/20261217T065730Z.tar.gz`.
+
 ### Beta 2026-12-16
 
 - `20261216T224146Z` – frontend `20261216-2241-addeba7`, plovoucí ovládání Preview, sjednocený hlavní panel, menší typografie a zachování hledání a filtrů. Bez restartu. Veřejný build a health ověřeny, MQTT připojeno. Návrat přes `--rollback-frontend 20261216T224146Z`.
