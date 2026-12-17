@@ -80,7 +80,7 @@ export function createPacketRoutes(runtime, enforceReadRate) {
       }
       if (!enforceReadRate(request, response)) return;
       const hoursParam = url.searchParams.has("hours") ? Number(url.searchParams.get("hours")) : NaN;
-      const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1, hoursParam)) : 24;
+      const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1 / 60, hoursParam)) : 24;
       const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
       const now = Date.now();
       const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : now;

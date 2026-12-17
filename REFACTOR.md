@@ -809,6 +809,30 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
+### Přehrávání historie a porovnání oken (body 46–47, lokálně)
+
+`src/history-playback.js` dědí čistou logiku: výběr rozsahu (pevné okno
+nebo vlastní období), rozdělení až na 12 časových úseků, hranice pro krokování,
+pohyb kurzoru podle rychlosti 1×–8× (celé okno při 1× za 30 s), předchozí
+srovnávací okno a výpočet rozdílů mezi souhrny. `history-playback-controller.js`
+ovládá lištu v Preview timeline mimo výchozí rozhraní: přehrát/pauza, krok
+vpřed/vzad, rychlost, posuvník času, návrat na celé okno a Porovnat. První
+použití skryje zelenou tečku novinky (`meshcorePreviewPlaybackSeen`).
+`src/main.js` načítá úseky průběžně přes `/api/history?since=&until=&limit=`
+s limitem úměrným délce úseku, skládá trasy stejným modelem jako běžný archiv
+(mezery u neznámých hopů, TRACE podle měření, samostatná pozorování observerů)
+a při přehrávání filtruje archivní trasy i odkazy podle kurzoru. Stav lišty
+rozlišuje doložená data, odvozené polohy z aktuálního seznamu nodů, chybějící
+úsek a zkrácený archiv. Porovnat volá `/api/network-overview` pro obě okna
+a ukáže pakety, unikátní pakety, observery, průměrné SNR a hopy; endpoint
+nově povoluje zlomkové hodiny až od 1/60 h pro krátká okna. Testy
+`test/history-playback.test.mjs`, `test/archive-history-limit.test.mjs`
+a E2E scénář pokrývají krokování, pauzu, rychlost, porovnání, tečku novinky
+a skrytí lišty mimo archiv. `npm run check` prošel (370 testů, 367 úspěšných,
+3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e` (55/55 scénářů
+Chromium). Změna čeká na nasazení na betu; kvůli backendové změně vyžaduje
+plné nasazení s restartem.
+
 ### Mapy aktivity (body 43–45)
 
 `src/activity-map-layer.js` přidává překryv mapy s režimy Provoz (relay

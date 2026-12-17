@@ -72,6 +72,7 @@ import { createLosController } from "./los-controller.js";
 import { createCoverageController } from "./coverage-controller.js";
 import { createLinkAnalyticsController } from "./link-analytics-controller.js";
 import { createActivityMapLayer } from "./activity-map-layer.js";
+import { createHistoryPlaybackController } from "./history-playback-controller.js";
 import {
   isNewNode,
   isNodeRoleAllowed,
@@ -206,6 +207,7 @@ const PREVIEW_MODE = resolvePreviewMode({
   stored: settings.get(settingKeys.previewMode),
 });
 let previewShell = null;
+let historyPlayback = null;
 let linkAnalyticsController = null;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
@@ -4077,12 +4079,19 @@ function updateRouteCount() {
   updateMapStatus();
 }
 
+function playbackVisibleRoutes(routes = [...state.archiveRoutes.values()]) {
+  if (!state.playbackActive) return routes;
+  const cursor = Number(state.playbackCursor);
+  if (!Number.isFinite(cursor)) return routes;
+  return routes.filter((route) => Number(route.timestamp) <= cursor);
+}
+
 function rebuildNeighborIndex() {
   perf.measure("sousedé", () => {
     state.neighborByNode = buildNeighborIndex([
       ...routeStore.history,
       ...routeStore.liveByVersion.values(),
-      ...state.archiveRoutes.values(),
+      ...playbackVisibleRoutes(),
     ]);
   });
 }
@@ -4103,6 +4112,60 @@ function clearArchivePresentation() {
   state.archiveLinks = [];
 }
 
+async function archiveRoutesFromPackets(packetsData, { token } = {}) {
+  const { packets, pendingPrefixes } = archivePacketCandidates(packetsData, state, MAX_ROUTE_PATH_LENGTH);
+  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true, token });
+  const routes = new Map();
+  for (const { hashBytes, packet, path, resolved } of packets) {
+    let points = resolved ? historyRoutePoints(packet, hashBytes) : [];
+    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
+    if (!routeSegments(points).length) continue;
+    const observedAt = routeTimestamp(packet, 0);
+    const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
+    routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
+  }
+  return groupTraceObservations([...routes.values()]);
+}
+
+function beginHistoryPlayback() {
+  state.windowRequestId += 1;
+  state.archiveLoading = false;
+  clearSelectedRoute();
+  clearArchivePresentation();
+  state.playbackActive = true;
+  state.playbackCursor = 0;
+  updateRouteCount();
+  updateFeed([], t("feed.loadingHistory"), { immediate: true });
+}
+
+function mergeHistoryPlaybackRoutes(routes, truncated) {
+  for (const route of routes) state.archiveRoutes.set(route.id, route);
+  if (truncated) state.archiveTruncated = true;
+}
+
+function renderHistoryPlayback(cursor) {
+  state.playbackCursor = Math.max(0, Number(cursor) || 0);
+  renderArchive();
+}
+
+function deactivateHistoryPlayback() {
+  state.playbackActive = false;
+  state.playbackCursor = null;
+}
+
+async function loadHistoryPlaybackChunk({ from, to }) {
+  const total = Math.max(1, Number(state.routeWindowMs) || (to - from));
+  const ratio = Math.max(0, Math.min(1, (to - from) / total));
+  const limit = Math.min(20_000, Math.max(600, Math.ceil(archivePacketLimit(total) * ratio)));
+  const data = await getJson(`/api/history?since=${from}&until=${to}&limit=${limit}`);
+  if (data.until !== to) throw new Error(t("preview.customUnavailable"));
+  const routes = await archiveRoutesFromPackets(data.packets || []);
+  return {
+    routes,
+    truncated: data.truncated ?? ((data.packets?.length || 0) >= limit),
+  };
+}
+
 async function loadArchiveWindow(windowMs, requestId) {
   const start = perf.routes?.start();
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
@@ -4114,22 +4177,12 @@ async function loadArchiveWindow(windowMs, requestId) {
   if (range && data.until !== range.to) throw new Error(t("preview.customUnavailable"));
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
-  const { packets, pendingPrefixes } = archivePacketCandidates(data.packets || [], state, MAX_ROUTE_PATH_LENGTH);
-  if (pendingPrefixes.length) await resolvePrefixes(pendingPrefixes, { archive: true, token: start });
-  if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
-  const routes = new Map();
-  for (const { hashBytes, packet, path, resolved } of packets) {
-    let points = resolved ? historyRoutePoints(packet, hashBytes) : [];
-    if (!routeSegments(points).length) points = packetPoints(packet, path, hashBytes);
-    if (!routeSegments(points).length) continue;
-    const observedAt = routeTimestamp(packet, 0);
-    const id = `${packet.hash || "archive"}:${packet.observer_id || "archive"}`;
-    routes.set(id, routeRecord(packet, path, points, hashBytes, id, `archive:${id}`, observedAt));
-  }
+  const routes = await archiveRoutesFromPackets(data.packets || [], { token: start });
+  if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs || state.playbackActive) return;
   // Older backends lack truncation metadata. Treat a full page as potentially incomplete.
   state.archiveTruncated = data.truncated ?? (data.packets?.length >= archivePacketLimit(windowMs));
   state.archiveRoutes.clear();
-  for (const route of groupTraceObservations([...routes.values()])) {
+  for (const route of routes) {
     state.archiveRoutes.set(route.id, route);
   }
   renderArchive();
@@ -4266,14 +4319,14 @@ function archiveRouteCountForNode(key) {
   const wanted = String(key || "").toUpperCase();
   if (!wanted) return 0;
   let count = 0;
-  for (const route of state.archiveRoutes.values()) {
+  for (const route of playbackVisibleRoutes()) {
     if (routeHasNode(route, wanted)) count += 1;
   }
   return count;
 }
 
 function archiveRoutesSorted() {
-  const routes = [...state.archiveRoutes.values()];
+  const routes = playbackVisibleRoutes();
   const filtered = state.archiveNodeFilterKey
     ? routes.filter((route) => routeHasNode(route, state.archiveNodeFilterKey))
     : routes;
@@ -4354,7 +4407,7 @@ function setArchiveLinkMode(enabled) {
 
 function renderArchive() {
   const routes = archiveRoutesSorted();
-  state.archiveLinks = state.archiveLinkMode ? summarizeArchiveLinks(state.archiveRoutes.values(), state.archiveNodeFilterKey) : [];
+  state.archiveLinks = state.archiveLinkMode ? summarizeArchiveLinks(playbackVisibleRoutes(), state.archiveNodeFilterKey) : [];
   const maxCount = state.archiveLinks[0]?.count || 1;
   for (const link of state.archiveLinks) {
     link.bounds = L.latLngBounds([link.from, link.to].map(({ lat, lon }) => [lat, lon]));
@@ -4396,6 +4449,7 @@ async function setRouteWindow(windowMs, customRange = null) {
     button.classList.toggle("active", !customRange && Number(button.dataset.windowMs) === state.routeWindowMs);
   }
   previewShell?.syncWindow(state.routeWindowMs, customRange);
+  historyPlayback?.sync(requestedWindowMs, customRange);
   if (feedState.mode === "live") syncFeedModeUi();
   clearSelectedRoute();
   if (!requestedWindowMs) {
@@ -5204,7 +5258,7 @@ companionTraceController = createCompanionTraceController({
   neighbors: () => buildNeighborIndex([
     ...routeStore.history,
     ...routeStore.liveByVersion.values(),
-    ...state.archiveRoutes.values(),
+    ...playbackVisibleRoutes(),
   ].filter((route) => Number(route.packetType) !== 9)),
   elements,
   onPathChange: renderCompanionTrace,
@@ -5249,6 +5303,16 @@ if (PREVIEW_MODE) {
     closeContext: closePreviewContext,
   });
   previewShell.mount();
+  historyPlayback = createHistoryPlaybackController({
+    getJson,
+    now: nowMs,
+    loadChunk: loadHistoryPlaybackChunk,
+    onBegin: beginHistoryPlayback,
+    onApplyChunk: mergeHistoryPlaybackRoutes,
+    onRender: renderHistoryPlayback,
+    onDeactivate: deactivateHistoryPlayback,
+    onExit: () => void setRouteWindow(state.routeWindowMs, state.customRouteRange),
+  });
   if (feedState.mode === "live") syncFeedModeUi();
 }
 
@@ -5322,7 +5386,7 @@ async function start() {
   setInterval(watchPacketStream, 30_000);
   setInterval(rebuildNeighborIndex, 5_000);
   setInterval(() => {
-    if (state.routeWindowMs !== 0 && !state.archiveLoading) {
+    if (state.routeWindowMs !== 0 && !state.archiveLoading && !state.playbackActive) {
       void loadArchiveWindow(state.routeWindowMs, ++state.windowRequestId)
         .catch((error) => console.error("Obnova historie selhala", error));
     }

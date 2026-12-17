@@ -70,6 +70,28 @@ test("network overview validates the window and returns packet and resource summ
   assert.equal(body.resources.storedPackets, 42);
 });
 
+test("network overview accepts fractional hours for short comparison windows", async () => {
+  let received;
+  const routes = createPacketRoutes({
+    packetStore: {
+      overview(since, until) {
+        received = [since, until];
+        return { total: 0, uniqueHashes: 0, observers: 0, byType: [], snr: {}, hops: {} };
+      },
+    },
+    sendJson(response, status, payload) {
+      response.writeHead(status);
+      response.end(JSON.stringify(payload));
+    },
+  }, () => true);
+  await routes["/api/network-overview"]({ method: "GET" }, {
+    writeHead() { return this; },
+    end() {},
+  }, new URL("https://example.invalid/api/network-overview?hours=0.25&until=5000"));
+  assert.equal(received[1], 5000);
+  assert.equal(received[1] - received[0], 15 * 60_000);
+});
+
 test("network overview rejects unsupported methods", async () => {
   let status;
   const routes = createPacketRoutes({ packetStore: { overview() { throw new Error("must not run"); } } }, () => true);

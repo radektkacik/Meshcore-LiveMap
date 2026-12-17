@@ -65,6 +65,8 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     customRouteRange: null,
     archiveLoading: false,
     archiveTruncated: false,
+    playbackActive: false,
+    playbackCursor: null,
     serverSkewMs: 0,
     packetFocus: null,
     selectedRouteHashBytes: 0,

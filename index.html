@@ -123,6 +123,28 @@
                 <button id="preview-custom-apply" type="submit">Zobrazit</button>
                 <p id="preview-custom-error" role="alert" hidden></p>
               </form>
+              <div id="preview-playback" class="preview-playback" hidden>
+                <div class="preview-playback-controls">
+                  <button id="preview-playback-toggle" class="settings-new-dot-anchor" type="button" aria-label="Přehrát historii" aria-pressed="false" title="Přehrát historii"><span id="preview-playback-icon">▶</span><span id="preview-playback-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>
+                  <button id="preview-playback-prev" type="button" aria-label="Předchozí úsek" title="Předchozí úsek">⏮</button>
+                  <button id="preview-playback-next" type="button" aria-label="Další úsek" title="Další úsek">⏭</button>
+                  <label class="preview-playback-speed"><span id="preview-playback-speed-label">Rychlost</span>
+                    <select id="preview-playback-speed">
+                      <option value="1">1×</option>
+                      <option value="2" selected>2×</option>
+                      <option value="4">4×</option>
+                      <option value="8">8×</option>
+                    </select>
+                  </label>
+                  <input id="preview-playback-range" class="preview-playback-range" type="range" min="0" max="1000" step="1" value="1000" aria-label="Čas přehrávání" />
+                  <output id="preview-playback-time" class="preview-playback-time"></output>
+                  <button id="preview-playback-reset" type="button" aria-label="Zobrazit celé okno" title="Zobrazit celé okno">Celé okno</button>
+                  <button id="preview-playback-compare" type="button" aria-pressed="false">Porovnat</button>
+                </div>
+                <p id="preview-playback-status" class="source-note"></p>
+                <p id="preview-playback-note" class="source-note"></p>
+                <div id="preview-playback-compare-panel" class="preview-playback-compare" hidden></div>
+              </div>
             </nav>
 
             <div class="node-search">

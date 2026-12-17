@@ -61,6 +61,115 @@ test("activity map switches traffic and node intensity modes", async ({ map }) =
   await expect(map.locator("#analytics-map-note")).toContainText("Velikost kruhů odpovídá aktivitě");
 });
 
+test("preview history playback pauses, steps, changes speed and compares windows", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const now = await map.evaluate(() => Date.now());
+  let counter = 0;
+  const packetFor = (timestamp) => {
+    counter += 1;
+    const iso = new Date(timestamp).toISOString();
+    return {
+      id: counter,
+      hash: counter.toString(16).padStart(8, "0").toUpperCase(),
+      payload_type: 2,
+      timestamp: iso,
+      first_seen: iso,
+      latest: iso,
+      path_json: '["AA11","BB22"]',
+      resolved_path: ["AA11".repeat(16), "BB22".repeat(16)],
+      observer_id: "TEST",
+      observer_name: "Test Observer",
+      snr: 7,
+    };
+  };
+  await map.route("**/beta/api/history**", async (route) => {
+    const url = new URL(route.request().url());
+    const hasUntil = url.searchParams.has("until");
+    const since = Number(url.searchParams.get("since"));
+    const until = hasUntil ? Number(url.searchParams.get("until")) : now;
+    const mid = Math.floor((since + until) / 2);
+    await route.fulfill({
+      json: {
+        packets: [packetFor(mid)],
+        since,
+        truncated: false,
+        ...(hasUntil ? { until } : {}),
+      },
+    });
+  });
+  const overviewRequests = [];
+  await map.route("**/beta/api/network-overview**", async (route) => {
+    const url = new URL(route.request().url());
+    const until = Number(url.searchParams.get("until"));
+    overviewRequests.push({ hours: Number(url.searchParams.get("hours")), until });
+    const current = until >= now - 1000;
+    await route.fulfill({
+      json: {
+        packets: {
+          total: current ? 120 : 60,
+          uniqueHashes: current ? 80 : 60,
+          observers: current ? 3 : 2,
+          snr: { samples: 10, avg: current ? 6 : 3 },
+          hops: { samples: 10, avg: 2 },
+        },
+      },
+    });
+  });
+  await map.goto(base + "?preview=2&anim=canvas");
+  await map.clock.pauseAt(new Date(now + 60_000));
+  await expect(map.locator("#preview-playback")).toBeHidden();
+  await map.locator('[data-preview-window-ms="3600000"]').click();
+  const playback = map.locator("#preview-playback");
+  const status = map.locator("#preview-playback-status");
+  await expect(playback).toBeVisible();
+  await expect(map.locator("#preview-playback-dot")).toBeVisible();
+
+  await map.locator("#preview-playback-prev").click();
+  await expect(map.locator("#preview-playback-dot")).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewPlaybackSeen"))).toBe("1");
+  await expect(status).toContainText("11/12");
+  await expect(status).toContainText("trasy v úseku: 1");
+  await expect(map.locator("#preview-playback-note")).toContainText("odvozené");
+  await expect(map.locator("#route-count")).toHaveText("11");
+  await map.locator("#preview-playback-next").click();
+  await expect(status).toContainText("12/12");
+  await expect(map.locator("#route-count")).toHaveText("12");
+  await expect(map.locator("#preview-playback-next")).toBeDisabled();
+
+  await map.locator("#preview-playback-reset").click();
+  await expect(status).toContainText("Přehrávání se spustí");
+  await map.locator("#preview-playback-speed").selectOption("8");
+  await map.locator("#preview-playback-toggle").click();
+  await expect(map.locator("#preview-playback-toggle")).toHaveAttribute("aria-pressed", "true");
+  await map.clock.runFor(1000);
+  await expect(status).toContainText("5/12");
+  await expect(map.locator("#preview-playback-toggle")).toHaveAttribute("aria-pressed", "true");
+  await map.locator("#preview-playback-toggle").click();
+  await expect(map.locator("#preview-playback-toggle")).toHaveAttribute("aria-pressed", "false");
+  const pausedTime = await map.locator("#preview-playback-time").textContent();
+  await map.clock.runFor(1000);
+  await expect(map.locator("#preview-playback-time")).toHaveText(pausedTime);
+  await map.locator("#preview-playback-toggle").click();
+  await map.clock.runFor(4000);
+  await expect(map.locator("#preview-playback-toggle")).toHaveAttribute("aria-pressed", "false");
+  await expect(status).toContainText("12/12");
+  await expect(map.locator("#route-count")).toHaveText("12");
+
+  await map.locator("#preview-playback-compare").click();
+  const compare = map.locator("#preview-playback-compare-panel");
+  await expect(compare).toBeVisible();
+  await expect(compare).toContainText("Porovnání časových oken");
+  await expect(compare).toContainText("120");
+  await expect(compare).toContainText("60");
+  await expect(compare).toContainText("+100 %");
+  expect(overviewRequests).toHaveLength(2);
+  expect(overviewRequests.every(request => request.hours === 1)).toBe(true);
+  const untils = overviewRequests.map(request => request.until).sort((a, b) => a - b);
+  expect(untils[1] - untils[0]).toBe(3_600_000);
+  await map.locator('#preview-timeline [data-preview-window-ms="0"]').click();
+  await expect(playback).toBeHidden();
+});
+
 test("network overview shows node roles, packet types, SNR, hops and resources", async ({ map }) => {
   const base = map.url().split("?")[0];
   const until = await map.evaluate(() => Date.now());

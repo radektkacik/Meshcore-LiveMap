@@ -77,7 +77,7 @@ nastavení sdílených betou a produkcí.
 | 40 | Na betě od buildu `20261217-0742-eb8d36a` je aktivita nodu za 24 h / 7 / 30 dní (`/api/node-activity`): výskyty v trasách, unikátní pakety, observery, adverty a průměrné SNR včetně upozornění na omezené pokrytí archivu. Telemetrie, sousedé, observery, trasy a adverty jsou v detailu nodu podle dostupnosti dat; historické polohy nejsou uložené. |
 | 41–42 | Na betě od buildu `20261217-0753-c1b6feb` je u sousedů tlačítko Spoj s Link Analytics za 24 h / 7 / 30 dní: počet a směr pozorování, unikátní pakety, poslední čas, medián, rozptyl a počet SNR vzorků, vzdálenost a otevření Profil a LOS. Backend `/api/link-analytics` agreguje archiv; ověřeno s reálnými daty (7 dní: 345 pozorování, medián 11 dB). |
 | 43–45 | Na betě od buildu `20261217-0816-1f30212` je první mapa aktivity s režimy Provoz / Nody / Observeři (velikost kruhů podle aktivity za 24 h); ověřeno na veřejné betě. Zbývá hustota spojů, telemetrie, SNR a růst sítě. |
-| 46–47 | Přehrávání historie s pauzou, krokem a volitelnou rychlostí. Porovnání časových oken. |
+| 46–47 | Lokálně doplněno v Preview 2.0: přehrávání archivního okna po časových úsecích s pauzou, krokem vpřed/vzad, rychlostí 1×–8×, posuvníkem a návratem na celé okno. Přehrávání načítá úseky průběžně, označuje doložená data a odvozené polohy, upozorňuje na chybějící či zkrácená data a zachovává mezery u neznámých hopů. Porovnat zobrazí vybrané okno proti předchozímu stejně dlouhému oknu. Ověřeno testy; čeká na nasazení na betu (frontend i backend kvůli zlomkovým hodinám `/api/network-overview`). |
 | 48–49 | Network Health. Stabilita spojů, výpadky a neobvyklé změny s doloženým výpočtem. |
 | 50 | Exporty a reporty podle časového rozsahu a filtrů. |
 
