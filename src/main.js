@@ -541,6 +541,8 @@ const {
   setObserverLayerVisible,
   setNeighborLayerVisible,
 } = createMapLayers({ L, map });
+elements.observersToggle.checked = state.showObservers;
+if (state.showObservers) setObserverLayerVisible(true);
 let activityMapLayer = null;
 const analyticsMapBlock = document.querySelector("#analytics-map-block");
 if (IS_BETA && analyticsMapBlock) {

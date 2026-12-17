@@ -170,6 +170,33 @@ test("preview history playback pauses, steps, changes speed and compares windows
   await expect(playback).toBeHidden();
 });
 
+test("observers are visible on the map by default and can still be hidden", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const now = await map.evaluate(() => new Date().toISOString());
+  await map.route("**/beta/api/observers*", route => route.fulfill({
+    json: {
+      observers: [{
+        id: "AA11".repeat(16),
+        name: "Default Observer",
+        iata: "PRG",
+        last_seen: now,
+        packet_count: 10,
+        packetsLastHour: 4,
+      }],
+    },
+  }));
+  await map.goto(base + "?preview=2&anim=canvas");
+  await expect(map.locator("#observers-toggle")).toBeChecked();
+  await expect(map.locator("#map")).toHaveClass(/observers-visible/);
+  await map.locator("#observers-toggle").uncheck();
+  await expect(map.locator("#map")).not.toHaveClass(/observers-visible/);
+  await map.locator("#observers-toggle").check();
+  await expect(map.locator("#map")).toHaveClass(/observers-visible/);
+  await map.goto(base + "?preview=2&anim=canvas&observers=0");
+  await expect(map.locator("#observers-toggle")).not.toBeChecked();
+  await expect(map.locator("#map")).not.toHaveClass(/observers-visible/);
+});
+
 test("network overview shows node roles, packet types, SNR, hops and resources", async ({ map }) => {
   const base = map.url().split("?")[0];
   const until = await map.evaluate(() => Date.now());

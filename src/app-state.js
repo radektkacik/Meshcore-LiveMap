@@ -55,7 +55,7 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     photoNodesLoadedAt: 0,
     photoNodesLoading: false,
     photosOnly: false,
-    showObservers: false,
+    showObservers: true,
     prefixCache: new Map(),
     prefixCacheAt: new Map(),
     retentionMs: initialRetentionMs,

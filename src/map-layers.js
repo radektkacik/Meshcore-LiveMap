@@ -51,7 +51,10 @@ export function createMapLayers({ L, map }) {
     routeSvgRenderer,
     setRouteLayerVisible: visible => setLayerVisible(routeLayer, visible),
     setSelectedRouteLayerVisible: visible => setLayerVisible(selectedRouteLayer, visible),
-    setObserverLayerVisible: visible => setLayerVisible(observerLayer, visible),
+    setObserverLayerVisible: visible => {
+      setLayerVisible(observerLayer, visible);
+      map.getContainer().classList.toggle("observers-visible", visible);
+    },
     setNeighborLayerVisible: visible => setLayerVisible(neighborLayer, visible),
   };
 }

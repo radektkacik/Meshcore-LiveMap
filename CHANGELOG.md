@@ -3,6 +3,11 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravované vydání — Observery ve výchozím zobrazení
+- Prostředí: beta (připraveno k nasazení)
+
+- Vrstva Observer je nyní na mapě zapnutá ve výchozím stavu, takže dostupné observery včetně oranžových přibližných oblastí podle IATA jsou vidět hned po načtení. Přepínačem ji lze dál skrýt a odkazy s `observers=0` respektují vypnutou volbu.
+
 ## 2026-12-17 — Přehrávání historie
 - Prostředí: beta
 - Build: 20261217-0837-ef0b2ac
