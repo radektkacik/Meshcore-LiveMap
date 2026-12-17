@@ -76,6 +76,7 @@ test("map layers create panes, layer groups and route renderers", () => {
   assert.equal(layers.neighborLayer.map, undefined);
   assert.equal(map.layers.size, 7);
   assert.deepEqual(map.panes.get("snrLabelPane").style, { zIndex: "450", pointerEvents: "none" });
+  assert.deepEqual(map.panes.get("observerPane").style, { zIndex: "590" });
   assert.deepEqual(layers.routeRenderer.options, { padding: 0.3, tolerance: 8 });
   assert.deepEqual(layers.routeSvgRenderer.options, { padding: 0.3 });
   assert.equal(layers.routeRenderer._dashOffset, 0);

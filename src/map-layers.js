@@ -12,6 +12,10 @@ export function createMapLayers({ L, map }) {
     snrLabelPane.style.zIndex = "450";
     snrLabelPane.style.pointerEvents = "none";
   }
+  // Observer rings stay above routes but below the regular node markers.
+  map.createPane("observerPane");
+  const observerPane = map.getPane("observerPane");
+  if (observerPane?.style) observerPane.style.zIndex = "590";
   const snrLabelLayer = L.layerGroup().addTo(map);
   const nodeLabelLayer = L.layerGroup().addTo(map);
   const healthLayer = L.layerGroup().addTo(map);

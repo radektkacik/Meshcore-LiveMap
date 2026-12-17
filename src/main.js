@@ -1043,6 +1043,7 @@ function bindPacketActions(root, occurrences, close) {
 
 const observerLayerController = createObserverMapLayer({
   L,
+  map,
   state,
   layer: observerLayer,
   scheduleMarkers: scheduleWebGLMarkers,
@@ -3036,6 +3037,7 @@ function syncNodes(nodes) {
   if (moved.size) scheduleRoutePositionRefresh(moved);
   // Restored route cache may still contain positions from before this load.
   if (state.cachedRoutes.length) scheduleRoutePositionRefresh(state.nodeByKey.keys());
+  if (state.showObservers && state.observers.length) renderObservers();
   scheduleNodeRefresh();
 }
 

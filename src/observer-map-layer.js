@@ -108,13 +108,43 @@ export function groupObservers(observers, nodeByKey) {
   return [...groups.values()];
 }
 
-export function createObserverMapLayer({ L, state, layer, scheduleMarkers = () => {} }) {
+export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers = () => {} }) {
+  let singleMarkers = [];
+
   function groups() {
     return groupObservers(state.observers, state.nodeByKey);
   }
 
+  function nearestMarker(event) {
+    if (!map || !singleMarkers.length) return null;
+    if (!state.showObservers) return null;
+    if (typeof map.hasLayer === "function" && !map.hasLayer(layer)) return null;
+    const point = event.containerPoint || (event.latlng ? map.latLngToContainerPoint(event.latlng) : null);
+    if (!point) return null;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    for (const entry of singleMarkers) {
+      const markerPoint = map.latLngToContainerPoint(entry.latlng);
+      const distance = Math.hypot(markerPoint.x - point.x, markerPoint.y - point.y);
+      if (distance <= entry.radius + 3 && distance < nearestDistance) {
+        nearest = entry;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
+  }
+
+  if (typeof map?.on === "function") {
+    map.on("click", (event) => {
+      const nearest = nearestMarker(event);
+      if (!nearest) return;
+      nearest.marker.openPopup();
+    });
+  }
+
   function render() {
     layer.clearLayers();
+    singleMarkers = [];
     for (const { observers, position } of groups()) {
       if (position.approx) {
         L.circle([position.lat, position.lon], {
@@ -167,15 +197,14 @@ export function createObserverMapLayer({ L, state, layer, scheduleMarkers = () =
         continue;
       }
       const observer = observers[0];
-      const health = observerHealth(observer);
-      L.circleMarker([position.lat, position.lon], {
-        radius: 5,
-        color: observerHealthColor(health),
-        weight: 2,
+      const marker = L.circleMarker([position.lat, position.lon], {
+        radius: position.approx ? 7 : 11,
+        color: "#d18a1f",
+        weight: position.approx ? 1.5 : 1.4,
         dashArray: position.approx ? "3 3" : null,
-        fillColor: position.approx ? "#fff1d9" : "#ffffff",
-        fillOpacity: 0.95,
-        pane: "markerPane",
+        fillColor: "#f5c06a",
+        fillOpacity: position.approx ? 0.65 : 0.28,
+        pane: "observerPane",
         className: "observer-circle-marker",
         webglHitOnly: true,
       })
@@ -190,6 +219,11 @@ export function createObserverMapLayer({ L, state, layer, scheduleMarkers = () =
           autoPan: true,
         })
         .addTo(layer);
+      singleMarkers.push({
+        marker,
+        latlng: { lat: position.lat, lon: position.lon },
+        radius: position.approx ? 7 : 11,
+      });
     }
     scheduleMarkers();
   }
