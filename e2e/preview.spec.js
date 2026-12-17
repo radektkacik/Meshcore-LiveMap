@@ -896,6 +896,78 @@ test("preview reports an incomplete archive and clears the notice in live mode",
   await expect(status).not.toContainText("Dosažen limit paketů");
 });
 
+test("dark mode keeps new analytics, export, playback and winter controls legible", async ({ map }) => {
+  await map.addInitScript(() => localStorage.setItem("meshcoreTheme", "dark"));
+  await map.route("https://tiles.openfreemap.org/styles/dark", route => route.fulfill({
+    json: {
+      version: 8,
+      sources: {},
+      glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+      layers: [{ id: "background", type: "background", paint: { "background-color": "#111" } }],
+    },
+  }));
+  await map.route("**/beta/api/network-health**", route => route.fulfill({
+    json: {
+      generatedAt: new Date().toISOString(),
+      since: 1,
+      until: 2,
+      hours: 24,
+      bucketMs: 900_000,
+      bucketCount: 96,
+      filters: { types: "all", minHashBytes: 1 },
+      method: {
+        bucketMs: 900_000,
+        bucketCount: 96,
+        minObservations: 5,
+        snrDeltaDb: 6,
+        activityChangeRatio: 2,
+        rules: { continuity: "observed_buckets / bucket_count" },
+      },
+      summary: { packets: 120, observations: 340, links: 1, linksWithGaps: 1, outages: 1, anomalies: 1, snrChanges: 1, activityChanges: 0, averageContinuity: 0.75 },
+      links: [{ a: "AA11".repeat(16), b: "BB22".repeat(16), observations: 20, continuity: 0.75, buckets: 72, bucketCount: 96, gapCount: 1, maxGapMs: 900_000, snr: { avg: 7.5, deltaDb: 6.5 } }],
+      outages: [{ a: "AA11".repeat(16), b: "BB22".repeat(16), from: 1_000, to: 901_000, durationMs: 900_000, missingBuckets: 1 }],
+      anomalies: [{ type: "snr_shift", a: "AA11".repeat(16), b: "BB22".repeat(16), observations: 20, firstHalfAvgDb: 4, secondHalfAvgDb: 10.5, deltaDb: 6.5, firstHalfSamples: 10, secondHalfSamples: 10, thresholdDb: 6 }],
+      truncated: { links: false, outages: false, anomalies: false },
+    },
+  }));
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?preview=2&anim=canvas&base=winter&winterRelief=0&winterContours=0");
+  await expect(map.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(map.locator("#map")).toHaveCSS("background-color", "rgb(15, 20, 24)");
+  await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
+  await expect(map.locator("#winter-layer-options")).toBeVisible();
+  await expect(map.locator("#winter-layer-options label").first()).toHaveCSS("color", "rgb(205, 217, 222)");
+
+  await map.locator("#stats-toggle").click();
+  const health = map.locator("#network-health");
+  await expect(health).toContainText("Test Alfa ↔ Test Beta");
+  await expect(health.locator(".network-overview-title")).toHaveCSS("color", "rgb(205, 217, 222)");
+  await expect(health.locator(".network-health-section > .filter-title").first()).toHaveCSS("color", "rgb(205, 217, 222)");
+  await expect(health.locator(".network-health-list li > span").first()).toHaveCSS("color", "rgb(205, 217, 222)");
+  await expect(health.locator(".network-health-method")).toHaveCSS("color", "rgb(149, 168, 160)");
+  await expect(health).toHaveCSS("border-bottom-color", "rgba(255, 255, 255, 0.12)");
+
+  await map.locator("#export-toggle").click();
+  await map.locator("#export-dataset").selectOption("report");
+  await map.locator("#export-range").selectOption("custom");
+  await expect(map.locator("#export-dialog")).toHaveCSS("background-color", "rgb(22, 29, 36)");
+  await expect(map.locator("#export-from")).toBeVisible();
+  await expect(map.locator("#export-from")).toHaveCSS("background-color", "rgb(27, 40, 34)");
+  await expect(map.locator("#export-from")).toHaveCSS("color", "rgb(230, 236, 239)");
+  await expect(map.locator("#export-summary")).toHaveCSS("color", "rgb(185, 199, 205)");
+  await map.locator("#export-close").click();
+
+  await map.locator('[data-preview-window-ms="3600000"]').click();
+  await map.locator("#preview-playback-prev").click();
+  await expect(map.locator("#preview-playback-toggle svg")).toBeVisible();
+  await expect(map.locator("#preview-playback-prev svg")).toBeVisible();
+  await expect(map.locator("#preview-playback-next svg")).toBeVisible();
+  await expect(map.locator("#preview-playback-status")).toHaveCSS("color", "rgb(143, 160, 168)");
+  await expect(map.locator("#preview-playback-compare")).toHaveCSS("color", "rgb(230, 236, 239)");
+  await expect(map.locator("#analytics-map-block")).toBeVisible();
+  await expect(map.locator("#analytics-map-block .filter-chips button").first()).toHaveCSS("background-color", "rgb(6, 122, 85)");
+});
+
 test("shared node link keeps the winter layer choices and preview", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.addInitScript(() => {

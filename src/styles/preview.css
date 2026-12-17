@@ -396,6 +396,8 @@ html[data-theme="dark"] .preview-custom-form input { color-scheme: dark; }
   font: 650 var(--preview-text)/1.25 var(--preview-font);
   cursor: pointer;
 }
+.preview-playback-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; }
+.preview-playback-controls button svg { display: block; width: 12px; height: 12px; }
 .preview-playback-controls button:disabled { cursor: default; opacity: 0.45; }
 .preview-playback-controls button[aria-pressed="true"] {
   color: var(--preview-accent);

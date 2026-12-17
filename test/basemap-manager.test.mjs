@@ -237,3 +237,17 @@ test("reverting winter options cancels an outstanding style change", async () =>
   assert.deepEqual(manager.getWinterOptions(), options);
   assert.equal(manager.getCurrentLayer(), original);
 });
+
+test("winter map uses the dark style and dark palette with relief and contour labels", async () => {
+  const { manager, stylesFetched, maplibreLayers } = createHarness({ theme: "dark" });
+  await manager.setBaseLayer("winter");
+  assert.equal(stylesFetched[0], VECTOR_BASE_STYLES.vector.dark);
+  const style = maplibreLayers.at(-1).options.style;
+  const byId = (id) => style.layers.find((layer) => layer.id === id);
+  assert.equal(byId("background").paint["background-color"], "#212d37");
+  assert.equal(byId("water").paint["fill-color"], "#253f59");
+  assert.equal(byId("landcover_wood").paint["fill-color"], "#2c413d");
+  const relief = byId("meshcore-winter-relief");
+  assert.equal(relief.paint["hillshade-shadow-color"], "#101b27");
+  assert.equal(relief.paint["hillshade-highlight-color"], "#92a9ba");
+});

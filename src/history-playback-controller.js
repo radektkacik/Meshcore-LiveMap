@@ -16,6 +16,8 @@ import {
 } from "./history-playback.js";
 
 const tickIntervalMs = 250;
+const PLAY_ICON = '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 2.5 13 8l-9 5.5z" fill="currentColor"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="12" height="12"><rect x="3.5" y="2.5" width="3" height="11" rx="0.5" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="0.5" fill="currentColor"/></svg>';
 
 export function createHistoryPlaybackController({
   getJson,
@@ -147,7 +149,7 @@ export function createHistoryPlaybackController({
     if (destroyed) return;
     if (note) note.textContent = t("playback.note");
     if (toggleButton) {
-      if (toggleIcon) toggleIcon.textContent = playing ? "⏸" : "▶";
+      if (toggleIcon) toggleIcon.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
       const label = playing ? t("playback.pause") : t("playback.play");
       toggleButton.setAttribute("aria-label", label);
       toggleButton.title = label;
