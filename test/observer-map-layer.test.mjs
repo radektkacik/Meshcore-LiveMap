@@ -130,9 +130,10 @@ test("observer map layer renders approximate circles, single markers and cluster
   assert.equal(layer.layers.length, 2);
   assert.equal(layer.layers[0].options.kind, "circle");
   assert.equal(layer.layers[1].options.kind, "circleMarker");
-  assert.equal(layer.layers[1].options.radius, 7);
+  assert.equal(layer.layers[1].options.radius, 11);
   assert.equal(layer.layers[1].options.color, "#d18a1f");
-  assert.equal(layer.layers[1].options.weight, 1.5);
+  assert.equal(layer.layers[1].options.weight, 1.4);
+  assert.equal(layer.layers[1].options.fillOpacity, 0.28);
   assert.equal(layer.layers[1].options.dashArray, "3 3");
   assert.equal(layer.layers[1].options.pane, "observerPane");
   assert.equal(typeof map.handlers.click, "function");

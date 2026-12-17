@@ -197,13 +197,14 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
         continue;
       }
       const observer = observers[0];
+      const radius = 11;
       const marker = L.circleMarker([position.lat, position.lon], {
-        radius: position.approx ? 7 : 11,
+        radius,
         color: "#d18a1f",
-        weight: position.approx ? 1.5 : 1.4,
+        weight: 1.4,
         dashArray: position.approx ? "3 3" : null,
         fillColor: "#f5c06a",
-        fillOpacity: position.approx ? 0.65 : 0.28,
+        fillOpacity: 0.28,
         pane: "observerPane",
         className: "observer-circle-marker",
         webglHitOnly: true,
@@ -222,7 +223,7 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
       singleMarkers.push({
         marker,
         latlng: { lat: position.lat, lon: position.lon },
-        radius: position.approx ? 7 : 11,
+        radius,
       });
     }
     scheduleMarkers();

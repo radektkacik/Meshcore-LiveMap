@@ -6,7 +6,7 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 ## Připravované vydání — Observery jako oranžové kolečko pod nody
 - Prostředí: beta (připraveno k nasazení)
 
-- Observery se zobrazují ve výchozím stavu spolu s nody. Přesný observer má pod markerem nodu oranžové kolečko s tenkým obrysem v samostatné vrstvě pod nody, takže modrý marker nodu zůstane vidět uvnitř oranžového kruhu. Přibližní observeři mají oranžový čárkovaný kruh a jejich přibližné oblasti zůstávají; stav observeru je dál v popupu a tooltipu.
+- Observery se zobrazují ve výchozím stavu spolu s nody. Přesný observer má pod markerem nodu oranžové poloprůhledné kolečko s tenkým obrysem v samostatné vrstvě pod nody, takže modrý marker nodu zůstane vidět uvnitř oranžového kruhu. Přibližní observeři mají oranžový čárkovaný kruh stejného průměru a jejich přibližné oblasti zůstávají; stav observeru je dál v popupu a tooltipu.
 
 ## 2026-12-17 — Tmavý režim a zimní mapa
 - Prostředí: beta
