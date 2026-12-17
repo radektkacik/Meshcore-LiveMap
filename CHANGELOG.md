@@ -4,13 +4,13 @@ Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam 
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-17 — Předvolby v panelu Čas
-- Prostředí: beta
+- Prostředí: produkce i beta
 - Build: 20261217-1930-6acc54f
 
 - V panelu Čas zůstávají Živě, 15 min, 1 h, 6 h a 24 h. Staré odkazy na vlastní období bez předvolby nově otevřou živou mapu. Při exportu lze dál zadat vlastní období.
 
 ## 2026-12-17 — MeshCore LiveMap 2.1.1
-- Prostředí: beta
+- Prostředí: produkce i beta
 - Build: 20261217-1911-8860b3f
 
 - Zimní mapa při posunu vynechává prolínání popisků a vykresluje menší plochu kolem okrajů. Reliéf i vrstevnice zůstávají dostupné.
