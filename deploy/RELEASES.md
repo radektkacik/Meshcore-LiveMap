@@ -6,6 +6,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Produkce 2026-12-17
 
+- `20261217T194225Z` – frontend `20261217-1942-db250f5` bez restartu. Menší, mírně tmavší názvy obcí bez převodu na velká písmena. Ověřeno v Brave, health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T194225Z`.
+
 - `20261217T193817Z` – frontend `20261217-1938-796dc2e` bez restartu. V Brave ověřeny kontrastnější popisky tmavé Zimní mapy se stínováním a vrstevnicemi. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T193817Z`.
 
 - `20261217T193203Z` – frontend 2.1.1 `20261217-1932-23983c9` bez restartu. Optimalizace Zimní mapy a tras, pět předvoleb v panelu Čas. Health `ok`, MQTT připojeno. Brave ověřil vykreslení WebGL, zapnuté stínování i vrstevnice, 82 událostí SSE, starý odkaz otevřený v živém režimu, 15 min s přehráváním a návrat na Živě. Návrat na 2.1 přes `./deploy/update-vps.sh --rollback-frontend 20261217T193203Z`.
