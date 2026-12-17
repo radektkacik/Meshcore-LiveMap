@@ -10,7 +10,7 @@
   .hud { top: 9px; left: 9px; width: min(330px, calc(100vw - 18px)); max-height: calc(100vh - 18px); max-height: calc(100dvh - 18px); }
   .hud-body { max-height: none; overflow-y: auto; }
   .activity-panel { right: 9px; bottom: 21px; width: min(300px, calc(100vw - 18px)); max-height: 260px; }
-  .stats-panel { top: 9px; right: 9px; width: min(300px, calc(100vw - 18px)); max-height: calc(100dvh - 18px); }
+  .stats-panel { top: 9px; right: 9px; width: min(350px, calc(100vw - 18px)); max-height: calc(100dvh - 18px); }
   .route-feed { max-height: 220px; }
   .leaflet-control-zoom { display: none; }
   .los-controls { flex-wrap: wrap; }

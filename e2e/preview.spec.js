@@ -331,6 +331,12 @@ test("network health shows documented continuity, outages and unusual changes", 
   await expect(health).toContainText("Výpočet: úseky 15 min");
   await expect(health).toContainText("spojitost = pozorované úseky / všechny úseky");
   await expect(health).toContainText("posun průměru SNR ≥ 6 dB");
+  const fontSize = async locator => parseFloat(await locator.evaluate(element => getComputedStyle(element).fontSize));
+  expect(await fontSize(health.locator(".network-health-list li > span").first())).toBeGreaterThanOrEqual(12);
+  expect(await fontSize(health.locator(".network-health-list li > small").first())).toBeGreaterThanOrEqual(12);
+  expect(await fontSize(health.locator(".network-health-method"))).toBeGreaterThanOrEqual(12);
+  const healthBox = await health.boundingBox();
+  expect(healthBox.width).toBeGreaterThan(320);
 });
 
 test("preview export uses range and filters and builds a network report", async ({ map }) => {
