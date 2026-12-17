@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## Připravované vydání — Mapa aktivity: spoje, SNR, telemetrie a růst sítě
+- Prostředí: beta (připraveno k nasazení)
+
+- Mapa aktivity má nové režimy: Spoje (hustota spojů za 24 h z `/api/network-health`), SNR (spojů obarvené podle průměrného SNR), Telemetrie (nody s baterií nebo teplotou) a Růst sítě (nody podle data prvního zachycení).
+- Dosavadní režimy Provoz, Nody a Observeři zůstávají beze změny; nové režimy respektují tmavý i světlý motiv a jejich poznámka ukazuje počet zobrazených spojů nebo nodů.
+
 ## Připravované vydání — Odebrání podkladu VersaTiles
 - Prostředí: beta (připraveno k nasazení)
 

@@ -893,7 +893,18 @@ přepínání režimů a odstranění vrstvy při vypnutí. `npm run check` pro�
 a `npm run test:e2e` (54/54 scénářů Chromium). Na betě je změna v buildu
 `20261217-0816-1f30212` (release `20261217T081645Z`); reálné ověření
 zobrazilo 882 bodů Provoz (maximum 5 837) a 914 bodů Nody (maximum 5 838).
-Hustota spojů, telemetrie, SNR a růst sítě zůstávají na později.
+
+Lokálně doplněny další režimy: Spoje načítají spojení za 24 h z
+`/api/network-health?hours=24&limit=500` a kreslí je jako čáry tloušťkou
+a neprůhledností podle počtu pozorování; SNR používá stejná spojení
+obarvená podle průměrného SNR; Telemetrie zobrazuje nody s baterií nebo
+teplotou (barva podle teploty, tooltip hodnoty) a Růst sítě nody podle
+`first_seen` s většími a zelenými novými nody (do 7 dní), oranžovými do
+30 dní a modrými staršími. Testy `test/activity-map-layer.test.mjs`
+pokrývají výpočet i kreslení čar a E2E scénář ověřuje všechny nové režimy
+v Preview. `npm run check` prošel (378 testů, 375 úspěšných, 3 přeskočené,
+5/5 deploy testů, build) a `npm run test:e2e` (60/60 scénářů Chromium).
+Změna čeká na nasazení na betu.
 
 ### Link Analytics a historie SNR (body 41–42)
 

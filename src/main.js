@@ -544,6 +544,24 @@ const {
 elements.observersToggle.checked = state.showObservers;
 if (state.showObservers) setObserverLayerVisible(true);
 let activityMapLayer = null;
+let activityMapLinks = [];
+let activityMapLinksLoadedAt = 0;
+let activityMapLinksPromise = null;
+async function loadActivityMapLinks() {
+  if (activityMapLinksLoadedAt && Date.now() - activityMapLinksLoadedAt < 120_000) return;
+  if (activityMapLinksPromise) return activityMapLinksPromise;
+  activityMapLinksPromise = getJson("/api/network-health?hours=24&limit=500")
+    .then((data) => {
+      activityMapLinks = Array.isArray(data.links) ? data.links : [];
+      activityMapLinksLoadedAt = Date.now();
+      activityMapLayer?.setLinks(activityMapLinks);
+    })
+    .catch((error) => console.error("Spoje mapy aktivity se nepodařilo načíst", error))
+    .finally(() => {
+      activityMapLinksPromise = null;
+    });
+  return activityMapLinksPromise;
+}
 const analyticsMapBlock = document.querySelector("#analytics-map-block");
 if (IS_BETA && analyticsMapBlock) {
   analyticsMapBlock.hidden = false;
@@ -557,6 +575,10 @@ if (IS_BETA && analyticsMapBlock) {
     traffic: "activityMap.traffic",
     nodes: "activityMap.nodes",
     observers: "activityMap.observers",
+    links: "activityMap.links",
+    snr: "activityMap.snr",
+    telemetry: "activityMap.telemetry",
+    growth: "activityMap.growth",
   };
   const modeButtons = [...analyticsMapBlock.querySelectorAll("[data-analytics-mode]")];
   for (const button of modeButtons) {
@@ -569,16 +591,22 @@ if (IS_BETA && analyticsMapBlock) {
     state,
     observerPosition,
     observerHealth,
+    now: nowMs,
     onSummary: ({ mode, count, maxWeight }) => {
       if (!note) return;
       if (!mode) note.textContent = t("activityMap.note");
       else if (!count) note.textContent = t("activityMap.empty");
+      else if (mode === "links") note.textContent = t("activityMap.summaryLinks", { count: formatNumber(count), max: formatNumber(maxWeight) });
+      else if (mode === "snr") note.textContent = t("activityMap.summarySnr", { count: formatNumber(count) });
+      else if (mode === "telemetry") note.textContent = t("activityMap.summaryTelemetry", { count: formatNumber(count) });
+      else if (mode === "growth") note.textContent = t("activityMap.summaryGrowth", { count: formatNumber(count) });
       else note.textContent = t("activityMap.summary", {
         count: formatNumber(count),
         max: formatNumber(maxWeight),
       });
     },
   });
+  activityMapLayer.setLinks(activityMapLinks);
   for (const button of modeButtons) {
     button.addEventListener("click", () => {
       for (const candidate of modeButtons) {
@@ -586,7 +614,9 @@ if (IS_BETA && analyticsMapBlock) {
         candidate.classList.toggle("active", active);
         candidate.setAttribute("aria-pressed", String(active));
       }
-      activityMapLayer.setMode(button.dataset.analyticsMode || "");
+      const mode = button.dataset.analyticsMode || "";
+      activityMapLayer.setMode(mode);
+      if (mode === "links" || mode === "snr") void loadActivityMapLinks();
     });
   }
 }

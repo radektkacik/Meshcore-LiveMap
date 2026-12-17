@@ -61,6 +61,70 @@ test("activity map switches traffic and node intensity modes", async ({ map }) =
   await expect(map.locator("#analytics-map-note")).toContainText("Velikost kruhů odpovídá aktivitě");
 });
 
+test("activity map shows link density, SNR, telemetry and network growth modes", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const nodeNow = "2026-06-15T12:00:00Z";
+  const nodeTime = Date.parse(nodeNow);
+  await map.route("**/beta/api/nodes*", route => route.fulfill({
+    json: {
+      nodes: [
+        {
+          name: "Test Alfa",
+          public_key: "AA11".repeat(16),
+          lat: 50.08,
+          lon: 14.43,
+          role: "repeater",
+          relay_count_24h: 12,
+          advert_count_24h: 2,
+          health: { batteryMv: 4120, temperatureC: 23 },
+          last_seen: nodeNow,
+          first_seen: new Date(nodeTime - 2 * 86_400_000).toISOString(),
+          hash_size: 2,
+        },
+        {
+          name: "Test Beta",
+          public_key: "BB22".repeat(16),
+          lat: 49.98,
+          lon: 14.92,
+          role: "companion",
+          relay_count_24h: 4,
+          advert_count_24h: 0,
+          last_seen: nodeNow,
+          first_seen: new Date(nodeTime - 60 * 86_400_000).toISOString(),
+          hash_size: 2,
+        },
+      ],
+    },
+  }));
+  await map.route("**/beta/api/network-health**", route => route.fulfill({
+    json: {
+      links: [{
+        a: "AA11".repeat(16),
+        b: "BB22".repeat(16),
+        observations: 12,
+        continuity: 0.75,
+        buckets: 72,
+        bucketCount: 96,
+        gapCount: 1,
+        maxGapMs: 900_000,
+        snr: { samples: 8, avg: 7.5, deltaDb: null },
+      }],
+    },
+  }));
+  await map.goto(base + "?preview=2&anim=canvas");
+  const note = map.locator("#analytics-map-note");
+  await map.locator('[data-analytics-mode="links"]').click();
+  await expect(map.locator('[data-analytics-mode="links"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(note).toContainText("Zobrazeno 1 spojů");
+  await expect(note).toContainText("maximum 12 pozorování");
+  await map.locator('[data-analytics-mode="snr"]').click();
+  await expect(note).toContainText("Zobrazeno 1 spojů se SNR");
+  await map.locator('[data-analytics-mode="telemetry"]').click();
+  await expect(note).toContainText("Zobrazeno 1 nodů s telemetrií");
+  await map.locator('[data-analytics-mode="growth"]').click();
+  await expect(note).toContainText("Zobrazeno 2 nodů podle stáří v síti");
+});
+
 test("preview history playback pauses, steps, changes speed and compares windows", async ({ map }) => {
   const base = map.url().split("?")[0];
   const now = await map.evaluate(() => Date.now());
