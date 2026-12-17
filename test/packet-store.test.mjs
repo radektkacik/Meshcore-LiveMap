@@ -82,6 +82,50 @@ test("packet store filters by time, orders newest first and honors the limit", (
   }
 });
 
+test("packet store aggregates network overview by type, SNR and hops", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
+  const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 60_000 });
+  try {
+    store.record([
+      row({
+        hash: "a", observer_id: "o1", observed_at: 1_000, payload_type: 5, snr: 4,
+        path_json: '["A","B"]', resolved_path: '["A","B"]',
+      }),
+      row({
+        hash: "b", observer_id: "o2", observed_at: 2_000, payload_type: 5, snr: 6,
+        path_json: '["A","B","C"]', resolved_path: '["A","B","C"]',
+      }),
+      row({
+        hash: "c", observer_id: "o1", observed_at: 3_000, payload_type: 4, snr: null,
+        path_json: '["C","D"]', resolved_path: '["C","D"]',
+      }),
+      row({
+        hash: "d", observer_id: "o1", observed_at: 4_000, payload_type: 2, snr: 10,
+        path_json: "[]", resolved_path: "[]",
+      }),
+      row({
+        hash: "old", observer_id: "o1", observed_at: 500, payload_type: 4, snr: 1,
+        path_json: '["X"]', resolved_path: '["X"]',
+      }),
+    ]);
+    assert.deepEqual(store.overview(1_000, 4_000), {
+      total: 4,
+      uniqueHashes: 4,
+      observers: 2,
+      byType: [
+        { type: 5, count: 2 },
+        { type: 2, count: 1 },
+        { type: 4, count: 1 },
+      ],
+      snr: { samples: 3, avg: 20 / 3, min: 4, max: 10 },
+      hops: { samples: 3, avg: 4 / 3, min: 1, max: 2 },
+    });
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("packet store returns every observer for a packet hash", () => {
   const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
   const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 60_000 });

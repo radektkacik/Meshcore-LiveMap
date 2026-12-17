@@ -1,6 +1,7 @@
 import { escapeHtml } from "../html.mjs";
 import { registerFeatureNotice } from "./feature-notices.js";
 import { formatDateTime, formatDecimal, formatNumber, formatPercent, roleLabel, t } from "./i18n.js";
+import { packetTypeLabel, summarizeNodes, summarizeObservers } from "./network-overview.js";
 import { rankNodesByMetric, resolveStatsField } from "./node-model.js";
 
 const STATS_ROLES = new Set(["repeater", "room", "sensor"]);
@@ -14,10 +15,16 @@ export function createStatsController({
   observerHealth,
   onRevealNode,
   state,
+  now = () => Date.now(),
+  nodeActiveMs = 12 * 60 * 60 * 1000,
 }) {
   const count = 50;
   let metric = "usefulness";
   let networkStats = null;
+  let networkOverview = null;
+  let overviewLoading = false;
+  let overviewFailed = false;
+  let overviewLoadedAt = 0;
   let windowValue = "24h";
   const usefulnessByPeriod = new Map();
   const threeDayOption = elements.statsWindow.querySelector('option[value="3d"]');
@@ -35,30 +42,131 @@ export function createStatsController({
   function renderNetworkSummary() {
     if (!networkStats) {
       elements.networkSummary.replaceChildren();
+    } else {
+      const online = state.observers.filter((observer) => observerHealth(observer) === "online").length;
+      const stale = state.observers.filter((observer) => observerHealth(observer) === "stale").length;
+      const offline = state.observers.length - online - stale;
+      const counts = networkStats.counts || {};
+      elements.networkSummary.innerHTML = `
+        <div class="network-grid">
+          <div><span>${t("network.nodes")}</span><strong>${formatNumber(Number(networkStats.totalNodes || 0))}</strong></div>
+          <div><span>${t("network.observers")}</span><strong>${formatNumber(state.observers.length)}</strong></div>
+          <div><span>${t("network.packetsHour")}</span><strong>${formatNumber(Number(networkStats.packetsLastHour || 0))}</strong></div>
+          <div><span>${t("network.packets24h")}</span><strong>${formatNumber(Number(networkStats.packetsLast24h || 0))}</strong></div>
+        </div>
+        <div class="network-observer-line">
+          <span class="online"><b>${online}</b> ${t("network.online")}</span>
+          <span class="stale"><b>${stale}</b> ${t("network.stale")}</span>
+          <span class="offline"><b>${offline}</b> ${t("network.offline")}</span>
+          <span>${t("network.roles", {
+            repeaters: formatNumber(Number(counts.repeaters || 0)),
+            rooms: formatNumber(Number(counts.rooms || 0)),
+            companions: formatNumber(Number(counts.companions || 0)),
+          })}</span>
+        </div>
+      `;
+    }
+    renderNetworkOverview();
+  }
+
+  function renderNetworkOverview() {
+    if (!elements.networkOverview) return;
+    if (!networkOverview) {
+      elements.networkOverview.innerHTML = `
+        <div class="network-overview-title">${escapeHtml(t("overview.title"))}</div>
+        <p class="network-overview-empty">${escapeHtml(t(overviewFailed ? "overview.failed" : "overview.loading"))}</p>
+      `;
       return;
     }
-    const online = state.observers.filter((observer) => observerHealth(observer) === "online").length;
-    const stale = state.observers.filter((observer) => observerHealth(observer) === "stale").length;
-    const offline = state.observers.length - online - stale;
-    const counts = networkStats.counts || {};
-    elements.networkSummary.innerHTML = `
-      <div class="network-grid">
-        <div><span>${t("network.nodes")}</span><strong>${formatNumber(Number(networkStats.totalNodes || 0))}</strong></div>
-        <div><span>${t("network.observers")}</span><strong>${formatNumber(state.observers.length)}</strong></div>
-        <div><span>${t("network.packetsHour")}</span><strong>${formatNumber(Number(networkStats.packetsLastHour || 0))}</strong></div>
-        <div><span>${t("network.packets24h")}</span><strong>${formatNumber(Number(networkStats.packetsLast24h || 0))}</strong></div>
+    const nodeSummary = summarizeNodes([...state.nodeByKey.values()], now(), nodeActiveMs);
+    const observers = summarizeObservers(state.observers, observerHealth);
+    const packets = networkOverview.packets || {};
+    const byType = Array.isArray(packets.byType) ? packets.byType : [];
+    const total = Number(packets.total) || 0;
+    const snr = packets.snr || {};
+    const hops = packets.hops || {};
+    const resources = networkOverview.resources || {};
+    const resourceStatus = (entry) => !entry?.present
+      ? ["offline", t("overview.resourceOffline")]
+      : entry.stale
+        ? ["stale", t("overview.resourceStale")]
+        : ["online", t("overview.resourceOk")];
+    const mqttStatus = resources.mqtt?.connected
+      ? ["online", t("overview.resourceOnline")]
+      : ["offline", t("overview.resourceOffline")];
+    const [nodesClass, nodesLabel] = resourceStatus(resources.nodes);
+    const [statsClass, statsLabel] = resourceStatus(resources.stats);
+    const avgRange = (entry, digits, unit = "") => {
+      if (!entry.samples) return "—";
+      return `${t("overview.avgRange", {
+        avg: `${formatDecimal(Number(entry.avg), digits)}${unit}`,
+        min: `${formatDecimal(Number(entry.min), digits)}${unit}`,
+        max: `${formatDecimal(Number(entry.max), digits)}${unit}`,
+      })} · ${t("overview.samples", { count: formatNumber(Number(entry.samples)) })}`;
+    };
+    const typeRows = byType.length
+      ? byType.map((entry) => {
+        const share = total > 0 ? Math.max(2, Math.round(Number(entry.count) / total * 100)) : 0;
+        const label = packetTypeLabel(entry.type);
+        return `
+          <div class="network-type-row" title="${escapeHtml(`${label} · ${formatNumber(Number(entry.count))}`)}">
+            <span>${escapeHtml(label)}</span>
+            <i class="network-type-bar"><b style="width:${share}%"></b></i>
+            <strong>${formatNumber(Number(entry.count))}</strong>
+          </div>
+        `;
+      }).join("")
+      : `<p class="network-overview-empty">${escapeHtml(t("overview.noTypes"))}</p>`;
+    elements.networkOverview.innerHTML = `
+      <div class="network-overview-title">${escapeHtml(t("overview.title"))}</div>
+      <div class="network-overview-grid">
+        <div><span>${escapeHtml(t("overview.activeNodes"))}</span><strong>${formatNumber(nodeSummary.active)} / ${formatNumber(nodeSummary.total)}</strong></div>
+        <div><span>${escapeHtml(t("overview.activeRepeaters"))}</span><strong>${formatNumber(nodeSummary.activeRoles.repeater)} / ${formatNumber(nodeSummary.roles.repeater)}</strong></div>
+        <div><span>${escapeHtml(t("overview.activeObservers"))}</span><strong>${formatNumber(observers.online)} / ${formatNumber(observers.total)}</strong></div>
+        <div><span>${escapeHtml(t("overview.packets"))}</span><strong>${formatNumber(total)}</strong></div>
       </div>
-      <div class="network-observer-line">
-        <span class="online"><b>${online}</b> ${t("network.online")}</span>
-        <span class="stale"><b>${stale}</b> ${t("network.stale")}</span>
-        <span class="offline"><b>${offline}</b> ${t("network.offline")}</span>
-        <span>${t("network.roles", {
-          repeaters: formatNumber(Number(counts.repeaters || 0)),
-          rooms: formatNumber(Number(counts.rooms || 0)),
-          companions: formatNumber(Number(counts.companions || 0)),
-        })}</span>
+      <small class="network-overview-sub">${escapeHtml(t("overview.unique"))}: ${formatNumber(Number(packets.uniqueHashes) || 0)} · ${escapeHtml(t("overview.rolesActive", {
+        repeaters: formatNumber(nodeSummary.activeRoles.repeater),
+        companions: formatNumber(nodeSummary.activeRoles.companion),
+        rooms: formatNumber(nodeSummary.activeRoles.room),
+        sensors: formatNumber(nodeSummary.activeRoles.sensor),
+      }))}</small>
+      <div class="network-size-line">
+        <span><b>${escapeHtml(t("overview.snr"))}</b> ${escapeHtml(avgRange(snr, 1, " dB"))}</span>
+        <span><b>${escapeHtml(t("overview.hops"))}</b> ${escapeHtml(avgRange(hops, 1))}</span>
+      </div>
+      <div class="network-overview-section">
+        <span class="filter-title">${escapeHtml(t("overview.packetTypes"))}</span>
+        <div class="network-type-list">${typeRows}</div>
+      </div>
+      <div class="network-overview-section">
+        <span class="filter-title">${escapeHtml(t("overview.resources"))}</span>
+        <div class="network-resources">
+          <span class="resource-state ${mqttStatus[0]}"><b>${escapeHtml(t("overview.resourceMqtt"))}</b> ${escapeHtml(mqttStatus[1])}</span>
+          <span class="resource-state ${nodesClass}"><b>${escapeHtml(t("overview.resourceNodes"))}</b> ${escapeHtml(nodesLabel)}</span>
+          <span class="resource-state ${statsClass}"><b>${escapeHtml(t("overview.resourceStats"))}</b> ${escapeHtml(statsLabel)}</span>
+          <span class="resource-state"><b>${escapeHtml(t("overview.resourceArchive"))}</b> ${escapeHtml(resources.storedPackets == null ? "—" : t("overview.resourceStored", { count: formatNumber(Number(resources.storedPackets)) }))}</span>
+        </div>
       </div>
     `;
+  }
+
+  async function loadNetworkOverview(force = false) {
+    if (!elements.networkOverview) return;
+    if (overviewLoading || (!force && networkOverview && Date.now() - overviewLoadedAt < 120_000)) return;
+    overviewLoading = true;
+    overviewFailed = false;
+    renderNetworkOverview();
+    try {
+      networkOverview = await getJson("/api/network-overview?hours=24");
+      overviewLoadedAt = Date.now();
+    } catch (error) {
+      console.error("Přehled sítě se nepodařilo načíst", error);
+      overviewFailed = true;
+    } finally {
+      overviewLoading = false;
+      renderNetworkOverview();
+    }
   }
 
   function renderStats() {
@@ -200,6 +308,7 @@ export function createStatsController({
         if (metric === CHANGE_METRIC) void loadUsefulnessChanges();
         void loadStats();
         void loadObservers().then(() => renderNetworkSummary());
+        void loadNetworkOverview();
         void loadVisitStats();
       }
     });

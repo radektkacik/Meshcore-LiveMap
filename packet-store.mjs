@@ -189,6 +189,47 @@ export function createPacketStore(dbPath, {
     ORDER BY observed_at DESC
     LIMIT ?
   `);
+  const overviewTotals = db.prepare(`
+    SELECT
+      COUNT(*) AS total,
+      COUNT(DISTINCT hash) AS unique_hashes,
+      COUNT(DISTINCT observer_id) AS observers,
+      SUM(CASE WHEN snr IS NOT NULL THEN 1 ELSE 0 END) AS snr_samples,
+      AVG(snr) AS snr_avg,
+      MIN(snr) AS snr_min,
+      MAX(snr) AS snr_max
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+  `);
+  const overviewTypes = db.prepare(`
+    SELECT payload_type AS payload_type, COUNT(*) AS count
+    FROM packet_routes
+    WHERE observed_at >= ? AND observed_at <= ?
+    GROUP BY payload_type
+    ORDER BY count DESC, payload_type ASC
+  `);
+  const overviewHops = db.prepare(`
+    SELECT
+      COUNT(*) AS samples,
+      AVG(hops) AS avg_hops,
+      MIN(hops) AS min_hops,
+      MAX(hops) AS max_hops
+    FROM (
+      SELECT MAX(
+        CASE
+          WHEN resolved_path IS NOT NULL AND resolved_path != '[]' AND json_valid(resolved_path)
+            THEN json_array_length(resolved_path) - 1
+          WHEN path_json IS NOT NULL AND path_json != '[]' AND json_valid(path_json)
+            THEN json_array_length(path_json) - 1
+          ELSE 0
+        END,
+        0
+      ) AS hops
+      FROM packet_routes
+      WHERE observed_at >= ? AND observed_at <= ?
+    )
+    WHERE hops > 0
+  `);
   const purgeOld = db.prepare("DELETE FROM packet_routes WHERE observed_at < ?");
   const purgeOverflow = db.prepare(`
     DELETE FROM packet_routes WHERE rowid IN (
@@ -252,6 +293,33 @@ export function createPacketStore(dbPath, {
       const duration = Date.now() - startedAt;
       if (duration > 250) console.warn(`Slow DB querySince ${rows.length} rows ${duration} ms`);
       return rows;
+    },
+    overview: (sinceMs, untilMs = Date.now()) => {
+      const since = Math.floor(sinceMs);
+      const until = Math.floor(untilMs);
+      const totals = overviewTotals.get(since, until);
+      const hops = overviewHops.get(since, until);
+      return {
+        total: totals.total || 0,
+        uniqueHashes: totals.unique_hashes || 0,
+        observers: totals.observers || 0,
+        byType: overviewTypes.all(since, until).map((row) => ({
+          type: row.payload_type,
+          count: row.count,
+        })),
+        snr: {
+          samples: totals.snr_samples || 0,
+          avg: totals.snr_avg,
+          min: totals.snr_min,
+          max: totals.snr_max,
+        },
+        hops: {
+          samples: hops.samples || 0,
+          avg: hops.avg_hops,
+          min: hops.min_hops,
+          max: hops.max_hops,
+        },
+      };
     },
     advertCountsSince: createAdvertCountsQuery(db),
     queryPayloadType: (payloadType, limit = 20_000) => selectPayloadType.all(

@@ -44,6 +44,48 @@ test("preview=0 overrides a stored preview choice without changing it", async ({
   await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
 });
 
+test("network overview shows node roles, packet types, SNR, hops and resources", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  const until = await map.evaluate(() => Date.now());
+  await map.route("**/beta/api/network-overview**", route => route.fulfill({
+    json: {
+      generatedAt: new Date(until).toISOString(),
+      hours: 24,
+      since: until - 86_400_000,
+      until,
+      packets: {
+        total: 120,
+        uniqueHashes: 80,
+        observers: 3,
+        byType: [{ type: 4, count: 30 }, { type: 5, count: 90 }],
+        snr: { samples: 90, avg: 5.5, min: -1, max: 12 },
+        hops: { samples: 90, avg: 2.2, min: 1, max: 4 },
+      },
+      resources: {
+        mqtt: { enabled: true, connected: true },
+        nodes: { present: true, stale: false },
+        stats: { present: true, stale: false },
+        storedPackets: 1234,
+      },
+    },
+  }));
+  await map.goto(base + "?preview=2&anim=canvas");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  await map.locator("#stats-toggle").click();
+  const overview = map.locator("#network-overview");
+  await expect(overview).toBeVisible();
+  await expect(overview).toContainText("Přehled sítě · 24 h");
+  await expect(overview).toContainText("Aktivní nody");
+  await expect(overview).toContainText("2 / 2");
+  await expect(overview).toContainText("1 / 1");
+  await expect(overview).toContainText("ADVERT");
+  await expect(overview).toContainText("CHANNEL");
+  await expect(overview).toContainText("5,5 dB");
+  await expect(overview).toContainText("2,2");
+  await expect(overview).toContainText("připojeno");
+  await expect(overview).toContainText("1 234");
+});
+
 test("preview translates saved font size without changing the standard setting", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.evaluate(() => localStorage.setItem("meshcoreFontSize", "xlarge"));

@@ -808,3 +808,18 @@ Ověřeno `npm run check` (353 testů, 350 úspěšných, 3 přeskočené, 5/5 d
 testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
+
+### Přehled sítě (bod 39, lokálně)
+
+Přehled sítě je nový blok v panelu Statistiky, který načítá
+`/api/network-overview?hours=24`. Backend v `packet-store.mjs` agreguje
+uložené pakety v SQLite (počty, unikátní hashe, observery, typy paketů,
+SNR a počet hopů přes JSON délku resolved cesty) a `packet-routes.mjs`
+přidává dostupnost zdrojů z `healthPayload()` (MQTT, cache nodů a statistik,
+uložené pakety). `src/network-overview.js` počítá aktivní nody/repeatery
+(12 h) a observeře online/stale/offline. Testy `test/network-overview.test.mjs`,
+`test/packet-store.test.mjs` a `test/archive-history-limit.test.mjs` pokrývají
+agregace, validaci API a model; E2E scénář ověřuje vykreslení panelu v Preview.
+`npm run check` prošel (357 testů, 354 úspěšných, 3 přeskočené, 5/5 deploy
+testů, build) a `npm run test:e2e` (51/51 scénářů Chromium). Změna čeká na
+nasazení na betu.

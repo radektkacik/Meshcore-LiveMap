@@ -41,6 +41,7 @@ export function createHttpRequestHandler(runtime) {
 
   const LIVE_READ_PATHS = new Set([
     "/api/history",
+    "/api/network-overview",
     "/api/packet-routes",
     "/api/packets",
     "/api/recent",

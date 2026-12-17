@@ -73,7 +73,7 @@ nastavení sdílených betou a produkcí.
 
 | Bod | Funkce |
 | --- | --- |
-| 39 | Network Overview. Aktivní nody, repeatery a observery, typy a počty paketů, SNR, počet hopů a dostupnost zdrojů. |
+| 39 | Lokálně hotový Přehled sítě v panelu Statistiky: aktivní nody a repeatery, observery online, typy a počty paketů, SNR, počet hopů a dostupnost zdrojů z backendového `/api/network-overview` (24 h agregace v SQLite). Ověřeno testy; čeká na nasazení na betu. |
 | 40 | Node Analytics. Aktivita za 24 hodin, 7 a 30 dní, telemetrie, adverty, sousedé, observery, trasy a historické polohy podle dostupnosti dat. |
 | 41–42 | Link Analytics a historie SNR. Počet a směr pozorování, poslední čas, medián a rozptyl SNR, množství vzorků, vzdálenost, profil a LOS. |
 | 43–45 | Mapy intenzity provozu, aktivity nodů a pozorování observerů. Později hustota spojů, telemetrie, SNR a růst sítě. |

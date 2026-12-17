@@ -4845,6 +4845,8 @@ const statsPanel = createStatsController({
     openNodeEntry(entry);
   },
   state,
+  now: nowMs,
+  nodeActiveMs: NODE_ACTIVE_MS,
 });
 statsPanel.bind();
 

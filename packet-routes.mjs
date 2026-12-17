@@ -2,7 +2,7 @@ import { methodNotAllowed } from "./http-utils.mjs";
 
 export function createPacketRoutes(runtime, enforceReadRate) {
   const {
-    addLocalDays, checkPacketHistory, historyRowToPacket, metricsStore, packetStore,
+    addLocalDays, checkPacketHistory, healthPayload, historyRowToPacket, metricsStore, packetStore,
     recentPackets, sendJson, startOfLocalDay, statsCollectMs, statsDailyRetentionDays,
     statsHistoryDays,
   } = runtime;
@@ -70,6 +70,40 @@ export function createPacketRoutes(runtime, enforceReadRate) {
         "Cache-Control": "no-store",
       });
       response.end(JSON.stringify({ count: packets.length, packets, since, truncated, ...(Number.isFinite(untilParam) ? { until: untilParam } : {}) }));
+      return;
+    },
+
+    async "/api/network-overview"(request, response, url) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        methodNotAllowed(response, "GET");
+        return;
+      }
+      if (!enforceReadRate(request, response)) return;
+      const hoursParam = url.searchParams.has("hours") ? Number(url.searchParams.get("hours")) : NaN;
+      const hours = Number.isFinite(hoursParam) ? Math.min(720, Math.max(1, hoursParam)) : 24;
+      const untilParam = url.searchParams.has("until") ? Number(url.searchParams.get("until")) : NaN;
+      const now = Date.now();
+      const until = Number.isFinite(untilParam) && untilParam > 0 ? Math.min(Math.floor(untilParam), now) : now;
+      const since = until - Math.round(hours * 3_600_000);
+      const packets = packetStore.overview(since, until);
+      const health = typeof healthPayload === "function" ? healthPayload() : null;
+      const resources = health ? {
+        mqtt: {
+          enabled: Boolean(health.mqtt?.enabled),
+          connected: Boolean(health.mqtt?.connected),
+        },
+        nodes: health.caches?.nodes || null,
+        stats: health.caches?.stats || null,
+        storedPackets: health.packets?.stored ?? null,
+      } : null;
+      sendJson(response, 200, {
+        generatedAt: new Date(now).toISOString(),
+        since,
+        until,
+        hours,
+        packets,
+        ...(resources ? { resources } : {}),
+      });
       return;
     },
 
