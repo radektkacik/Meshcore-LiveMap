@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Rozhraní 2.1 je výchozí v produkci i na betě. Lokálně ho spustíš přes
+Rozhraní 2.1.1 je výchozí v produkci i na betě. Lokálně ho spustíš přes
 `npm run dev`; beta prostředí s připravovanými změnami zapne `VITE_BETA=1`.
 Původní rozhraní vrátí volba v Nastavení nebo jednorázově parametr
 `?preview=0`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
@@ -356,9 +356,9 @@ Analyzeru. Server je ukládá každých 5 minut do `node-metrics.sqlite` (retenc
 30 dní); mezery znamenají výpadek nebo dobu před začátkem sběru. Aktuální hodina
 je neúplná.
 
-## LiveMap 2.1, analytika a export
+## LiveMap 2.1.1, analytika a export
 
-Od 17. 12. 2026 je MeshCore LiveMap 2.1 výchozím rozhraním v produkci i na
+Od 17. 12. 2026 je MeshCore LiveMap 2.1.1 výchozím rozhraním v produkci i na
 betě (`?preview=2` ho vynutí). Původní rozhraní lze kdykoli zvolit v Nastavení
 („Původní rozhraní“) nebo jednorázově parametrem `?preview=0`; volba se ukládá
 ve sdíleném klíči `meshcorePreviewMode` a ostatní `meshcore*` klíče zůstávají

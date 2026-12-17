@@ -5,9 +5,9 @@ Tady se eviduje stav úkolů a zbývající práce. Technické detaily a výsled
 měření jsou v [REFACTOR.md](REFACTOR.md). Produkční vydání 2.0 je popsané
 v [RELEASE-2.0.md](RELEASE-2.0.md). Pro předání práce viz [HANDOFF.md](HANDOFF.md).
 
-## Optimalizace 2.1.1 na betě
+## Optimalizace 2.1.1 v produkci i na betě
 
-Body 15–17 a 22–23. Ověřeno na betě v Brave s NVIDIA MX550. Při posunu Zimní mapy klesl počet volání kreslení WebGL o 74–80 % oproti produkční 2.1. Srovnání včetně omezení je v [REFACTOR.md](REFACTOR.md#zimní-mapa-211-v-brave). Produkce zůstává na 2.1.
+Body 15–17 a 22–23. Ověřeno na betě v Brave s NVIDIA MX550. Při posunu Zimní mapy klesl počet volání kreslení WebGL o 74–80 % oproti produkční 2.1. Srovnání včetně omezení je v [REFACTOR.md](REFACTOR.md#zimní-mapa-211-v-brave). Produkční nasazení z commitu `23983c9` ověřeno v Brave.
 
 ## Opravy 2.1
 
@@ -70,7 +70,7 @@ i podklad bez výškových vrstev. Podklad a renderer tras porovnávat samostatn
 | 25–27 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) je vlevo logo MeshCore CZ s plovoucím hledáním, vpravo stav, Nastavení, motiv, jazyk a odkaz na MeshCore.cz. Rozvržení, hlavní panel i přepínání motivu a jazyka z mapy ověřeno lokálně v Chromium. |
 | 28–29 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) 2.0 slučuje nástroje a vrstvy do hlavního panelu. Nástroje jsou nahoře, pod nimi zůstávají sbalitelné sekce Podklad mapy, Nody a zdraví, Trasy a provoz a Legenda a stav. Detail nodu je ukotvený vpravo. |
 | 30–32 | V produkci i na betě je globální hledání, ukotvený detail nodu, trasy a paketu i seznam nodů s filtry a úplnou tabulkou. Od beta buildu `20261216-2241-addeba7` hledání zachovává dotaz po výběru a po zavření detailu nodu se vrací stejný seznam s filtry. Chování ověřeno lokálně v Chromium. |
-| 33–34 | Na betě má panel Čas pět předvoleb. Starší odkazy s `from` a `to` otevřou živou mapu, pokud chybí předvolba `window`. Ověřeno v Chromiu včetně změny filtrů a přehrávání historie. Produkce 2.1 zatím podporuje i vlastní rozsah. |
+| 33–34 | V produkci i na betě má panel Čas pět předvoleb. Starší odkazy s `from` a `to` otevřou živou mapu, pokud chybí předvolba `window`. Ověřeno v Chromiu včetně změny filtrů a přehrávání historie. |
 | 35–36 | V produkci i na betě (původně beta build `20261216-2241-addeba7`) používá mobilní 2.0 jednu horní řadu s cíli 44 px a společný spodní panel otevíraný logem. Zbývá kontrola obou motivů na fyzickém telefonu. |
 | 37–38 | V produkci i na betě je 2.0 výchozí rozhraní; v Nastavení lze zvolit „Původní rozhraní“ a volba se ukládá (`meshcorePreviewMode`). `?preview=0` původní rozhraní vynutí pro dané otevření, `?preview=2` vynutí 2.0. Migrace písma zapisuje jen `meshcorePreviewFontSize` bez změny klasického klíče. |
 
