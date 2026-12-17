@@ -95,6 +95,20 @@ function applyWinterPalette(style, theme) {
     ? { background: "#212d37", water: "#253f59", vegetation: "#2c413d" }
     : { background: "#f4f6f7", water: "#b1d5e8", vegetation: "#dce9e4" };
   for (const layer of style.layers) {
+    if (theme === "dark" && layer.type === "symbol" && layer.layout?.["text-field"]) {
+      // The original dark style uses dim grey labels on almost black land.
+      const source = layer["source-layer"];
+      layer.paint = {
+        ...layer.paint,
+        "text-color": source === "water_name" ? "#b5dfff" : source === "place" ? "#edf4fa" : "#cbd8e4",
+        "text-halo-color": "#101b27",
+        "text-halo-width": 1.5,
+        "text-halo-blur": 0.3,
+      };
+      if (typeof layer.layout["text-size"] === "number") {
+        layer.layout["text-size"] = Math.max(layer.layout["text-size"], source === "place" ? 12 : 11);
+      }
+    }
     const color = layer.type === "background" ? colors.background
       : layer.type !== "fill" ? null
       : layer["source-layer"] === "water" ? colors.water

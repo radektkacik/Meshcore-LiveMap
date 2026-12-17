@@ -61,7 +61,14 @@ function winterStyle() {
       { id: "park_outline", type: "line", "source-layer": "park" },
       { id: "road", type: "line", "source-layer": "transportation" },
       { id: "building", type: "fill-extrusion", "source-layer": "building" },
-      { id: "place_label", type: "symbol" },
+      {
+        id: "place_label", type: "symbol", "source-layer": "place",
+        layout: { "text-field": "{name}", "text-size": 10 },
+        paint: { "text-color": "#656565", "icon-opacity": 0.7 },
+      },
+      { id: "water_label", type: "symbol", "source-layer": "water_name", layout: { "text-field": "{name}" } },
+      { id: "road_label", type: "symbol", "source-layer": "transportation_name", layout: { "text-field": "{name}", "text-size": 10 } },
+      { id: "arrow", type: "symbol", layout: { "icon-image": "oneway" } },
     ],
   };
 }
@@ -144,6 +151,9 @@ test("basemap manager switches raster and vector layers, persists choice and cac
   assert.equal(stylesFetched[0], VECTOR_BASE_STYLES.vector.light);
   assert.equal(maplibreLayers.length, 1);
   const winter = maplibreLayers[0];
+  const place = winter.options.style.layers.find(layer => layer.id === "place_label");
+  assert.equal(place.paint["text-color"], "#656565");
+  assert.equal(place.layout["text-size"], 10);
   assert.equal(winter.options.pixelRatio, 1);
   assert.equal(winter.options.fadeDuration, 0);
   assert.equal(winter.options.padding, 0.05);
@@ -255,6 +265,15 @@ test("winter map uses the dark style and dark palette with relief and contour la
   assert.equal(byId("background").paint["background-color"], "#212d37");
   assert.equal(byId("water").paint["fill-color"], "#253f59");
   assert.equal(byId("landcover_wood").paint["fill-color"], "#2c413d");
+  const place = byId("place_label");
+  assert.equal(place.paint["text-color"], "#edf4fa");
+  assert.equal(place.paint["text-halo-color"], "#101b27");
+  assert.equal(place.paint["text-halo-width"], 1.5);
+  assert.equal(place.paint["icon-opacity"], 0.7);
+  assert.equal(place.layout["text-size"], 12);
+  assert.equal(byId("water_label").paint["text-color"], "#b5dfff");
+  assert.equal(byId("road_label").layout["text-size"], 11);
+  assert.equal(byId("arrow").paint, undefined);
   const relief = byId("meshcore-winter-relief");
   assert.equal(relief.paint["hillshade-shadow-color"], "#101b27");
   assert.equal(relief.paint["hillshade-highlight-color"], "#92a9ba");
