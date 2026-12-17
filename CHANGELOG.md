@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — Skupiny observerů jako oranžové kolečko bez čísla
+- Prostředí: beta
+- Build: 20261217-1406-03f11b0
+
+- Více observerů na stejném místě se zobrazuje stejné oranžové poloprůhledné kolečko jako jednotlivý observer, bez velkého čísla a bez markeru nad nody. Počet a seznam observerů zůstávají v tooltipu a popupu po kliknutí.
+
 ## 2026-12-17 — Oprava scrollování detailu nodu v Preview
 - Prostředí: beta
 - Build: 20261217-1403-1adb200
