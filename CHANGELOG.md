@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — Oprava scrollování detailu nodu v Preview
+- Prostředí: beta
+- Build: 20261217-1403-1adb200
+
+- Ukotvený detail nodu v Preview 2.0 se přizpůsobí výšce okna a jeho panely jdou rolovat kolečkem i posuvníkem. Dřív dialog přetékal mimo obrazovku a spodní část nešla zobrazit.
+
 ## 2026-12-17 — Observery jako oranžové kolečko pod nody
 - Prostředí: beta
 - Build: 20261217-1353-56be618
