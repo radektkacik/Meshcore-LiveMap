@@ -114,6 +114,65 @@ test("node activity switches archive windows and reports limited coverage", asyn
   await closeNode(map);
 });
 
+test("link analytics shows direction, SNR statistics and opens LOS", async ({ map }) => {
+  const now = await map.evaluate(() => Date.now());
+  const oldest = now - 7 * 86_400_000;
+  const requests = [];
+  await map.route("**/api/node-neighbors?*", route => route.fulfill({
+    json: { neighbors: [{ key: "bb22".repeat(16), count: 12, lastAt: now - 1_000 }] },
+  }));
+  await map.route("**/api/link-analytics?*", async route => {
+    const url = new URL(route.request().url());
+    const days = Number(url.searchParams.get("days"));
+    requests.push({ from: url.searchParams.get("from"), to: url.searchParams.get("to"), days });
+    await route.fulfill({
+      json: {
+        from: "aa11".repeat(16),
+        to: "bb22".repeat(16),
+        days,
+        since: now - days * 86_400_000,
+        until: now,
+        oldest,
+        observations: days === 30 ? 300 : 12,
+        uniqueHashes: 9,
+        directions: { forward: 8, backward: 4 },
+        snr: { samples: 10, median: 6.5, variance: 2.25, stdDev: 1.5, mean: 6.4, min: 2, max: 9 },
+        firstAt: now - 3_600_000,
+        lastAt: now - 1_000,
+      },
+    });
+  });
+  await openNode(map);
+  const linkButton = map.locator(".node-neighbor-link");
+  await expect(linkButton).toBeVisible();
+  await linkButton.click();
+  const dialog = map.locator("#link-analytics-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(map.locator("#link-analytics-subtitle")).toHaveText("Test Alfa ↔ Test Beta");
+  const body = map.locator("#link-analytics-body");
+  await expect(body).toContainText("Pozorování");
+  await expect(body).toContainText("12");
+  await expect(body).toContainText("Test Alfa → Test Beta");
+  await expect(body).toContainText("8");
+  await expect(body).toContainText("Test Beta → Test Alfa");
+  await expect(body).toContainText("4");
+  await expect(body).toContainText("Medián SNR");
+  await expect(body).toContainText("6,5 dB");
+  await expect(body).toContainText("2,25 dB²");
+  await expect(linkButton).toBeVisible();
+  await map.locator('[data-link-days="30"]').click();
+  await expect(body).toContainText("300");
+  await expect(body).toContainText("Archiv pokrývá jen od");
+  expect(requests[0]).toMatchObject({ days: 7 });
+  expect(requests.at(-1)).toMatchObject({ days: 30 });
+  await expect(map.locator("#link-analytics-los")).toBeVisible();
+  await map.locator("#link-analytics-los").click();
+  await expect(dialog).toBeHidden();
+  await expect(map.locator("#node-detail-page")).toBeHidden();
+  await expect(map.locator("#los-dialog")).toBeVisible();
+  await map.locator("#los-close").click();
+});
+
 test("late comment submission cannot reset a newly opened draft", async ({ map }) => {
   const pending = gate();
   await map.route("**/api/comments", async route => {

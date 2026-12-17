@@ -70,6 +70,7 @@ import { bindNodeList } from "./node-list-controller.js";
 import { bindPacketHistory } from "./packet-history-controller.js";
 import { createLosController } from "./los-controller.js";
 import { createCoverageController } from "./coverage-controller.js";
+import { createLinkAnalyticsController } from "./link-analytics-controller.js";
 import {
   isNewNode,
   isNodeRoleAllowed,
@@ -204,6 +205,7 @@ const PREVIEW_MODE = resolvePreviewMode({
   stored: settings.get(settingKeys.previewMode),
 });
 let previewShell = null;
+let linkAnalyticsController = null;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
 const ALL_HEALTH_STATUSES = ["full", "ok", "warn", "critical", "stale"];
@@ -1371,6 +1373,16 @@ function bindNodeNeighborButton(button) {
   });
 }
 
+function bindNodeNeighborLinks(root) {
+  for (const button of root.querySelectorAll(".node-neighbor-link")) {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      linkAnalyticsController?.open(button.dataset.fromKey, button.dataset.toKey);
+    });
+  }
+}
+
 function setupNodePopup(popup, node) {
   const root = popup.getElement();
   if (!root) return;
@@ -1569,6 +1581,7 @@ async function loadNodeNeighbors(root, node) {
   if (!section?.isConnected || root.querySelector(".node-neighbors") !== section) return;
   section.outerHTML = nodeNeighbors(node);
   root.querySelectorAll(".node-neighbor").forEach(bindNodeNeighborButton);
+  bindNodeNeighborLinks(root);
 }
 
 function nodeNeighbors(node) {
@@ -1595,15 +1608,17 @@ function nodeNeighbors(node) {
         distanceKm == null ? "" : `${formatDecimal(distanceKm, 1)} km`,
         info.lastAt ? t("node.neighborLastSeen", { time: formatNodeDate(info.lastAt) }) : "",
       ].filter(Boolean).join(" · ");
+      const neighborName = neighborNode?.name || neighborKey.slice(0, 8);
       return `
-        <li>
+        <li class="node-neighbor-item">
           <button class="node-neighbor" type="button" data-neighbor-key="${escapeHtml(neighborKey)}">
             <span class="node-neighbor-main">
-              <b>${escapeHtml(neighborNode?.name || neighborKey.slice(0, 8))}</b>
+              <b>${escapeHtml(neighborName)}</b>
               ${meta ? `<em>${escapeHtml(meta)}</em>` : ""}
             </span>
             <small>${info.count}×</small>
           </button>
+          <button class="node-neighbor-link" type="button" data-from-key="${escapeHtml(key)}" data-to-key="${escapeHtml(neighborKey)}" title="${escapeHtml(t("link.openTitle"))}" aria-label="${escapeHtml(t("link.openAria", { name: neighborName }))}">${escapeHtml(t("link.openShort"))}</button>
         </li>
       `;
     })
@@ -2584,6 +2599,7 @@ function refreshOpenNodePopup(entry) {
   if (neighbors) neighbors.outerHTML = nodeNeighbors(node);
   bindNodeRouteButton(root.querySelector(".node-route-show"), node);
   root.querySelectorAll(".node-neighbor").forEach(bindNodeNeighborButton);
+  bindNodeNeighborLinks(root);
 }
 
 function refreshOpenNodeDetailStatus() {
@@ -4593,6 +4609,19 @@ const { handleLosClick, setLosMode, parseLosLink, initSharedLos } = createLosCon
 });
 const { handleCoverageClick, setCoverageMode } = createCoverageController({
   elements, state, map, disableLos: () => setLosMode(false),
+});
+linkAnalyticsController = createLinkAnalyticsController({
+  getJson,
+  getNode: (key) => state.nodeByKey.get(String(key || "").toUpperCase()) || null,
+  onOpenLos: (fromKey, toKey) => {
+    const from = state.nodeByKey.get(String(fromKey || "").toUpperCase());
+    const to = state.nodeByKey.get(String(toKey || "").toUpperCase());
+    if (!from || !to || !validCoords(from.lat, from.lon) || !validCoords(to.lat, to.lon)) return;
+    if (elements.nodeDetailPage?.open) closeNodeDetail();
+    setLosMode(true);
+    handleLosClick(L.latLng(from.lat, from.lon), from);
+    handleLosClick(L.latLng(to.lat, to.lon), to);
+  },
 });
 
 elements.observersToggle.addEventListener("change", () => void setObserversVisible(elements.observersToggle.checked));
