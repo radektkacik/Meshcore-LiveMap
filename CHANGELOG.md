@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — MeshCore LiveMap 2.1.1
+- Prostředí: beta
+- Build: 20261217-1911-8860b3f
+
+- Zimní mapa při posunu vynechává prolínání popisků a vykresluje menší plochu kolem okrajů. Reliéf i vrstevnice zůstávají dostupné.
+- Animované trasy se překreslují jen v oblasti změn a jejich aktualizace se slučují s příchodem nových paketů.
+
 ## 2026-12-17 — MeshCore LiveMap 2.1
 - Prostředí: produkce i beta
 - Build: 20261217-1830-1f9c0df
