@@ -62,7 +62,6 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     routeHistoryLoaded: false,
     routeHistoryLoading: false,
     routeWindowMs: 0,
-    customRouteRange: null,
     archiveLoading: false,
     archiveTruncated: false,
     playbackActive: false,

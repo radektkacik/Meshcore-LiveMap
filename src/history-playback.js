@@ -2,12 +2,7 @@ export const PLAYBACK_SPEEDS = [1, 2, 4, 8];
 export const PLAYBACK_DURATION_MS = 30_000;
 export const PLAYBACK_MAX_CHUNKS = 12;
 
-export function playbackRange({ windowMs, customRange = null, now = Date.now() } = {}) {
-  const customFrom = Number(customRange?.from);
-  const customTo = Number(customRange?.to);
-  if (Number.isFinite(customFrom) && Number.isFinite(customTo) && customFrom >= 0 && customTo > customFrom) {
-    return { from: Math.floor(customFrom), to: Math.floor(customTo) };
-  }
+export function playbackRange({ windowMs, now = Date.now() } = {}) {
   const duration = Number(windowMs);
   const end = Math.floor(Number(now));
   if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(end)) return null;

@@ -2868,10 +2868,7 @@ function buildShareUrl(node = null) {
   url.searchParams.set("observers", state.showObservers ? "1" : "0");
   if (state.animationMode === "svg") url.searchParams.set("anim", "svg");
   const windowValue = routeWindowParam(state.routeWindowMs);
-  if (state.customRouteRange) {
-    url.searchParams.set("from", String(state.customRouteRange.from));
-    url.searchParams.set("to", String(state.customRouteRange.to));
-  } else if (windowValue) url.searchParams.set("window", windowValue);
+  if (windowValue) url.searchParams.set("window", windowValue);
   if (node) url.searchParams.set("node", String(node.public_key || "").toUpperCase());
   return url.toString();
 }
@@ -3888,9 +3885,6 @@ function syncFeedModeUi() {
     ? "activity.historyTitle"
     : channels ? "activity.channelsTitle"
     : previewContextActive() ? (state.routeWindowMs ? "preview.activityArchive" : "preview.activityLive") : "activity.liveTitle");
-  if (!history && !channels && previewContextActive() && state.customRouteRange) {
-    elements.activityTitleText.textContent += ` · ${formatDateTime(state.customRouteRange.from)} – ${formatDateTime(state.customRouteRange.to)}`;
-  }
   elements.activityPause.hidden = history || channels;
   elements.historyFilters.hidden = !history;
   elements.channelTabs.hidden = !channels;
@@ -4121,7 +4115,7 @@ async function loadHistoryPlaybackChunk({ from, to }) {
   const ratio = Math.max(0, Math.min(1, (to - from) / total));
   const limit = Math.min(20_000, Math.max(600, Math.ceil(archivePacketLimit(total) * ratio)));
   const data = await getJson(`/api/history?since=${from}&until=${to}&limit=${limit}`);
-  if (data.until !== to) throw new Error(t("preview.customUnavailable"));
+  if (data.until !== to) throw new Error(t("history.rangeUnavailable"));
   const routes = await archiveRoutesFromPackets(data.packets || []);
   return {
     routes,
@@ -4132,18 +4126,13 @@ async function loadHistoryPlaybackChunk({ from, to }) {
 async function loadArchiveWindow(windowMs, requestId) {
   const start = perf.routes?.start();
   const nodesReady = state.nodeByKey.size ? Promise.resolve(true) : loadNodes();
-  const range = state.customRouteRange;
   const end = nowMs();
-  const query = range
-    ? `since=${range.from}&until=${range.to}&limit=${archivePacketLimit(windowMs)}`
-    : archiveQuery(windowMs, end);
-  const data = await getJson(`/api/history?${query}`);
-  if (range && data.until !== range.to) throw new Error(t("preview.customUnavailable"));
+  const data = await getJson(`/api/history?${archiveQuery(windowMs, end)}`);
   await nodesReady;
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs) return;
   const routes = await archiveRoutesFromPackets(data.packets || [], { token: start });
   if (requestId !== state.windowRequestId || state.routeWindowMs !== windowMs || state.playbackActive) return;
-  if (!range) historyPlayback?.refresh(windowMs, end);
+  historyPlayback?.refresh(windowMs, end);
   // Older backends lack truncation metadata. Treat a full page as potentially incomplete.
   state.archiveTruncated = data.truncated ?? (data.packets?.length >= archivePacketLimit(windowMs));
   state.archiveRoutes.clear();
@@ -4397,24 +4386,22 @@ function renderArchiveViewport(routes) {
   updateArchiveLayers(visible);
 }
 
-async function setRouteWindow(windowMs, customRange = null) {
+async function setRouteWindow(windowMs) {
   const requestedWindowMs = Number(windowMs);
   const previousWindowMs = state.routeWindowMs;
-  const previousRange = state.customRouteRange;
   const requestId = ++state.windowRequestId;
   clearCachedRoutes();
   state.routeWindowMs = requestedWindowMs;
-  state.customRouteRange = customRange;
-  if (previousWindowMs !== requestedWindowMs || previousRange?.from !== customRange?.from || previousRange?.to !== customRange?.to) {
+  if (previousWindowMs !== requestedWindowMs) {
     state.archiveNodeFilterKey = null;
     state.archiveLinkMode = false;
     updateArchiveFocusBar();
   }
   for (const button of elements.windowButtons) {
-    button.classList.toggle("active", !customRange && Number(button.dataset.windowMs) === state.routeWindowMs);
+    button.classList.toggle("active", Number(button.dataset.windowMs) === state.routeWindowMs);
   }
-  previewShell?.syncWindow(state.routeWindowMs, customRange);
-  historyPlayback?.sync(requestedWindowMs, customRange);
+  previewShell?.syncWindow(state.routeWindowMs);
+  historyPlayback?.sync(requestedWindowMs);
   if (feedState.mode === "live") syncFeedModeUi();
   clearSelectedRoute();
   if (!requestedWindowMs) {
@@ -4434,7 +4421,7 @@ async function setRouteWindow(windowMs, customRange = null) {
     await loadArchiveWindow(requestedWindowMs, requestId);
   } catch (error) {
     console.error("Historii tras se nepodařilo načíst", error);
-    if (requestId === state.windowRequestId) updateFeed([], customRange ? t("preview.customUnavailable") : t("activity.historyFailed"), { immediate: true });
+    if (requestId === state.windowRequestId) updateFeed([], t("activity.historyFailed"), { immediate: true });
   } finally {
     if (requestId === state.windowRequestId) {
       state.archiveLoading = false;
@@ -4544,7 +4531,7 @@ function refreshAfterFilterChange() {
   clearCachedRoutes();
   if (state.selectedRouteId
     && !isRouteVisible(state.selectedRoutePacketType, state.selectedRouteHashBytes, state)) clearSelectedRoute();
-  if (state.routeWindowMs !== 0) void setRouteWindow(state.routeWindowMs, state.customRouteRange);
+  if (state.routeWindowMs !== 0) void setRouteWindow(state.routeWindowMs);
   else syncRoutePresentation();
   if (feedState.mode === "history") renderHistoryFeed();
 }
@@ -5083,7 +5070,7 @@ async function loadExportArchiveRangeRoutes(range, filter) {
   let cursor = "";
   while (true) {
     const data = await getJson(`/api/history?since=${range.from}&until=${until}&limit=5000&page=1&cursor=${cursor}`);
-    if (data.until !== until) throw new Error(t("preview.customUnavailable"));
+    if (data.until !== until) throw new Error(t("history.rangeUnavailable"));
     routes.push(...filter(await historyRoutesFromPackets(data.packets || [])));
     if (routes.length > 20_000 || !data.next) {
       return { routes: routes.slice(0, 20_000), truncated: routes.length > 20_000 || data.truncated };
@@ -5281,7 +5268,6 @@ if (PREVIEW_MODE) {
     mobileQuery: mobileSheetQuery,
     initialWindowMs: state.routeWindowMs,
     onSelectWindow: (windowMs) => void setRouteWindow(windowMs),
-    onSelectRange: (range) => void setRouteWindow(range.to - range.from, range),
     toggleHud,
     setActivityVisible,
     closeContext: closePreviewContext,
@@ -5295,17 +5281,13 @@ if (PREVIEW_MODE) {
     onApplyChunk: mergeHistoryPlaybackRoutes,
     onRender: renderHistoryPlayback,
     onDeactivate: deactivateHistoryPlayback,
-    onExit: () => void setRouteWindow(state.routeWindowMs, state.customRouteRange),
+    onExit: () => void setRouteWindow(state.routeWindowMs),
   });
   if (feedState.mode === "live") syncFeedModeUi();
 }
 
 const initialWindow = parseRouteWindowParam(INITIAL_PARAMS.get("window"));
-const initialFrom = Number(INITIAL_PARAMS.get("from"));
-const initialTo = Number(INITIAL_PARAMS.get("to"));
-if (previewContextActive() && initialFrom > 0 && initialFrom < initialTo && initialTo <= Date.now()) {
-  void setRouteWindow(initialTo - initialFrom, { from: initialFrom, to: initialTo });
-} else if (initialWindow != null && initialWindow !== 0) void setRouteWindow(initialWindow);
+if (initialWindow != null && initialWindow !== 0) void setRouteWindow(initialWindow);
 if (INITIAL_PARAMS.get("photos") === "1") {
   void loadPhotoNodes().then(() => refreshNodeState()).catch(() => {});
 }

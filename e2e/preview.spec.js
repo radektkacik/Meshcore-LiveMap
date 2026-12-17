@@ -594,34 +594,23 @@ test("preview translates saved font size without changing the standard setting",
   await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
 });
 
-test("custom period requests both bounds and survives filter refresh", async ({ map }) => {
+test("timeline ignores legacy bounds and keeps the selected preset after filtering", async ({ map }) => {
   const base = map.url().split("?")[0];
-  await map.goto(base + "?preview=2");
-  await expect(map.locator("#preview-custom-dot")).toBeVisible();
-  await map.locator("#preview-custom-toggle").click();
-  await expect(map.locator("#preview-custom-dot")).toBeVisible();
-  await map.locator("#preview-custom-from").fill("2020-01-01T10:00");
-  await map.locator("#preview-custom-to").fill("2020-01-01T12:00");
-  const request = map.waitForRequest(request => request.url().includes("/api/history?") && request.url().includes("until="));
-  await map.locator("#preview-custom-apply").click();
-  const url = new URL((await request).url());
-  const expected = await map.evaluate(() => ({
-    from: new Date("2020-01-01T10:00").getTime(),
-    to: new Date("2020-01-01T12:00").getTime(),
-  }));
-  expect(Number(url.searchParams.get("since"))).toBe(expected.from);
-  expect(Number(url.searchParams.get("until"))).toBe(expected.to);
-  await expect(map.locator("#preview-custom-dot")).toBeHidden();
-  await expect(map.locator("#preview-custom-toggle")).toHaveClass(/active/);
-  await map.locator("#activity-toggle").click();
-  await expect(map.locator("#activity-title-text")).toContainText("Trasy ve vybraném období");
-  const refresh = map.waitForRequest(request => request.url().includes("/api/history?") && request.url().includes("until="));
-  await map.locator("#other-types-toggle").check();
-  expect(new URL((await refresh).url()).searchParams.get("until")).toBe(String(expected.to));
-  await map.locator('[data-preview-window-ms="0"]').click();
-  await expect(map.locator("#activity-title-text")).toHaveText("Živé trasy na mapě");
-  await map.reload();
-  await expect(map.locator("#preview-custom-dot")).toBeHidden();
+  await map.goto(base + "?preview=2&from=1577872800000&to=1577880000000");
+  const modes = map.locator("#preview-timeline-modes button");
+  await expect(modes).toHaveText(["Živě", "15 min", "1 h", "6 h", "24 h"]);
+  await expect(modes.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(map.locator("#preview-timeline input[type=datetime-local]")).toHaveCount(0);
+  for (const control of [modes.nth(2), map.locator("#other-types-toggle")]) {
+    const request = map.waitForRequest(req => req.url().includes("/api/history?"));
+    await control.click();
+    const params = new URL((await request).url()).searchParams;
+    expect(params.has("until")).toBe(false);
+    expect(Number(params.get("since"))).toBeGreaterThan(1577880000000);
+    await expect(modes.nth(2)).toHaveAttribute("aria-pressed", "true");
+  }
+  await modes.first().click();
+  await expect(modes.first()).toHaveAttribute("aria-pressed", "true");
 });
 
 test("preview opt-in mounts the 2.0 shell and updates the time window", async ({ map }) => {

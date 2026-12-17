@@ -171,9 +171,6 @@ export function createExportController({
     const value = exportRangeValue();
     if (value === "map") {
       if (state.routeWindowMs !== 0) {
-        if (state.customRouteRange) {
-          return { from: state.customRouteRange.from, to: state.customRouteRange.to, map: true };
-        }
         const to = nowMs();
         return { from: to - state.routeWindowMs, to, map: true };
       }
@@ -197,11 +194,7 @@ export function createExportController({
     if (!elements.exportFrom || !elements.exportTo) return;
     if (elements.exportFrom.value && elements.exportTo.value) return;
     const to = new Date(nowMs());
-    const from = state.routeWindowMs !== 0
-      ? (state.customRouteRange
-        ? new Date(state.customRouteRange.from)
-        : new Date(to.getTime() - state.routeWindowMs))
-      : new Date(to.getTime() - 3_600_000);
+    const from = new Date(to.getTime() - (state.routeWindowMs || 3_600_000));
     elements.exportFrom.value = localDateTimeValue(from);
     elements.exportTo.value = localDateTimeValue(to);
   }

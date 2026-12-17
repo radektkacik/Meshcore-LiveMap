@@ -366,7 +366,7 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
 
 - **Panely a čas:** levý panel se sbalitelnými sekcemi, ukotvený pravý detail
   nodu/trasy/paketu, mobilní spodní panel, časová okna Živě / 15 min / 1 h /
-  6 h / 24 h / vlastní období a přehrávání historie po úsecích s pauzou,
+  6 h / 24 h a přehrávání historie po úsecích s pauzou,
   krokem, rychlostí, posuvníkem a porovnáním proti předchozímu oknu.
 - **Analytika:** Přehled sítě (`/api/network-overview`), Zdraví sítě
   (`/api/network-health` – spojitost spojů, mezery v pozorování, neobvyklé změny SNR nebo

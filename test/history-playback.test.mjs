@@ -13,11 +13,9 @@ import {
   previousComparisonRange,
 } from "../src/history-playback.js";
 
-test("playback range uses custom bounds or the selected window ending now", () => {
+test("playback range uses the selected window ending now", () => {
   assert.deepEqual(playbackRange({ windowMs: 3_600_000, now: 10_000_000 }), { from: 6_400_000, to: 10_000_000 });
-  assert.deepEqual(playbackRange({ windowMs: 1_000, customRange: { from: 100, to: 900 }, now: 10_000 }), { from: 100, to: 900 });
   assert.equal(playbackRange({ windowMs: 0, now: 10_000 }), null);
-  assert.deepEqual(playbackRange({ windowMs: 1_000, customRange: { from: 900, to: 100 }, now: 10_000 }), { from: 9_000, to: 10_000 });
 });
 
 test("playback chunks cover the range and step between boundaries", () => {

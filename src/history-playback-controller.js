@@ -433,11 +433,11 @@ export function createHistoryPlaybackController({
   function refresh(windowMs, end) {
     if (engaged || !range) return;
     const reopen = compareOpen;
-    sync(windowMs, { from: end - windowMs, to: end });
+    sync(windowMs, end);
     if (reopen) void toggleCompare();
   }
 
-  function sync(windowMs, customRange = null) {
+  function sync(windowMs, end = now()) {
     stopTimer();
     session += 1;
     playing = false;
@@ -448,7 +448,7 @@ export function createHistoryPlaybackController({
     truncated = false;
     compareOpen = false;
     compareRequest += 1;
-    range = playbackRange({ windowMs, customRange, now: now() });
+    range = playbackRange({ windowMs, now: end });
     chunks = buildPlaybackChunks(range);
     cursor = range ? range.to : 0;
     onDeactivate();

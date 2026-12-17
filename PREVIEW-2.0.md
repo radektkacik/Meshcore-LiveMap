@@ -35,8 +35,7 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 +---------------+------------------------------------+---------------+
 ```
 
-Časové okno (Živě · 15 min · 1 h · 6 h · 24 h · Vlastní) je součástí levého panelu;
-přehrávání historie naváže později.
+Časové okno (Živě · 15 min · 1 h · 6 h · 24 h) je součástí levého panelu.
 
 - **Plovoucí ovládání:** vlevo je logo MeshCore CZ a globální hledání nodu,
   observeru, paketu nebo kanálu, vpravo stav a Nastavení. Logo otevírá hlavní panel.
@@ -52,8 +51,8 @@ přehrávání historie naváže později.
   záložky zůstávají Přehled, Fotky, Komentáře a Síť. Detail trasy a paketu se
   otevírá ve stejném pravém panelu místo Leaflet popupu. Panel nesmí překrýt
   levé nástroje ani časovou osu.
-- **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h, 24 h a vlastní
-  období s výběrem začátku a konce. Sdílený odkaz přenáší vybrané období.
+- **Časové okno v panelu:** režimy Živě, 15 min, 1 h, 6 h a 24 h.
+  Sdílený odkaz přenáší vybranou předvolbu.
   U archivního okna je k dispozici přehrávání historie po úsecích (pauza,
   krok, rychlost, posuvník) a porovnání s předchozím stejně dlouhým oknem.
 
