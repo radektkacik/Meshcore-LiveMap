@@ -6,6 +6,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Produkce 2026-12-17
 
+- `20261217T194535Z` – frontend `20261217-1945-5fdad8e` bez restartu. Názvy sídel na Zimní mapě podle přiblížení. Ověřeno v Brave, health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T194535Z`.
+
 - `20261217T194225Z` – frontend `20261217-1942-db250f5` bez restartu. Menší, mírně tmavší názvy obcí bez převodu na velká písmena. Ověřeno v Brave, health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T194225Z`.
 
 - `20261217T193817Z` – frontend `20261217-1938-796dc2e` bez restartu. V Brave ověřeny kontrastnější popisky tmavé Zimní mapy se stínováním a vrstevnicemi. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T193817Z`.
