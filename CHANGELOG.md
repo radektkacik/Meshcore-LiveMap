@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — Bez velké oranžové plochy přibližných observerů
+- Prostředí: beta
+- Build: 20261217-1409-de016b9
+
+- Přibližní observeři už nekreslí velký oranžový kruh přes okolí letiště; zůstává jen malé oranžové kolečko s čárkovaným obrysem a informace o přibližné poloze v popupu.
+
 ## 2026-12-17 — Skupiny observerů jako oranžové kolečko bez čísla
 - Prostředí: beta
 - Build: 20261217-1406-03f11b0
