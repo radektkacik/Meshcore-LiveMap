@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Rozhraní 2.0 je výchozí v produkci i na betě. Lokálně ho spustíš přes
+Rozhraní 2.1 je výchozí v produkci i na betě. Lokálně ho spustíš přes
 `npm run dev`; beta prostředí s připravovanými změnami zapne `VITE_BETA=1`.
 Původní rozhraní vrátí volba v Nastavení nebo jednorázově parametr
 `?preview=0`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
@@ -356,9 +356,9 @@ Analyzeru. Server je ukládá každých 5 minut do `node-metrics.sqlite` (retenc
 30 dní); mezery znamenají výpadek nebo dobu před začátkem sběru. Aktuální hodina
 je neúplná.
 
-## Preview 2.0, analytika a export
+## LiveMap 2.1, analytika a export
 
-Od 17. 12. 2026 je MeshCore LiveMap 2.0 výchozím rozhraním v produkci i na
+Od 17. 12. 2026 je MeshCore LiveMap 2.1 výchozím rozhraním v produkci i na
 betě (`?preview=2` ho vynutí). Původní rozhraní lze kdykoli zvolit v Nastavení
 („Původní rozhraní“) nebo jednorázově parametrem `?preview=0`; volba se ukládá
 ve sdíleném klíči `meshcorePreviewMode` a ostatní `meshcore*` klíče zůstávají
@@ -369,16 +369,18 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
   6 h / 24 h / vlastní období a přehrávání historie po úsecích s pauzou,
   krokem, rychlostí, posuvníkem a porovnáním proti předchozímu oknu.
 - **Analytika:** Přehled sítě (`/api/network-overview`), Zdraví sítě
-  (`/api/network-health` – spojitost spojů, výpadky, neobvyklé změny SNR nebo
+  (`/api/network-health` – spojitost spojů, mezery v pozorování, neobvyklé změny SNR nebo
   aktivity s doloženým výpočtem), aktivita nodu v archivu
   (`/api/node-activity`) a Link Analytics u sousedů (`/api/link-analytics`).
 - **Mapa aktivity:** režimy Provoz, Nody, Observeři, Spoje (hustota spojů),
   SNR, Telemetrie a Růst sítě. Data jsou za 24 h z archivu, nodů, observerů a
-  sítě.
+  sítě. Mapa vybírá až 1 000 spojů podle provozu nebo počtu měření TRACE.
+  SNR spoje se počítá pouze z měření příslušného skoku TRACE.
 - **Export a reporty:** v Preview časový rozsah (okno mapy, 1 h, 24 h, 7 dní,
   30 dní, vlastní), filtry role, typu paketů, velikosti hashe a hledání.
   Síťový report (CSV/JSON) přes `/api/network-report` obsahuje souhrn, spoje,
-  výpadky a anomálie; trasy lze exportovat i z jiného archivního rozsahu.
+  mezery a anomálie. Uvádí zkrácení detailů a dostupnost archivu.
+  Z jiného archivního rozsahu lze vyexportovat až 20 000 tras po filtrování.
 - **Observery:** vrstva Observer je ve výchozím stavu zapnutá (`observers=0`
   ji vypne). Přesní observeři se kreslí jako poloprůhledné oranžové kolečko
   stejného průměru pod markerem nodu, přibližní jako čárkovaný oranžový kruh
