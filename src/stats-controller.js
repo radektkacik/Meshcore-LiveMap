@@ -430,6 +430,7 @@ export function createStatsController({
       statsToggleLabel.textContent = show ? t("stats.hide") : t("stats.show");
       elements.statsToggle.setAttribute("aria-pressed", String(show));
       if (show) {
+        markChangeSeen();
         renderNetworkSummary();
         renderStats();
         if (metric === CHANGE_METRIC) void loadUsefulnessChanges();

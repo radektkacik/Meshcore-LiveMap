@@ -1170,12 +1170,14 @@ test("docked node panel keeps the map interactive and preserves filters in table
   await map.goto(base + "?preview=2");
   const nodes = map.locator("#node-list-toggle");
   await expect(map.locator("#preview-node-panel-dot")).toBeVisible();
+  await expect(map.locator("#node-list-toggle-new-dot")).toBeVisible();
   await nodes.click();
 
   const panel = map.locator("#node-list-dialog");
   await expect(panel).toBeVisible();
   expect(await panel.evaluate(dialog => dialog.matches(":modal"))).toBe(false);
   await expect(map.locator("#preview-node-panel-dot")).toBeHidden();
+  await expect(map.locator("#node-list-toggle-new-dot")).toBeHidden();
   await expect(map.locator("#node-list-role")).toBeHidden();
   await map.locator("#node-list-filters-toggle").click();
   await map.locator("#node-list-role").selectOption("repeater");

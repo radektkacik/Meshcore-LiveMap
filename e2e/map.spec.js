@@ -34,18 +34,31 @@ test("filters, telemetry and node detail", async ({ map }) => {
   await expect(detail).toContainText("TEST-1.2");
 });
 
-test("region notices persist after use and reload", async ({ map }) => {
-  for (const seen of [false, true]) {
-    const check = locator => seen ? expect(locator).toBeHidden() : expect(locator).toBeVisible();
-    await check(map.locator("#node-list-toggle-new-dot"));
-    await map.locator("#node-list-toggle").click();
-    await check(map.locator("#node-list-region-new-dot"));
-    if (!seen) {
-      await map.locator("#node-list-region").selectOption({ index: 1 });
-      await expect(map.locator("#node-list-region-new-dot")).toBeHidden();
-      await map.reload();
-    }
-  }
+test("node list notices disappear after opening and stay hidden after reload", async ({ map }) => {
+  const toggleDot = map.locator("#node-list-toggle-new-dot");
+  const regionDot = map.locator("#node-list-region-new-dot");
+  await expect(toggleDot).toBeVisible();
+  await map.locator("#node-list-toggle").click();
+  await expect(toggleDot).toBeHidden();
+  await expect(regionDot).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeListRegionSeen"))).toBe("1");
+  await map.reload();
+  await expect(toggleDot).toBeHidden();
+  await expect(regionDot).toBeHidden();
+});
+
+test("statistics notices disappear after opening and stay hidden after reload", async ({ map }) => {
+  const toggleDot = map.locator("#stats-toggle-new-dot");
+  const metricDot = map.locator("#usefulness-change-new-dot");
+  await expect(toggleDot).toBeVisible();
+  await map.locator("#stats-toggle").click();
+  await expect(toggleDot).toBeHidden();
+  await expect(metricDot).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcore.usefulnessChangeSeen"))).toBe("1");
+  await map.locator("#stats-close").click();
+  await map.reload();
+  await expect(toggleDot).toBeHidden();
+  await expect(metricDot).toBeHidden();
 });
 
 test("statistics and language switch", async ({ map }) => {

@@ -293,6 +293,7 @@ export function bindNodeList({
   }
 
   function openNodeList() {
+    markNodeListRegionSeen();
     changeNodeListPage();
     if (!nodeByKey.size) void loadNodes().then(() => {
       if (elements.nodeListDialog.open) changeNodeListPage();
