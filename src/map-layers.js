@@ -16,6 +16,10 @@ export function createMapLayers({ L, map }) {
   map.createPane("observerPane");
   const observerPane = map.getPane("observerPane");
   if (observerPane?.style) observerPane.style.zIndex = "590";
+  // Telemetry activity circles must stay visible above node markers.
+  map.createPane("activityMapPane");
+  const activityMapPane = map.getPane("activityMapPane");
+  if (activityMapPane?.style) activityMapPane.style.zIndex = "610";
   const snrLabelLayer = L.layerGroup().addTo(map);
   const nodeLabelLayer = L.layerGroup().addTo(map);
   const healthLayer = L.layerGroup().addTo(map);

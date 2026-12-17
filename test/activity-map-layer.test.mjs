@@ -188,3 +188,38 @@ test("activity map layer draws weighted links and can refresh loaded links", () 
   controller.setMode("");
   assert.equal(map.hasLayer(layer), false);
 });
+
+test("telemetry markers use a pane above node markers while other modes stay below", () => {
+  const markers = [];
+  const layer = {
+    addTo(map) { map.layers.add(this); return this; },
+    clearLayers() { markers.length = 0; },
+  };
+  const map = {
+    layers: new Set(),
+    hasLayer(value) { return this.layers.has(value); },
+    removeLayer(value) { this.layers.delete(value); },
+    getPane: name => name === "activityMapPane" ? { style: {} } : null,
+  };
+  const L = {
+    layerGroup: () => layer,
+    canvas: options => options,
+    circleMarker(latlng, options) {
+      const marker = { latlng, options, addTo() { markers.push(marker); return marker; }, bindTooltip() { return marker; } };
+      return marker;
+    },
+  };
+  const richNodes = [{ ...nodes[0], health: { batteryMv: 4120, temperatureC: 23 } }];
+  const controller = createActivityMapLayer({
+    L,
+    map,
+    state: { nodeByKey: new Map(richNodes.map(node => [node.public_key, node])), observers },
+    observerPosition: position,
+    observerHealth: () => "online",
+  });
+  controller.setMode("telemetry");
+  assert.equal(markers.length, 1);
+  assert.equal(markers[0].options.renderer.pane, "activityMapPane");
+  controller.setMode("traffic");
+  assert.equal(markers[0].options.renderer.pane, undefined);
+});

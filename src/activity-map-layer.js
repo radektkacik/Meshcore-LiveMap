@@ -191,6 +191,9 @@ export function createActivityMapLayer({
 }) {
   const layer = L.layerGroup();
   const renderer = L.canvas({ padding: 0.5 });
+  const telemetryRenderer = map.getPane?.("activityMapPane")
+    ? L.canvas({ padding: 0.5, pane: "activityMapPane" })
+    : renderer;
   let mode = "";
   let links = [];
 
@@ -232,7 +235,7 @@ export function createActivityMapLayer({
       const itemColor = item.color || color;
       const telemetry = mode === "telemetry";
       L.circleMarker([item.lat, item.lon], {
-        renderer,
+        renderer: telemetry ? telemetryRenderer : renderer,
         radius: telemetry ? 6 : 4 + Math.sqrt(item.ratio) * 16,
         color: itemColor,
         weight: 1,
