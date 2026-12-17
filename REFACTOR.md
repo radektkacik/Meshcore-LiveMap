@@ -809,7 +809,7 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
-### Přehrávání historie a porovnání oken (body 46–47, lokálně)
+### Přehrávání historie a porovnání oken (body 46–47)
 
 `src/history-playback.js` dědí čistou logiku: výběr rozsahu (pevné okno
 nebo vlastní období), rozdělení až na 12 časových úseků, hranice pro krokování,
@@ -830,8 +830,11 @@ nově povoluje zlomkové hodiny až od 1/60 h pro krátká okna. Testy
 a E2E scénář pokrývají krokování, pauzu, rychlost, porovnání, tečku novinky
 a skrytí lišty mimo archiv. `npm run check` prošel (370 testů, 367 úspěšných,
 3 přeskočené, 5/5 deploy testů, build) a `npm run test:e2e` (55/55 scénářů
-Chromium). Změna čeká na nasazení na betu; kvůli backendové změně vyžaduje
-plné nasazení s restartem.
+Chromium). Na betě je změna v plném nasazení `20261217-0837-ef0b2ac`
+(release `20261217T083727Z`); v Chromiu na veřejné betě ověřena lišta
+přehrávání (12 úseků), krok vzad na úsek 11/12 (135 tras v úseku, celkem
+2 263, hlášen zkrácený archiv), skrytí tečky novinky a porovnání oken
+(14 848 vs 12 909 paketů, +15 %) bez chyby stránky.
 
 ### Mapy aktivity (body 43–45)
 

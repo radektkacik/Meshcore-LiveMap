@@ -3,8 +3,9 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
-## Připravované vydání — Přehrávání historie
-- Prostředí: beta (připraveno k nasazení)
+## 2026-12-17 — Přehrávání historie
+- Prostředí: beta
+- Build: 20261217-0837-ef0b2ac
 
 - V Preview 2.0 lze u archivního okna přehrát historii po časových úsecích: přehrát a pauza, krok vpřed a vzad, volitelná rychlost 1×–8×, posuvník času a návrat na celé okno.
 - Přehrávání načítá archiv průběžně po úsecích, ukazuje doložená data a odvozené polohy z aktuálního seznamu nodů a upozorní na chybějící či zkrácená data. Nejednoznačné a chybějící hopy zůstávají jako mezery.
