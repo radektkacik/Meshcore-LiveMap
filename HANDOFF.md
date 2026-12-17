@@ -7,6 +7,7 @@
 - Návrh Preview a přijímací kritéria: [PREVIEW-2.0.md](PREVIEW-2.0.md).
 - Nasazený build a ověření: [deploy/RELEASES.md](deploy/RELEASES.md).
 - Postup nasazení: [deploy/VPS.md](deploy/VPS.md).
+- Předání pro Codex: [HANDOVER-CODEX.md](HANDOVER-CODEX.md).
 - Pravidla práce: [AGENTS.md](AGENTS.md).
 - Komunikace v projektu probíhá česky.
 
