@@ -6,6 +6,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Produkce 2026-12-17
 
+- `20261217T193817Z` – frontend `20261217-1938-796dc2e` bez restartu. V Brave ověřeny kontrastnější popisky tmavé Zimní mapy se stínováním a vrstevnicemi. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261217T193817Z`.
+
 - `20261217T193203Z` – frontend 2.1.1 `20261217-1932-23983c9` bez restartu. Optimalizace Zimní mapy a tras, pět předvoleb v panelu Čas. Health `ok`, MQTT připojeno. Brave ověřil vykreslení WebGL, zapnuté stínování i vrstevnice, 82 událostí SSE, starý odkaz otevřený v živém režimu, 15 min s přehráváním a návrat na Živě. Návrat na 2.1 přes `./deploy/update-vps.sh --rollback-frontend 20261217T193203Z`.
 
 - `20261217T183323Z` – plné vydání 2.1, build `20261217-1833-886eac7`. Od zastavení po probe 4,84 s. Po zahřátí health `ok`, MQTT připojeno, čerstvé nodes/stats, živé SSE. V Chromiu při šířkách 1440 a 390 px ověřena Zimní mapa, přehled, report pro 1 B a 3 B a Spoje (977 z 2 182 po výběru a kontrole polohy). Záloha `backups/20261217T183323Z.tar.gz` má 176 977 561 B a osm databází. Samostatná záloha před vydáním `backups/20261217T182948Z-pre-2.1-manual.tar.gz` obsahuje osm kopií SQLite s úspěšným quick_check a uploads. Zachováno 15 komentářů, 80 popisů, 28 vzkazů a 164 souborů uploadů. Návrat přes `/root/rollback-meshcore.sh 20261217T183323Z` podle VPS.md po schválení.
@@ -15,6 +17,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
 
 ### Beta 2026-12-17
+
+- `20261217T193753Z` – frontend `20261217-1937-796dc2e` bez restartu. V Brave ověřeny kontrastnější popisky tmavé Zimní mapy se stínováním a vrstevnicemi. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261217T193753Z`.
 
 - `20261217T193036Z` – frontend `20261217-1930-602ba90` bez restartu. Odstranění vlastního období z panelu Čas a odkazů mapy. V Brave ověřeno pět předvoleb, starý odkaz otevřel živou mapu, přepnutí na 15 min zobrazilo přehrávání a návrat na Živě fungoval. Zaznamenáno 21 událostí SSE. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261217T193036Z`.
 
