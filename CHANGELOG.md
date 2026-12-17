@@ -3,6 +3,15 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-17 — MeshCore LiveMap 2.1
+- Prostředí: produkce i beta
+- Build: 20261217-1830-1f9c0df
+
+- Na zařízeních bez WebGL2 se načte náhradní podklad. Dočasný výpadek Zimní mapy už nepřepíše uloženou volbu.
+- Mapa aktivity upřednostňuje nejpoužívanější spoje a průběžně obnovuje data. SNR jednotlivých spojů vychází pouze z měření TRACE.
+- Zdraví sítě zohledňuje začátek dostupného archivu. Přehledy a reporty se počítají na pozadí.
+- Porovnání období sleduje obnovu mapy a nezapočítává hraniční paket dvakrát. Export respektuje vybrané velikosti hashe a upozorní na omezený rozsah dat.
+
 ## 2026-12-17 — MeshCore LiveMap 2.0 v produkci
 - Prostředí: produkce i beta
 - Build: 20261217-1430-ecfc1aa

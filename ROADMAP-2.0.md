@@ -5,6 +5,12 @@ Tady se eviduje stav úkolů a zbývající práce. Technické detaily a výsled
 měření jsou v [REFACTOR.md](REFACTOR.md). Produkční vydání 2.0 je popsané
 v [RELEASE-2.0.md](RELEASE-2.0.md). Pro předání práce viz [HANDOFF.md](HANDOFF.md).
 
+## Opravy 2.1
+
+- Body 5, 8–11 a 39–50. Analytické dotazy běží ve workeru s omezenou frontou. Mapa aktivity má samostatný controller, výběr podle provozu nebo počtu měření TRACE a obnovu dat. Archiv a historie sdílejí převod bodů trasy. Spojitost zohledňuje začátek archivu, porovnání používá nepřekrývající se okna a export tras stránkuje před omezením výsledku.
+- Body 7, 13, 23 a 51–54. Při chybě WebGL2 se načte rastr bez přepsání preference. Ověřeno v Chromiu včetně ručního přepnutí, novinkové tečky a limitu 3 000 tras. Lokálně prošlo 383 testů, 3 referenční přeskočeny, 6 deploy testů, build a 69 scénářů Chromium.
+- Zůstává sledování 5J–6, skutečné pokrytí sběru uvnitř archivu a měření na fyzických telefonech. Údaje o vydání 2.0 níže popisují původní stav.
+
 ## 1. Stabilita a výkon
 
 | Bod | Výsledek a zbývající práce |
