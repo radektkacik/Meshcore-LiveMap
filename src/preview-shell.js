@@ -58,6 +58,7 @@ export function createPreviewShell({
   const eraseFilter = hud.querySelector("#route-erase-toggle")?.closest(".packet-filter");
   const hideRoutes = hud.querySelector("#hide-routes-toggle")?.closest(".packet-filter");
   const companionTrace = hud.querySelector(".companion-trace-block");
+  const analyticsMap = hud.querySelector("#analytics-map-block");
   const legend = hud.querySelector(".legend");
   const viewerLine = hud.querySelector(".viewer-line");
   const layerSections = [
@@ -72,6 +73,7 @@ export function createPreviewShell({
       labelKey: "preview.sectionRoutes",
       elements: [otherTypes, animationFilter, eraseFilter, hideRoutes, companionTrace],
     },
+    { key: "analytics", labelKey: "preview.sectionAnalytics", elements: [analyticsMap] },
     { key: "legend", labelKey: "preview.sectionLegend", elements: [legend, viewerLine] },
   ]
     .map((section) => ({ ...section, elements: section.elements.filter(Boolean) }))

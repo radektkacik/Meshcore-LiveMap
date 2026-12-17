@@ -71,6 +71,7 @@ import { bindPacketHistory } from "./packet-history-controller.js";
 import { createLosController } from "./los-controller.js";
 import { createCoverageController } from "./coverage-controller.js";
 import { createLinkAnalyticsController } from "./link-analytics-controller.js";
+import { createActivityMapLayer } from "./activity-map-layer.js";
 import {
   isNewNode,
   isNodeRoleAllowed,
@@ -538,6 +539,53 @@ const {
   setObserverLayerVisible,
   setNeighborLayerVisible,
 } = createMapLayers({ L, map });
+let activityMapLayer = null;
+const analyticsMapBlock = document.querySelector("#analytics-map-block");
+if (IS_BETA && analyticsMapBlock) {
+  analyticsMapBlock.hidden = false;
+  const title = analyticsMapBlock.querySelector("legend");
+  const group = analyticsMapBlock.querySelector(".filter-chips");
+  const note = analyticsMapBlock.querySelector("#analytics-map-note");
+  if (title) title.textContent = t("activityMap.title");
+  if (group) group.setAttribute("aria-label", t("activityMap.title"));
+  const modeLabels = {
+    "": "activityMap.off",
+    traffic: "activityMap.traffic",
+    nodes: "activityMap.nodes",
+    observers: "activityMap.observers",
+  };
+  const modeButtons = [...analyticsMapBlock.querySelectorAll("[data-analytics-mode]")];
+  for (const button of modeButtons) {
+    button.textContent = t(modeLabels[button.dataset.analyticsMode] || "activityMap.off");
+  }
+  if (note) note.textContent = t("activityMap.note");
+  activityMapLayer = createActivityMapLayer({
+    L,
+    map,
+    state,
+    observerPosition,
+    observerHealth,
+    onSummary: ({ mode, count, maxWeight }) => {
+      if (!note) return;
+      if (!mode) note.textContent = t("activityMap.note");
+      else if (!count) note.textContent = t("activityMap.empty");
+      else note.textContent = t("activityMap.summary", {
+        count: formatNumber(count),
+        max: formatNumber(maxWeight),
+      });
+    },
+  });
+  for (const button of modeButtons) {
+    button.addEventListener("click", () => {
+      for (const candidate of modeButtons) {
+        const active = candidate === button;
+        candidate.classList.toggle("active", active);
+        candidate.setAttribute("aria-pressed", String(active));
+      }
+      activityMapLayer.setMode(button.dataset.analyticsMode || "");
+    });
+  }
+}
 const nodeLabelLayerController = createNodeLabelLayer({
   L,
   map,
@@ -2907,6 +2955,7 @@ function refreshNodeState() {
   refreshOpenNodeDetailStatus();
   applyNodeMembership();
   syncHealthBadges();
+  activityMapLayer?.refresh();
   statsPanel.renderStats();
   scheduleNodeLabels();
   scheduleWebGLMarkers();

@@ -7,8 +7,10 @@ import { build, preview } from "vite";
 const now = new Date("2026-06-15T12:00:00Z");
 const nodes = [
   { name: "Test Alfa", public_key: "AA11".repeat(16), lat: 50.08, lon: 14.43, role: "repeater",
+    relay_count_24h: 12, advert_count_24h: 2,
     health: { batteryMv: 4120, temperatureC: 23, firmware: "TEST-1.2" } },
-  { name: "Test Beta", public_key: "BB22".repeat(16), lat: 49.98, lon: 14.92, role: "companion" },
+  { name: "Test Beta", public_key: "BB22".repeat(16), lat: 49.98, lon: 14.92, role: "companion",
+    relay_count_24h: 4, advert_count_24h: 0 },
 ].map(node => ({ ...node, last_seen: now.toISOString(), hash_size: 2 }));
 
 const packet = {

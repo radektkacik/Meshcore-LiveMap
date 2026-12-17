@@ -809,6 +809,20 @@ testů, build) a `npm run test:e2e` (50/50 scénářů Chromium); na veřejné
 betě ověřeno vlastní období proti reálnému backendu (`until` potvrzeno,
 567 archivních tras).
 
+### Mapy aktivity (body 43–45, lokálně)
+
+`src/activity-map-layer.js` přidává překryv mapy s režimy Provoz (relay
+za 24 h), Nody (relay + adverty za 24 h) a Observeři (pakety/h, fallback
+na celkový počet paketů). Velikost a průhlednost kruhů se normalizuje
+podle maxima; překryv je kreslený přes vlastní canvas renderer a tooltipy
+ukazují hodnotu a stav. Ovládání je v panelu vrstev a v Preview je
+v samostatné sbalitelné sekci Analytika mapy. Testy
+`test/activity-map-layer.test.mjs` a E2E scénář ověřují výpočet vah,
+přepínání režimů a odstranění vrstvy při vypnutí. `npm run check` prošel
+(364 testů, 361 úspěšných, 3 přeskočené, 5/5 deploy testů, build)
+a `npm run test:e2e` (54/54 scénářů Chromium). Změna čeká na nasazení
+na betu; hustota spojů, telemetrie, SNR a růst sítě zůstávají na později.
+
 ### Link Analytics a historie SNR (body 41–42)
 
 Detail nodu u sousedů přidává tlačítko Spoj, které otevře dialog Link

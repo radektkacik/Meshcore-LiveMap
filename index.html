@@ -149,6 +149,17 @@
               <button id="feedback-toggle" type="button" class="wide">Kniha návštěv</button>
             </div>
 
+            <fieldset class="filter-block" id="analytics-map-block" hidden>
+              <legend class="filter-title">Mapa aktivity</legend>
+              <div class="filter-chips" role="group" aria-label="Mapa aktivity">
+                <button type="button" data-analytics-mode="" class="active" aria-pressed="true">Vypnuto</button>
+                <button type="button" data-analytics-mode="traffic" aria-pressed="false">Provoz</button>
+                <button type="button" data-analytics-mode="nodes" aria-pressed="false">Nody</button>
+                <button type="button" data-analytics-mode="observers" aria-pressed="false">Observeři</button>
+              </div>
+              <p class="source-note" id="analytics-map-note">Velikost kruhů odpovídá aktivitě za 24 h. Data z archivu, nodů a observerů.</p>
+            </fieldset>
+
             <div class="filter-block">
               <span class="filter-title">Podklad mapy</span>
               <div class="filter-chips" id="base-layer-buttons" role="group" aria-label="Podklad mapy">

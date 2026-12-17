@@ -44,6 +44,23 @@ test("preview=0 overrides a stored preview choice without changing it", async ({
   await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
 });
 
+test("activity map switches traffic and node intensity modes", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.goto(base + "?preview=2&anim=canvas");
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  const block = map.locator("#analytics-map-block");
+  await expect(block).toBeVisible();
+  await expect(map.locator('[data-preview-layer-section="analytics"]')).toBeVisible();
+  await map.locator('[data-analytics-mode="traffic"]').click();
+  await expect(map.locator('[data-analytics-mode="traffic"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(map.locator("#analytics-map-note")).toContainText("Zobrazeno 2 bodů");
+  await expect(map.locator("#analytics-map-note")).toContainText("maximum 12");
+  await map.locator('[data-analytics-mode="nodes"]').click();
+  await expect(map.locator("#analytics-map-note")).toContainText("maximum 14");
+  await map.locator('[data-analytics-mode=""]').click();
+  await expect(map.locator("#analytics-map-note")).toContainText("Velikost kruhů odpovídá aktivitě");
+});
+
 test("network overview shows node roles, packet types, SNR, hops and resources", async ({ map }) => {
   const base = map.url().split("?")[0];
   const until = await map.evaluate(() => Date.now());
@@ -191,7 +208,7 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(logo).toHaveAttribute("aria-expanded", "true");
   await expect(hud).toBeVisible();
   await expect(map.locator("#preview-timeline")).toBeVisible();
-  await expect(map.locator(".preview-layer-section")).toHaveCount(4);
+  await expect(map.locator(".preview-layer-section")).toHaveCount(5);
   await expect(map.locator('[data-preview-layer-section="base"] summary')).toContainText("Podklad mapy");
   await expect(map.locator('[data-preview-layer-section="nodes"] #node-labels-toggle')).toBeVisible();
   await expect(map.locator('[data-preview-layer-section="routes"] #hide-routes-toggle')).toBeVisible();
