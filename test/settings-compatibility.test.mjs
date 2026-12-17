@@ -39,14 +39,16 @@ test("old, removed and unknown stored layer values fall back safely", () => {
   assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "dark" }), "dark");
   assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=versatiles"), beta: true }), "osm");
   assert.equal(resolveInitialBaseLayer({ storedBase: "unknown", theme: "dark" }), "dark");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: false, theme: "light" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: false, theme: "light" }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: true, theme: "light" }), "winter");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "vector", beta: true, theme: "light" }), "vector");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "vector", beta: false, theme: "light" }), "vector");
 });
 
 test("preview and font migration keep classic values untouched", () => {
-  assert.equal(resolvePreviewMode({ params: new URLSearchParams(), beta: false, stored: "2" }), null);
+  assert.equal(resolvePreviewMode({ params: new URLSearchParams(), beta: false, stored: "2" }), "2");
   assert.equal(resolvePreviewMode({ params: new URLSearchParams(), beta: true, stored: "2" }), "2");
+  assert.equal(resolvePreviewMode({ params: new URLSearchParams(), beta: false, stored: "classic" }), null);
+  assert.equal(resolvePreviewMode({ params: new URLSearchParams(), beta: true, stored: "classic" }), null);
   assert.equal(resolvePreviewFontSize({ legacy: "xlarge" }), "xxlarge");
   assert.equal(resolvePreviewFontSize({ preview: "large", legacy: "xlarge" }), "large");
   assert.equal(resolvePreviewFontSize({ preview: "unknown", legacy: "unknown" }), "normal");

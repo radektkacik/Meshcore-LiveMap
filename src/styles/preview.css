@@ -1,4 +1,4 @@
-/* MeshCore LiveMap 2.0 Preview – opt-in layout (?preview=2). */
+/* MeshCore LiveMap 2.0 layout, classic override via ?preview=0. */
 html[data-preview="2"] {
   --preview-gap: 16px;
   --preview-topbar-height: 48px;

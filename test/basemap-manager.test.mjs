@@ -114,7 +114,8 @@ test("initial base layer resolves URL, stored value, beta and theme", () => {
   assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "osm");
   assert.equal(resolveInitialBaseLayer({
     params: new URLSearchParams("base=winter"), storedBase: "vector", beta: false,
-  }), "vector");
+  }), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: false }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "light" }), "osm");
   assert.equal(resolveInitialBaseLayer({ storedBase: "dark", theme: "dark" }), "dark");
   assert.equal(resolveInitialBaseLayer({ theme: "dark" }), "dark");

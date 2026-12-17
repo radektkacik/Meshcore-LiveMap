@@ -288,7 +288,7 @@ function applyPreviewModePreference(value) {
   location.replace(url.toString());
 }
 
-if (IS_BETA && previewModeBlock && previewModeSelect) {
+if (previewModeBlock && previewModeSelect) {
   previewModeBlock.hidden = false;
   previewModeBlock.dataset.settingsNew = "preview-mode-v2";
   previewModeSelect.value = PREVIEW_MODE === PREVIEW_MODE_VERSION ? PREVIEW_MODE_VERSION : PREVIEW_MODE_CLASSIC;
@@ -492,7 +492,7 @@ let markWinterContourLabelsSeen = null;
 function syncWinterLayerOptions() {
   if (!elements.winterLayerOptions) return;
   const options = basemapManager.getWinterOptions();
-  elements.winterLayerOptions.hidden = !(IS_BETA && basemapManager.getActiveKey() === "winter");
+  elements.winterLayerOptions.hidden = basemapManager.getActiveKey() !== "winter";
   elements.winterReliefToggle.checked = options.relief;
   elements.winterContoursToggle.checked = options.contours;
 }
@@ -562,7 +562,7 @@ async function loadActivityMapLinks() {
   return activityMapLinksPromise;
 }
 const analyticsMapBlock = document.querySelector("#analytics-map-block");
-if (IS_BETA && analyticsMapBlock) {
+if (analyticsMapBlock) {
   analyticsMapBlock.hidden = false;
   const title = analyticsMapBlock.querySelector("legend");
   const group = analyticsMapBlock.querySelector(".filter-chips");
@@ -4677,7 +4677,7 @@ for (const button of elements.windowButtons) {
 
 const winterButton = document.querySelector('[data-layer="winter"]');
 let markWinterSeen;
-if (IS_BETA) {
+if (winterButton) {
   winterButton.hidden = false;
   const winterDots = [
     winterButton.querySelector(".settings-new-dot"),
@@ -4694,9 +4694,6 @@ if (IS_BETA) {
   elements.winterContoursToggle.addEventListener("change", () => {
     void updateWinterLayerOptions(basemapManager.getWinterOptions().relief, elements.winterContoursToggle.checked);
   });
-} else {
-  winterButton.remove();
-  elements.winterLayerOptions?.remove();
 }
 for (const button of elements.baseLayerButtons) {
   button.addEventListener("click", () => {

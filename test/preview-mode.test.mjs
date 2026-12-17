@@ -12,26 +12,25 @@ import {
   resolvePreviewMode,
 } from "../src/preview-mode.js";
 
-test("preview mode is opt-in through the versioned query parameter", () => {
+test("preview mode 2.0 is the default and the classic mode can be forced by query", () => {
   assert.equal(PREVIEW_MODE_VERSION, "2");
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=2")), null);
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=2"), { beta: true }), "2");
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=1"), { beta: true }), null);
-  assert.equal(previewModeFromParams(new URLSearchParams("preview=2x"), { beta: true }), null);
-  assert.equal(previewModeFromParams(new URLSearchParams(""), { beta: true }), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=2")), "2");
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=1")), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("preview=2x")), null);
+  assert.equal(previewModeFromParams(new URLSearchParams("")), null);
 });
 
-test("stored preview choice is beta-only and can be overridden per session", () => {
+test("stored classic choice and per-session override work in both environments", () => {
   const preview = new URLSearchParams("preview=2");
   const classic = new URLSearchParams("preview=0");
   const empty = new URLSearchParams("");
-  assert.equal(resolvePreviewMode({ params: empty, beta: true, stored: "2" }), "2");
-  assert.equal(resolvePreviewMode({ params: empty, beta: false, stored: "2" }), null);
-  assert.equal(resolvePreviewMode({ params: preview, beta: false, stored: "2" }), null);
-  assert.equal(resolvePreviewMode({ params: preview, beta: true, stored: "classic" }), "2");
-  assert.equal(resolvePreviewMode({ params: classic, beta: true, stored: "2" }), null);
-  assert.equal(resolvePreviewMode({ params: new URLSearchParams("preview=classic"), beta: true, stored: "2" }), null);
-  assert.equal(resolvePreviewMode({ params: empty, beta: true, stored: "invalid" }), null);
+  assert.equal(resolvePreviewMode({ params: empty, stored: "2" }), "2");
+  assert.equal(resolvePreviewMode({ params: empty, stored: null }), "2");
+  assert.equal(resolvePreviewMode({ params: empty, stored: "classic" }), null);
+  assert.equal(resolvePreviewMode({ params: preview, stored: "classic" }), "2");
+  assert.equal(resolvePreviewMode({ params: classic, stored: "2" }), null);
+  assert.equal(resolvePreviewMode({ params: new URLSearchParams("preview=classic"), stored: "2" }), null);
+  assert.equal(resolvePreviewMode({ params: empty, stored: "invalid" }), "2");
   assert.equal(previewModeStorageValue(PREVIEW_MODE_VERSION), "2");
   assert.equal(previewModeStorageValue(null), PREVIEW_MODE_CLASSIC);
 });

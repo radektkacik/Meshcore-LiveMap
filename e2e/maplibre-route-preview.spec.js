@@ -18,7 +18,7 @@ for (const renderer of ["canvas", "maplibre"]) {
     await page.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({ json: emptyStyle }));
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(app.origin + "/beta/?base=vector&anim=canvas&routeRenderer=" + renderer + center);
+    await page.goto(app.origin + "/beta/?base=vector&anim=canvas&routeRenderer=" + renderer + "&preview=0" + center);
     const map = page.locator("#map");
     await expect(map.locator(".maplibregl-canvas")).toBeVisible();
     await expect(page.locator("#health-only-count")).toHaveText(/1\s*\/\s*2/);
@@ -74,7 +74,7 @@ test("maplibre dashes move only while route animation is enabled", async ({ page
   await page.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({ json: emptyStyle }));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(app.origin + "/beta/?base=vector&anim=canvas&routeRenderer=maplibre" + center);
+  await page.goto(app.origin + "/beta/?base=vector&anim=canvas&routeRenderer=maplibre&preview=0" + center);
   const map = page.locator("#map");
   await expect(map.locator(".maplibregl-canvas")).toBeVisible();
   await expect.poll(() => app.streams.size).toBe(1);

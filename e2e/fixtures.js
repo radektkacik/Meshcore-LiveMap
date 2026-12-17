@@ -88,7 +88,7 @@ export const test = base.extend({
       }
       return route.abort();
     });
-    await page.goto(app.origin + "/beta/?anim=" + animation + (perf ? "&perf" : ""));
+    await page.goto(app.origin + "/beta/?anim=" + animation + "&preview=0" + (perf ? "&perf" : ""));
     await expect(page.locator("#packet-rate")).toHaveText("123");
     await expect(page.locator("#connection-dot")).toHaveClass(/online/);
     await use(page);

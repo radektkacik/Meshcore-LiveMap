@@ -46,8 +46,7 @@ export const VECTOR_BASE_STYLES = {
   },
 };
 
-function vectorStyles(hasWinter) {
-  if (!hasWinter) return VECTOR_BASE_STYLES;
+function vectorStyles() {
   return {
     ...VECTOR_BASE_STYLES,
     winter: {
@@ -64,7 +63,7 @@ export function resolveInitialBaseLayer({
   beta = false,
   theme = "light",
 } = {}) {
-  const styles = vectorStyles(beta);
+  const styles = vectorStyles();
   const keys = ["osm", ...Object.keys(styles), "topo", "sat", "dark"];
   const requested = params?.get?.("base");
   const initial = keys.includes(requested) ? requested : storedBase;
@@ -113,7 +112,7 @@ export function createBasemapManager({
   importWinterContours = () => import("./winter-contours.js"),
   loadMapLibreLayer = defaultLoadMapLibreLayer,
 } = {}) {
-  const styles = vectorStyles(beta);
+  const styles = vectorStyles();
   const baseKeys = ["osm", ...Object.keys(styles), "topo", "sat", "dark"];
   const rasterLayers = new Map();
   let activeKey = resolveInitialBaseLayer({

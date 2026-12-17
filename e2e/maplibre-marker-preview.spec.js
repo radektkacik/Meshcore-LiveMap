@@ -65,7 +65,7 @@ test("maplibre marker preview draws visible nodes and observers over Leaflet hit
   }));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(app.origin + "/beta/?base=vector&markerRenderer=maplibre&observers=1" + center);
+  await page.goto(app.origin + "/beta/?base=vector&markerRenderer=maplibre&observers=1&preview=0" + center);
   const map = page.locator("#map");
   await expect(map).toHaveClass(/webgl-markers-active/);
   await expect(map.locator(".maplibregl-canvas")).toBeVisible();
@@ -141,7 +141,7 @@ test("maplibre marker preview clusters nearby nodes and leaves the Leaflet canva
   }));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(app.origin + "/beta/?base=vector&markerRenderer=maplibre&labels=1" + center);
+  await page.goto(app.origin + "/beta/?base=vector&markerRenderer=maplibre&labels=1&preview=0" + center);
   const map = page.locator("#map");
   await expect(map).toHaveClass(/webgl-markers-active/);
   const beta = project(49.98, 14.92);
@@ -167,7 +167,7 @@ test("marker preview falls back to Leaflet canvas on a raster base", async ({ pa
   }));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(app.origin + "/beta/?base=osm&markerRenderer=maplibre" + center);
+  await page.goto(app.origin + "/beta/?base=osm&markerRenderer=maplibre&preview=0" + center);
   const map = page.locator("#map");
   await expect(map).not.toHaveClass(/webgl-markers-active/);
   const beta = project(49.98, 14.92);

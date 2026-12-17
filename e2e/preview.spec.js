@@ -3,7 +3,29 @@ import { sendPacket, test } from "./fixtures.js";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
-test("beta stores the preview choice and returns to the default UI without losing classic settings", async ({ map }) => {
+test("2.0 is the default interface and Settings switches to the original interface", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  await map.evaluate(() => localStorage.removeItem("meshcorePreviewMode"));
+  await map.goto(base + "?anim=canvas");
+  await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  await expect(map.locator("#preview-topbar")).toBeVisible();
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBeNull();
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-block")).toBeVisible();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("2");
+  await map.locator("#preview-mode-select").selectOption("classic");
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBe("classic");
+  await map.reload();
+  await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
+  await map.locator("#settings-toggle").click();
+  await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
+  await map.locator("#preview-mode-select").selectOption("2");
+  await expect(map.locator("html")).toHaveAttribute("data-preview", "2");
+  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewMode"))).toBe("2");
+});
+
+test("beta stores the preview choice and returns to the original UI without losing classic settings", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.evaluate(() => {
     localStorage.setItem("meshcoreFontSize", "xlarge");
@@ -543,7 +565,7 @@ test("preview translates saved font size without changing the standard setting",
   expect(await map.evaluate(() => localStorage.getItem("meshcoreFontSize"))).toBe("xlarge");
   await map.reload();
   await expect(map.locator("#font-size-select")).toHaveValue("normal");
-  await map.goto(base);
+  await map.goto(base + "?preview=0");
   await expect(map.locator("#font-size-select")).toHaveValue("xlarge");
 });
 
@@ -995,10 +1017,10 @@ test("map popups fit a narrow preview with an enlarged font", async ({ map, app 
   await map.locator("#mobile-sheet-close").click();
 });
 
-test("mobile without preview keeps the standard controls", async ({ map }) => {
+test("mobile classic mode keeps the standard controls", async ({ map }) => {
   await map.setViewportSize({ width: 390, height: 844 });
   const base = map.url().split("?")[0];
-  await map.goto(base + "?anim=canvas");
+  await map.goto(base + "?anim=canvas&preview=0");
   await expect(map.locator("html")).not.toHaveAttribute("data-preview", "2");
   await expect(map.locator("html")).toHaveAttribute("data-font-size", "small");
   await expect(map.locator("#preview-topbar")).toBeHidden();

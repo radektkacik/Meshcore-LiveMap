@@ -54,7 +54,7 @@ test("shared LOS link renders the terrain profile and switches to coverage", asy
     const count = new URL(route.request().url()).searchParams.get("latitude").split(",").length;
     return route.fulfill({ json: { elevation: Array(count).fill(230) } });
   });
-  await map.goto(app.origin + "/beta/?los=50.08,14.43,50.09,14.48&losA=12&losF=868");
+  await map.goto(app.origin + "/beta/?los=50.08,14.43,50.09,14.48&losA=12&losF=868&preview=0");
   await expect(map.locator("#los-chart svg")).toBeVisible();
   await expect(map.locator("#los-antenna-a")).toHaveValue("12");
   await expect(map.locator("#los-frequency")).toHaveValue("868");
