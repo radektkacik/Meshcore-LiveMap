@@ -4,7 +4,8 @@ Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam 
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-18 — Načítání mapy ve WebKitu
-- Prostředí: připraveno pro betu i produkci, zatím nenasazeno
+- Prostředí: produkce i beta
+- Build: 20261218-0851-2ba696b
 
 - Při prvním otevření na iPhonu se při pomalejším načítání stylů mohlo zobrazit jen ovládání bez mapy. Mapa má nyní určenou polohu už v HTML.
 
