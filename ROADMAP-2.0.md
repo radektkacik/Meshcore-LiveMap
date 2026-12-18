@@ -46,7 +46,7 @@ prohlížeče i služby. Krátká běžná kontrola postačí u průběžných z
 | --- | --- |
 | 13 | Samostatný správce mapových podkladů `src/basemap-manager.js` je v produkci i na betě (původně beta build `20261216-1638-1204373`); testy pokrývají přepínání, cache, terénní vrstvy a fallback. |
 | 14 | Hotovo v produkci i na betě (původně beta build `20261216-1713-7de5a33`) (commit `567340b`): vrstvy a route renderery (`map-layers.js`), observery (`observer-map-layer.js`), popisky nodů (`node-label-layer.js`) i markery nodů a zdravotní odznaky (`node-map-layer.js`) jsou oddělené od `main.js`. |
-| 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. Zimní mapa je výchozím podkladem v produkci i na betě. |
+| 15 | Vlastní vektorový styl inspirovaný MapTiler Winter. Od 18. 12. je výchozí Základní mapa (OpenStreetMap). Zimní mapa zůstává volitelná. |
 | 16 | Výškové popisky hlavních vrstevnic (`1200 m` apod.) a oprava pořadí terénních vrstev jsou v produkci i na betě (původně beta build `20261216-1629-fa87965`); ověřeno na Krkonoších při zoomu 14. |
 | 17 | Stínovaný reliéf je v produkci i na betě, odlehčený zimní podklad dovoluje výškové vrstvy vynechat. |
 | 18 | Samostatné přepínače stínování a vrstevnic jsou v produkci i na betě. Volby se ukládají; obě vypnuté dávají odlehčenou variantu Zimní palety. Výchozím podkladem je Zimní mapa, ostatní podklady zůstávají dostupné; později viditelnost a průhlednost tematických vrstev. |

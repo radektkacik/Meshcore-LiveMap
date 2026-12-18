@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-18 — Základní mapa a mobilní menu
+- Prostředí: produkce i beta
+- Build: 20261218-0818-912cbe0
+
+- Při prvním otevření se načte Základní mapa (OpenStreetMap). Uložený výběr podkladu zůstane zachovaný.
+- Mobilní panely nechávají místo pro údaje o autorech mapy i při zalomení na více řádků. Export je vedle Pokrytí.
+
 ## 2026-12-17 — Předvolby v panelu Čas
 - Prostředí: produkce i beta
 - Build: 20261217-1930-6acc54f

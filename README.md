@@ -385,12 +385,10 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
   ji vypne). Přesní observeři se kreslí jako poloprůhledné oranžové kolečko
   stejného průměru pod markerem nodu, přibližní jako čárkovaný oranžový kruh
   s oblastí podle IATA; stav je v popupu a tooltipu.
-- **Mapové podklady:** Výchozím podkladem je Zimní mapa se stínovaným reliéfem,
-  vrstevnicemi a popisky výšek; dále lze zvolit OpenStreetMap, OSM Vector
-  (OpenFreeMap), OpenTopoMap a satelitní snímky Esri. VersaTiles byl odstraněn
-  a starší uložená volba se bezpečně přepne na výchozí podklad; původní
-  automaticky uložené OSM se při prvním načtení 2.0 převede na Zimní mapu,
-  dokud uživatel podklad ručně nezmění.
+- **Mapové podklady:** Výchozí je Základní mapa (OpenStreetMap). Uloženou
+  volbu zachováme a odkaz s platným parametrem `base` má přednost.
+  Volitelná je Zimní mapa s reliéfem a vrstevnicemi, OSM Vector
+  (OpenFreeMap), OpenTopoMap a satelitní snímky Esri.
 - **Motiv:** světlý a tmavý režim včetně Zimní mapy, nových analytických
   panelů, exportu a přehrávání historie.
 
