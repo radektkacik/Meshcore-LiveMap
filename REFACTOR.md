@@ -39,6 +39,19 @@ V čisté kopii tohoto commitu na Node 22 prošlo 293 testů (3 přeskočeny),
 V tomto WSL lze použít lokální knihovny přes
 `LD_LIBRARY_PATH="$PWD/node_modules/.playwright/libs/usr/lib/x86_64-linux-gnu" npm run test:e2e`.
 
+Pro mobilní testy jsou v tomto WSL knihovny přímo v cache WebKitu 2405.
+Systémová kontrola Playwrightu je v této cestě nenajde. Pouze pro tuto
+lokální instalaci funguje následující příkaz z kořene projektu.
+
+```bash
+libs="$HOME/.cache/ms-playwright/webkit-2405/minibrowser-wpe/sys/lib"
+LD_LIBRARY_PATH="$libs" GIO_EXTRA_MODULES="$libs/gio/modules" \
+  PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 VISUAL=1 npm run test:mobile
+```
+
+Po výměně verze WebKitu nebo vymazání cache je třeba obnovit knihovny.
+Standardní instalace s `--with-deps` a CI používají postup v README.
+
 ### Příprava
 
 - [x] **1. Sjednotit betu s produkcí.** [a599411](https://github.com/radektkacik/Meshcore-LiveMap/commit/a599411) – 12. 12. 2026 převzaly beta i `main` produkční kód `c895623` včetně výpočtu advertů ve workeru a diagnostiky `/api/nodes`. Na VPS ověřena shoda kontrolních součtů backendu a souborů závislostí. V prohlížeči ověřeny stejné styly, ovládací prvky, 1 187 nodů a živý příjem na obou instancích. Původní beta je ve větvi `archive/beta-before-align-20261212`.

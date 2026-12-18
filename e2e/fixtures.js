@@ -75,8 +75,9 @@ export const test = base.extend({
   }, { scope: "worker" }],
 
   animation: ["canvas", { option: true }],
+  previewMode: ["0", { option: true }],
   perf: [false, { option: true }],
-  map: async ({ app, page, animation, perf }, use) => {
+  map: async ({ app, page, animation, previewMode, perf }, use) => {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.clock.install({ time: now });
@@ -88,7 +89,7 @@ export const test = base.extend({
       }
       return route.abort();
     });
-    await page.goto(app.origin + "/beta/?anim=" + animation + "&preview=0&base=osm" + (perf ? "&perf" : ""));
+    await page.goto(app.origin + "/beta/?anim=" + animation + "&preview=" + previewMode + "&base=osm" + (perf ? "&perf" : ""));
     await expect(page.locator("#packet-rate")).toHaveText("123");
     await expect(page.locator("#connection-dot")).toHaveClass(/online/);
     await use(page);

@@ -523,6 +523,26 @@ Režim `VISUAL=1` porovnává snímky s `e2e/baseline/` (Linux, Chromium,
 písma. Po schválené změně vzhledu obnov předlohy příkazem
 `VISUAL=1 npm run test:e2e -- --update-snapshots` a prohlédni změny.
 
+### Mobilní vizuální testy
+
+```bash
+npx playwright install --with-deps chromium webkit --only-shell
+npm run test:mobile
+VISUAL=1 npm run test:mobile
+```
+
+Chromium emuluje Pixel 7 a Galaxy S24, WebKit iPhone SE a iPhone 15 Pro.
+Testy ověří rozměry mapy, horní lištu a dotykové ovládání. Uloží mapu,
+otevřené menu, tmavý motiv a zobrazení na šířku do `test-results/mobile/`.
+Používají stejné místní testovací prostředí jako ostatní scénáře.
+
+Workflow `Mobile map` porovnává snímky při pull requestech, při pushi do
+`main` a `integration/livemap-refactor-beta` a v pondělí v 05:17 UTC.
+Výsledky jsou 14 dní v artefaktu `mobile-map`. Kvůli rozdílům v písmech
+CI toleruje 2 % odlišných pixelů, místní porovnání je přísnější.
+Po schválené změně vzhledu spusť `VISUAL=1 npm run test:mobile -- --update-snapshots`
+a zkontroluj změny v `e2e/baseline/mobile/`.
+
 ## Licence
 
 Kód projektu je dostupný pod licencí MIT – viz [`LICENSE`](LICENSE).

@@ -1,0 +1,46 @@
+import { expect } from "@playwright/test";
+import { test } from "./fixtures.js";
+
+test.use({ previewMode: "2" });
+
+test("mobile map and touch controls", async ({ map }, info) => {
+  await expect(map.locator("#connection-dot")).toHaveClass(/online/);
+  // Leaflet must see a positioned container even before external CSS arrives.
+  expect(await map.locator("#map").evaluate(el => el.style.position)).toBe("absolute");
+
+  async function capture(name) {
+    const { width, height } = map.viewportSize();
+    await expect(map.locator("#map")).toHaveCSS("width", width + "px");
+    await expect(map.locator("#map")).toHaveCSS("height", height + "px");
+    await expect(map.locator(".leaflet-tile-loaded").first()).toHaveCSS("opacity", "1");
+    const options = { animations: "disabled", scale: "css" };
+    await map.screenshot({ ...options, path: info.outputPath(name + ".png") });
+    if (process.env.VISUAL === "1") {
+      await expect(map).toHaveScreenshot(name + ".png", {
+        ...options,
+        maxDiffPixelRatio: process.env.CI ? 0.02 : 0,
+      });
+    }
+    expect(await map.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(map.viewportSize().width);
+  }
+
+  await capture("map");
+  let right = 0;
+  for (const selector of ["#hud-toggle", "#preview-topbar input", "#preview-status-toggle", "#settings-toggle"]) {
+    const control = map.locator(selector);
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const box = await control.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    right = box.x + box.width;
+  }
+  await map.locator("#hud-toggle").tap();
+  await expect(map.locator("#hud")).toBeInViewport({ ratio: 1 });
+  await capture("menu");
+  await map.locator("#hud-toggle").tap();
+  await map.locator("#preview-quick-actions #theme-toggle").tap();
+  await expect(map.locator("html")).toHaveAttribute("data-theme", "dark");
+  await capture("dark");
+  const { width, height } = map.viewportSize();
+  await map.setViewportSize({ width: height, height: width });
+  await capture("landscape");
+});
