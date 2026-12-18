@@ -1,6 +1,6 @@
 # Předání MeshCore LiveMap
 
-- Na produkci i betě běží 2.1.1 z větve `main` (produkce `5fdad8e`, beta `796dc2e`).
+- Na produkci i betě běží 2.1.1 z větve `main` (commit `845bd84`, výchozí podklad OpenStreetMap).
 - Produkční vydání 2.0: [RELEASE-2.0.md](RELEASE-2.0.md).
 - Stav úkolů a další kroky: [ROADMAP-2.0.md](ROADMAP-2.0.md).
 - Měření a technické závěry: [REFACTOR.md](REFACTOR.md).
