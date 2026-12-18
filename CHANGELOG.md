@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-18 — Mobilní vyhledávání
+- Prostředí: produkce i beta
+- Build: 20261218-0902-5166bb4
+
+- Mobilní vyhledávání se otevírá klepnutím na lupu a využívá celou šířku mapy. Po výběru výsledku nebo klepnutí mimo hledání se opět sbalí.
+
 ## 2026-12-18 — Načítání mapy ve WebKitu
 - Prostředí: produkce i beta
 - Build: 20261218-0851-2ba696b
