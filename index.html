@@ -11,7 +11,8 @@
   <body>
     <div id="app">
       <main class="map-shell" aria-label="Mapa živých tras">
-        <div id="map"></div>
+        <!-- Leaflet reads the map position before external CSS can finish loading in WebKit. -->
+        <div id="map" style="position:absolute;inset:0"></div>
         <div class="map-vignette"></div>
 
         <div class="map-status" id="map-status" role="status" hidden></div>
