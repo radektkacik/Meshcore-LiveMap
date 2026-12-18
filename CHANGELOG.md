@@ -8,6 +8,7 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 - Build: 20261218-0818-912cbe0
 
 - Při prvním otevření se načte Základní mapa (OpenStreetMap). Uložený výběr podkladu zůstane zachovaný.
+- Na telefonu se menu otevírá přímo pod logem. V záhlaví menu zůstávají dostupné přepínače motivu a jazyka i odkaz na MeshCore.cz.
 - Mobilní panely nechávají místo pro údaje o autorech mapy i při zalomení na více řádků. Export je vedle Pokrytí.
 
 ## 2026-12-17 — Předvolby v panelu Čas

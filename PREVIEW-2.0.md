@@ -61,8 +61,8 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 - Logo, hledání, stav a Nastavení jsou v jedné řadě vysoké 44 px. Zdravé připojení
   označuje tečka. Při výpadku nebo zastarání dat se zobrazí i text.
 - Motiv, jazyk a odkaz na MeshCore.cz jsou společně vpravo pod hlavní řadou.
-- Logo otevře hlavní panel od spodního okraje. Nody a Aktivita se otevírají
-  z jeho mřížky nástrojů a využívají stejný spodní prostor.
+- Logo otevře menu 6 px pod sebou. Motiv, jazyk a odkaz se přesunou
+  do jeho záhlaví. Nody a Aktivita se dál otevírají u spodního okraje.
 - Zavřením nástroje se uživatel vrátí do hlavního panelu. Detail nodu,
   trasy či paketu se otevírá ve stejném spodním prostoru. Otočení displeje
   zachová otevřený seznam a filtry. Po zavření detailu ze seznamu se znovu

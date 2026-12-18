@@ -857,15 +857,26 @@ test("mobile menu leaves room for wrapped map credits and pairs coverage with ex
   expect(coverage.x + coverage.width).toBeLessThan(download.x);
   const credits = map.locator(".leaflet-control-attribution");
   await credits.evaluate(el => el.append(" © OpenFreeMap © OpenMapTiles Data © OpenStreetMap contributors · Mapzen Terrain Tiles / AWS"));
-  for (const width of [384, 320]) {
-    await map.setViewportSize({ width, height: 720 });
+  for (const [width, height] of [[384, 720], [320, 568], [390, 844], [640, 360]]) {
+    await map.setViewportSize({ width, height });
+    const logo = await map.locator("#hud-toggle").boundingBox();
+    const menu = await hud.boundingBox();
+    expect(menu.x).toBe(logo.x);
+    expect(menu.y - logo.y - logo.height).toBeCloseTo(6);
+    const shortcuts = await hud.locator("#preview-quick-actions").boundingBox();
+    expect(shortcuts.y + shortcuts.height).toBeLessThanOrEqual((await map.locator("#node-list-toggle").boundingBox()).y);
     await expect.poll(async () => {
       const box = await hud.boundingBox();
       return (await credits.boundingBox()).y - box.y - box.height;
     }).toBeGreaterThanOrEqual(7);
   }
+  const lastSection = hud.locator(".preview-layer-section > summary").last();
+  await lastSection.scrollIntoViewIfNeeded();
+  await expect(lastSection).toBeInViewport();
   await hud.locator(".hud-body").evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await expect(hud.locator(".preview-layer-section > summary").last()).toBeInViewport();
+  await expect(hud.locator("#build-stamp")).toBeInViewport();
+  await map.locator("#hud-toggle").click();
+  await expect(map.locator("#preview-topbar #preview-quick-actions")).toBeVisible();
 });
 
 test("mobile preview switches bottom panels and keeps tools reachable in dark mode", async ({ map, app }) => {

@@ -16,6 +16,7 @@ export function createPreviewShell({
   const settingsSlot = doc.querySelector("#preview-settings-slot");
   const settingsBrand = doc.querySelector("#preview-settings-brand");
   const quickActions = doc.querySelector("#preview-quick-actions");
+  const quickActionsHome = quickActions?.parentElement;
   const searchSlot = doc.querySelector("#preview-search-slot");
   const statusSlot = doc.querySelector("#preview-status-slot");
   const contextPanel = doc.querySelector("#preview-context");
@@ -102,6 +103,11 @@ export function createPreviewShell({
   function syncHudToggle() {
     const expanded = !hud.classList.contains("collapsed") && !nodeList?.open && !mobilePanelOpen();
     hudToggle?.setAttribute("aria-expanded", String(expanded));
+    if (mobileQuery?.matches && expanded) {
+      if (quickActions.parentElement !== hud) hud.prepend(quickActions);
+    } else if (quickActions.parentElement !== quickActionsHome) {
+      quickActionsHome.append(quickActions);
+    }
   }
 
   function showMobilePanel(panel, { keepContext = false } = {}) {
@@ -151,6 +157,7 @@ export function createPreviewShell({
   }
 
   function applyLabels() {
+    quickActions.dataset.title = t("preview.tools");
     if (badge) badge.textContent = t("preview.badge");
     if (activityModes) activityModes.setAttribute("aria-label", t("preview.activityModes"));
     if (activityMap) activityMap.textContent = t("preview.activityMap");

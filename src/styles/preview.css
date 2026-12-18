@@ -704,7 +704,32 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
     visibility: hidden;
   }
 
-  html[data-preview="2"] .hud,
+  html[data-preview="2"] .hud {
+    inset: calc(var(--preview-gap) + var(--preview-mobile-tools-top)) var(--preview-gap) auto;
+    width: auto;
+    height: var(--preview-sheet-height);
+    max-height: var(--preview-sheet-height);
+  }
+
+  .hud > .preview-quick-actions {
+    position: static;
+    flex: none;
+    align-items: center;
+    padding: 0 6px 0 14px;
+    border-radius: 14px 14px 0 0;
+    border-bottom: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  .hud > .preview-quick-actions::before {
+    content: attr(data-title);
+    flex: 1;
+    color: var(--preview-ink);
+    font: 750 var(--preview-text)/1.25 var(--preview-font);
+  }
+
+  .hud > .preview-quick-actions .external-link { flex: none; }
+
   html[data-preview="2"] .activity-panel,
   html[data-preview="2"] .preview-context,
   html[data-preview="2"] .node-list-dialog[data-docked="true"][open],
