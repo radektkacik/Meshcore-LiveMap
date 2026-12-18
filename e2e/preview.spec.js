@@ -863,6 +863,9 @@ test("mobile menu leaves room for wrapped map credits and pairs coverage with ex
     const menu = await hud.boundingBox();
     expect(menu.x).toBe(logo.x);
     expect(menu.y - logo.y - logo.height).toBeCloseTo(6);
+    const collapse = await hud.getByRole("button", { name: "Sbalit panel" }).boundingBox();
+    expect(collapse.width).toBeGreaterThanOrEqual(44);
+    expect(collapse.x + collapse.width).toBeLessThanOrEqual(menu.x + menu.width);
     const shortcuts = await hud.locator("#preview-quick-actions").boundingBox();
     expect(shortcuts.y + shortcuts.height).toBeLessThanOrEqual((await map.locator("#node-list-toggle").boundingBox()).y);
     await expect.poll(async () => {
@@ -877,6 +880,19 @@ test("mobile menu leaves room for wrapped map credits and pairs coverage with ex
   await expect(hud.locator("#build-stamp")).toBeInViewport();
   await map.locator("#hud-toggle").click();
   await expect(map.locator("#preview-topbar #preview-quick-actions")).toBeVisible();
+  await expect(map.locator("#preview-collapse")).toBeHidden();
+  await map.locator("#hud-toggle").click();
+  await expect(map.locator("#preview-collapse-dot")).toBeVisible();
+  await expect(map.locator("#hud-collapse-dot")).toBeVisible();
+  await map.getByRole("button", { name: "Sbalit panel" }).click();
+  await expect(hud).toBeHidden();
+  await expect(map.locator("#hud-toggle")).toBeFocused();
+  await expect(map.locator("#hud-toggle")).toHaveAttribute("aria-expanded", "false");
+  await map.reload();
+  await expect(map.locator("#hud-collapse-dot")).toBeHidden();
+  await map.locator("#hud-toggle").click();
+  await expect(map.locator("#preview-collapse")).toBeVisible();
+  await expect(map.locator("#preview-collapse-dot")).toBeHidden();
 });
 
 test("mobile preview switches bottom panels and keeps tools reachable in dark mode", async ({ map, app }) => {

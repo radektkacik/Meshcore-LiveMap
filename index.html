@@ -52,7 +52,12 @@
         <div id="preview-status-slot" class="preview-status-details" popover></div>
       </div>
       <div id="preview-settings-slot"></div>
-      <div id="preview-quick-actions" class="preview-quick-actions"></div>
+      <div id="preview-quick-actions" class="preview-quick-actions">
+        <button id="preview-collapse" class="settings-new-dot-anchor" type="button" aria-controls="hud" aria-label="Sbalit panel">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+          <span id="preview-collapse-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+        </button>
+      </div>
     </div>
   </div>
   <aside id="preview-context" class="preview-context" aria-label="Kontextový panel" hidden>
@@ -62,6 +67,7 @@
           <header class="hud-header">
             <button id="hud-toggle" class="logo-button settings-new-dot-anchor christmas-hat" type="button" aria-label="Skrýt nebo zobrazit panel">
               <span id="hud-feature-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              <span id="hud-collapse-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
               <img class="brand-logo" src="meshcore.svg" alt="" aria-hidden="true" />
               <svg class="brand-flag" viewBox="0 0 36 24" aria-hidden="true">
                 <rect width="36" height="12" fill="#ffffff" />

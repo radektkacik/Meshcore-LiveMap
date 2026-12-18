@@ -112,6 +112,11 @@ html[data-preview="2"] .preview-topbar-search input {
   pointer-events: auto;
 }
 
+#preview-collapse { display: none; }
+@media (width > 700px) {
+  #hud-collapse-dot { display: none; }
+}
+
 .preview-quick-actions {
   display: flex;
   border-radius: 12px;
@@ -729,6 +734,20 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
   }
 
   .hud > .preview-quick-actions .external-link { flex: none; }
+
+  .hud > .preview-quick-actions #preview-collapse {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: var(--preview-accent);
+    background: var(--preview-subtle);
+    cursor: pointer;
+  }
 
   html[data-preview="2"] .activity-panel,
   html[data-preview="2"] .preview-context,

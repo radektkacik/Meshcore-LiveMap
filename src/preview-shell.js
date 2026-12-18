@@ -206,7 +206,18 @@ export function createPreviewShell({
       control.title = t(key);
       control.setAttribute("aria-label", control.title);
     }
-    quickActions.append(themeToggle, doc.querySelector("#lang-toggle"), siteLink);
+    quickActions.prepend(themeToggle, doc.querySelector("#lang-toggle"), siteLink);
+    const collapse = doc.querySelector("#preview-collapse");
+    collapse.title = t("preview.collapse");
+    collapse.setAttribute("aria-label", collapse.title);
+    const markCollapseSeen = registerFeatureNotice("meshcorePreviewCollapseSeen",
+      doc.querySelector("#preview-collapse-dot"), doc.querySelector("#hud-collapse-dot"));
+    collapse.addEventListener("click", () => {
+      markCollapseSeen();
+      toggleHud();
+      syncHudToggle();
+      hudToggle.focus({ preventScroll: true });
+    });
     settingsBrand.appendChild(doc.querySelector("#beta-badge"));
     settingsBrand.hidden = false;
     if (hudToggle) doc.querySelector("#preview-topbar-start").prepend(hudToggle);
