@@ -222,6 +222,40 @@ export function createPreviewShell({
     settingsBrand.hidden = false;
     if (hudToggle) doc.querySelector("#preview-topbar-start").prepend(hudToggle);
     if (search && search.parentNode !== searchSlot) searchSlot.appendChild(search);
+    const searchToggle = doc.querySelector("#preview-search-toggle");
+    const searchInput = search?.querySelector("input");
+    const markSearchSeen = registerFeatureNotice("meshcorePreviewMobileSearchSeen", doc.querySelector("#preview-search-dot"));
+    searchToggle.setAttribute("aria-label", t("preview.search"));
+    function closeSearch() {
+      if (searchToggle.getAttribute("aria-expanded") !== "true") return;
+      searchToggle.setAttribute("aria-expanded", "false");
+      searchInput.blur();
+    }
+    searchToggle.addEventListener("click", () => {
+      if (searchToggle.getAttribute("aria-expanded") === "true") {
+        closeSearch();
+      } else {
+        markSearchSeen();
+        searchToggle.setAttribute("aria-expanded", "true");
+        searchInput.focus({ preventScroll: true });
+      }
+    });
+    doc.addEventListener("pointerdown", event => {
+      if (!searchSlot.contains(event.target)) closeSearch();
+    }, true);
+    doc.addEventListener("focusin", event => {
+      if (!searchSlot.contains(event.target)) closeSearch();
+    });
+    searchSlot.addEventListener("click", event => {
+      if (event.target.closest("#search-results button")) closeSearch();
+    });
+    searchSlot.addEventListener("keydown", event => {
+      if (event.key === "Escape" && searchToggle.getAttribute("aria-expanded") === "true") {
+        closeSearch();
+        searchToggle.focus({ preventScroll: true });
+      }
+    });
+    mobileQuery?.addEventListener("change", closeSearch);
     if (status && status.parentNode !== statusSlot) statusSlot.appendChild(status);
     if (mapActions) timeline.before(mapActions);
     if (metrics) timeline.after(metrics);

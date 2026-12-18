@@ -904,14 +904,20 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   const activityToggle = tools.locator("#activity-toggle");
   const activity = map.locator("#activity-panel");
   const search = map.locator("#preview-topbar input");
-  await expect(search).toBeVisible();
+  const searchToggle = map.locator("#preview-search-toggle");
+  await expect(search).toBeHidden();
+  await searchToggle.click();
+  await expect(search).toBeFocused();
   await expect(search).toHaveCSS("font-size", "16px");
+  await expect(search).toHaveCSS("width", "304px");
+  await search.press("Escape");
+  await expect(search).toBeHidden();
   const status = map.locator("#preview-status-toggle");
   const settings = map.locator("#settings-toggle");
   const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
   const quickActions = map.locator("#preview-quick-actions");
   const [logoBox, searchBox, statusBox, settingsBox] = await Promise.all([
-    logo.boundingBox(), search.boundingBox(), status.boundingBox(), settings.boundingBox(),
+    logo.boundingBox(), searchToggle.boundingBox(), status.boundingBox(), settings.boundingBox(),
   ]);
   expect([logoBox.y, searchBox.y, statusBox.y, settingsBox.y]).toEqual(Array(4).fill(searchBox.y));
   expect([logoBox.height, searchBox.height, statusBox.height, settingsBox.height]).toEqual([44, 44, 44, 44]);
@@ -1065,6 +1071,7 @@ test("map popups fit a narrow preview with an enlarged font", async ({ map, app 
   await map.goto(app.origin + "/beta/?preview=2&observers=1");
   const search = map.locator("#node-search");
   const results = map.locator("#search-results");
+  await map.locator("#preview-search-toggle").click();
   await search.fill("Test Alfa");
   await results.getByRole("button", { name: /Test Alfa/ }).click();
   const quickNode = map.locator("#mobile-sheet .node-popup-card");
@@ -1074,6 +1081,7 @@ test("map popups fit a narrow preview with an enlarged font", async ({ map, app 
   await expect(openDetail).toBeInViewport();
   await map.locator("#mobile-sheet-close").click();
 
+  await map.locator("#preview-search-toggle").click();
   await search.fill(observer);
   await results.getByRole("button", { name: new RegExp(observer) }).click();
   const observerCard = map.locator("#mobile-sheet .observer-popup-card");

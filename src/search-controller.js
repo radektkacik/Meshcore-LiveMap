@@ -230,6 +230,7 @@ export function createSearchController({
       }
     });
     const dismissOutsideSearch = (event) => {
+      if (preview && event.target.closest("#preview-search-toggle[aria-expanded='true']")) return;
       if (!searchBox.contains(event.target)) hideResults();
     };
     document.addEventListener("click", dismissOutsideSearch);

@@ -26,13 +26,25 @@ test("mobile map and touch controls", async ({ map }, info) => {
 
   await capture("map");
   let right = 0;
-  for (const selector of ["#hud-toggle", "#preview-topbar input", "#preview-status-toggle", "#settings-toggle"]) {
+  for (const selector of ["#hud-toggle", "#preview-search-toggle", "#preview-status-toggle", "#settings-toggle"]) {
     const control = map.locator(selector);
     await expect(control).toBeInViewport({ ratio: 1 });
     const box = await control.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(right);
     right = box.x + box.width;
   }
+  const searchToggle = map.locator("#preview-search-toggle");
+  const search = map.locator("#node-search");
+  await expect(search).toBeHidden();
+  await searchToggle.tap();
+  await expect(search).toBeFocused();
+  await expect(map.locator("#preview-search-dot")).toBeHidden();
+  await search.fill("Test Alfa");
+  await expect(map.locator("#search-results")).toContainText("Test Alfa");
+  await capture("search");
+  await search.fill("");
+  await map.locator("#map").tap({ position: { x: 10, y: 210 } });
+  await expect(search).toBeHidden();
   await map.locator("#hud-toggle").tap();
   await expect(map.locator("#hud")).toBeInViewport({ ratio: 1 });
   await capture("menu");
