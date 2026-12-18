@@ -6,6 +6,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Produkce 2026-12-18
 
+- `20261218T083054Z` – frontend `20261218-0830-fa65134` bez restartu. Mobilní menu pod logem, rychlé volby v záhlaví. V mobilní emulaci Chromia 384 × 720 ověřena mezera 6 px pod logem a načtení OSM. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261218T083054Z`.
+
 - `20261218T081932Z` – frontend `20261218-0819-845bd84` bez restartu. Výchozí OpenStreetMap a oprava mobilního menu. Chromium v emulaci 384 × 720 ověřilo načtené dlaždice, Export vedle Pokrytí a mezeru 7,56 px nad atribucí. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261218T081932Z`.
 
 ### Produkce 2026-12-17
@@ -25,6 +27,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
 
 ### Beta 2026-12-18
+
+- `20261218T083031Z` – frontend `20261218-0830-fa65134` bez restartu. Mobilní menu pod logem, rychlé volby v záhlaví. V mobilní emulaci Chromia 384 × 720 ověřena mezera 6 px pod logem a načtení OSM. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261218T083031Z`.
 
 - `20261218T081912Z` – frontend `20261218-0819-845bd84` bez restartu. Výchozí OpenStreetMap a oprava mobilního menu. Chromium v emulaci 384 × 720 ověřilo načtené dlaždice, Export vedle Pokrytí a mezeru 7,56 px nad atribucí. Health `ok`, MQTT připojeno. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261218T081912Z`.
 
