@@ -36,14 +36,14 @@ test("persisted keys remain stable for shared beta and production storage", () =
 });
 
 test("old, removed and unknown stored layer values fall back safely", () => {
-  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "winter");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "dark" }), "winter");
-  assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=versatiles"), beta: true }), "winter");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "unknown", theme: "dark" }), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "light" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "versatiles", theme: "dark" }), "osm");
+  assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=versatiles"), beta: true }), "osm");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "unknown", theme: "dark" }), "osm");
   assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: false, theme: "light" }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "winter", beta: true, theme: "light" }), "winter");
   assert.equal(resolveInitialBaseLayer({ storedBase: "vector", beta: false, theme: "light" }), "vector");
-  assert.equal(resolveInitialBaseLayer({ storedBase: "osm" }), "winter");
+  assert.equal(resolveInitialBaseLayer({ storedBase: "osm" }), "osm");
   assert.equal(resolveInitialBaseLayer({ storedBase: "osm", explicit: true }), "osm");
   assert.equal(resolveInitialBaseLayer({ params: new URLSearchParams("base=osm"), storedBase: "winter" }), "osm");
 });

@@ -222,6 +222,14 @@ export function createPreviewShell({
     statusSlot.addEventListener("toggle", (event) => {
       if (event.newState === "open") markStatusSeen();
     });
+    // Tile credits can wrap after a base layer, font or viewport change.
+    const credits = doc.querySelector("#map .leaflet-control-attribution");
+    if (credits) {
+      const observer = new ResizeObserver(() => {
+        doc.documentElement.style.setProperty("--preview-credits-height", `${credits.offsetHeight}px`);
+      });
+      observer.observe(credits);
+    }
     topbar.hidden = false;
     timeline.hidden = false;
     doc.documentElement.dataset.preview = "2";

@@ -66,7 +66,7 @@ test("preview=0 overrides a stored preview choice without changing it", async ({
   await expect(map.locator("#preview-mode-select")).toHaveValue("classic");
 });
 
-test("winter map is the default base layer and manual choices stay persisted", async ({ map }) => {
+test("OSM is the default base layer and manual choices stay persisted", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({
     json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#f4f6f7" } }] },
@@ -76,15 +76,15 @@ test("winter map is the default base layer and manual choices stay persisted", a
     localStorage.removeItem("meshcoreBaseLayerExplicit");
   });
   await map.goto(base + "?anim=canvas");
-  await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
-  await expect(map.locator("#winter-layer-options")).toBeVisible();
-  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBeNull();
-  await map.locator('[data-layer="osm"]').click();
   await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
-  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBe("osm");
+  await expect(map.locator("#winter-layer-options")).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBeNull();
+  await map.locator('[data-layer="winter"]').click();
+  await expect(map.locator("#winter-layer-options")).toBeVisible();
+  await expect.poll(() => map.evaluate(() => localStorage.getItem("meshcoreBaseLayer"))).toBe("winter");
   expect(await map.evaluate(() => localStorage.getItem("meshcoreBaseLayerExplicit"))).toBe("1");
   await map.reload();
-  await expect(map.locator('[data-layer="osm"]')).toHaveClass(/active/);
+  await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
 });
 
 test("legacy stored settings from older builds load cleanly in Preview", async ({ map }) => {
@@ -782,7 +782,8 @@ test("preview keeps the open node list and filter when the viewport changes", as
   await expect(map.locator("#node-list-role")).toHaveValue("repeater");
   const sheetBox = await panel.boundingBox();
   expect(sheetBox.width).toBeGreaterThan(350);
-  expect(sheetBox.y + sheetBox.height).toBeCloseTo(836);
+  const credits = await map.locator(".leaflet-control-attribution").boundingBox();
+  expect(sheetBox.y + sheetBox.height).toBeLessThanOrEqual(credits.y - 7);
 
   await map.setViewportSize({ width: 1440, height: 900 });
   await expect(panel).toBeVisible();
@@ -842,6 +843,29 @@ test("preview node detail fits the viewport and its panels scroll", async ({ map
   await map.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await map.mouse.wheel(0, 240);
   await expect.poll(() => panels.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
+test("mobile menu leaves room for wrapped map credits and pairs coverage with export", async ({ map }) => {
+  await map.setViewportSize({ width: 384, height: 720 });
+  await map.goto(map.url().split("?")[0] + "?preview=2&base=osm");
+  await map.locator("#hud-toggle").click();
+  const hud = map.locator("#hud");
+  await expect(hud).toBeVisible();
+  const coverage = await map.locator("#coverage-toggle").boundingBox();
+  const download = await map.locator("#export-toggle").boundingBox();
+  expect(coverage.y).toBe(download.y);
+  expect(coverage.x + coverage.width).toBeLessThan(download.x);
+  const credits = map.locator(".leaflet-control-attribution");
+  await credits.evaluate(el => el.append(" © OpenFreeMap © OpenMapTiles Data © OpenStreetMap contributors · Mapzen Terrain Tiles / AWS"));
+  for (const width of [384, 320]) {
+    await map.setViewportSize({ width, height: 720 });
+    await expect.poll(async () => {
+      const box = await hud.boundingBox();
+      return (await credits.boundingBox()).y - box.y - box.height;
+    }).toBeGreaterThanOrEqual(7);
+  }
+  await hud.locator(".hud-body").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(hud.locator(".preview-layer-section > summary").last()).toBeInViewport();
 });
 
 test("mobile preview switches bottom panels and keeps tools reachable in dark mode", async ({ map, app }) => {

@@ -672,7 +672,7 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
     --preview-topbar-height: 44px;
     --preview-mobile-tools-top: calc(var(--preview-topbar-height) + 6px);
     --preview-mobile-content-top: calc(var(--preview-mobile-tools-top) + var(--preview-topbar-height) + 2 * var(--preview-gap));
-    --preview-mobile-bottom: calc(var(--preview-gap) + env(safe-area-inset-bottom));
+    --preview-mobile-bottom: calc(var(--preview-gap) + env(safe-area-inset-bottom) + var(--preview-credits-height, 0px));
     --preview-sheet-height: min(64dvh, calc(100dvh - var(--preview-mobile-content-top) - var(--preview-mobile-bottom)));
   }
 
@@ -698,6 +698,7 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
 
   html[data-preview="2"] .metrics .metric-link { min-height: 44px; }
   html[data-preview="2"] .hud .map-actions > button { min-height: 44px; }
+  html[data-preview="2"] .hud .map-actions > #export-toggle { grid-column: auto; }
 
   html[data-preview="2"]:has(#activity-panel:not([hidden]), #preview-context:not([hidden])) .hud {
     visibility: hidden;
@@ -737,6 +738,6 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
   html[data-preview="2"] .map-status,
   html[data-preview="2"] .packet-focus-bar { top: var(--preview-mobile-content-top); }
   html[data-preview="2"] .stats-panel { max-height: var(--preview-sheet-height); }
-  html[data-preview="2"] .leaflet-bottom { bottom: var(--preview-mobile-bottom); }
+  html[data-preview="2"] .leaflet-bottom { bottom: env(safe-area-inset-bottom); }
   html[data-preview="2"] :is(.coverage-dialog, .los-dialog)[open] { bottom: var(--preview-mobile-bottom); max-height: var(--preview-sheet-height); }
 }

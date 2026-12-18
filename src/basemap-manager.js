@@ -62,20 +62,13 @@ export function resolveInitialBaseLayer({
   storedBase = null,
   beta = false,
   theme = "light",
-  explicit = false,
 } = {}) {
   const styles = vectorStyles();
   const keys = ["osm", ...Object.keys(styles), "topo", "sat", "dark"];
   const requested = params?.get?.("base");
   const initial = keys.includes(requested) ? requested : storedBase;
-  // Older builds auto-saved the OSM default before explicit choices were
-  // marked. Treat that legacy value as "not chosen" so 2.0 starts on the
-  // winter base map; an explicit ?base=osm always wins.
-  const legacyAutoOsm = !explicit && storedBase === "osm" && !keys.includes(requested);
-  if (!legacyAutoOsm && keys.includes(initial)) {
-    return initial === "dark" && theme !== "dark" ? "winter" : initial;
-  }
-  return "winter";
+  if (!keys.includes(initial) || (initial === "dark" && theme !== "dark")) return "osm";
+  return initial;
 }
 
 async function defaultLoadMapLibreLayer() {
@@ -159,7 +152,6 @@ export function createBasemapManager({
     storedBase: settingsStore.get(storageKeys.baseLayer),
     beta,
     theme: getTheme(),
-    explicit: settingsStore.get(storageKeys.baseLayerExplicit) === "1",
   });
   let winterOptions = resolveWinterLayerOptions({
     storedRelief: settingsStore.get(storageKeys.winterRelief),
