@@ -60,8 +60,7 @@ test("watched nodes, attention overview and watched filters survive reload", asy
 
   const attentionCount = map.locator("#attention-count");
   await expect(map.locator("#attention-toggle")).toContainText("Upozornění");
-  await expect(attentionCount).toBeVisible();
-  await expect(attentionCount).toHaveText("2");
+  await expect(attentionCount).toBeHidden();
   await expect(map.locator("#attention-new-dot")).toBeVisible();
   await expect(map.locator("#watched-only-new-dot")).toBeVisible();
   await map.locator("#attention-toggle").click();
@@ -90,6 +89,8 @@ test("watched nodes, attention overview and watched filters survive reload", asy
   await expect(watchButton).toHaveAttribute("aria-pressed", "true");
   await expect(detail.locator(".node-watch-dot")).toBeHidden();
   await expect(map.locator("#watched-only-new-dot")).toBeHidden();
+  await expect(attentionCount).toBeVisible();
+  await expect(attentionCount).toHaveText("1");
   await expect.poll(() => map.evaluate(key => JSON.parse(localStorage.getItem("meshcoreWatchedNodes") || "[]").includes(key), A)).toBe(true);
   expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeWatchSeen"))).toBe("1");
   await detail.locator(".node-detail-close").click();
@@ -117,7 +118,7 @@ test("watched nodes, attention overview and watched filters survive reload", asy
   await map.reload();
   await expect(map.locator("#packet-rate")).toHaveText("123");
   await expect(map.locator("#watched-only-toggle")).toBeChecked();
-  await expect(map.locator("#attention-count")).toHaveText("2");
+  await expect(map.locator("#attention-count")).toHaveText("1");
   expect(await map.evaluate(key => JSON.parse(localStorage.getItem("meshcoreWatchedNodes") || "[]").includes(key), A)).toBe(true);
   expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeWatchSeen"))).toBe("1");
 });
@@ -128,9 +129,10 @@ test("firmware changes appear in the attention overview", async ({ map, app }) =
   }, { key: A });
   await map.route("**/beta/api/nodes*", route => route.fulfill({ json: { nodes: attentionNodes } }));
   await map.goto(app.origin + "/beta/?preview=2&anim=canvas");
-  await expect(map.locator("#attention-count")).toHaveText("2");
+  await expect(map.locator("#attention-count")).toBeHidden();
   await map.locator("#attention-toggle").click();
   await expect(map.locator("#attention-dialog")).toContainText("Změna firmware: v1.0.0 → v2.0.0");
+  await expect(map.locator("#attention-dialog")).toContainText("Vyžaduje pozornost: 2");
   const stored = await map.evaluate(() => JSON.parse(localStorage.getItem("meshcoreNodeFirmwareChanges") || "{}"));
   expect(Object.values(stored)[0].to).toBe("v2.0.0");
 });

@@ -96,7 +96,9 @@ export function createAttentionController({
 
   function updateButton() {
     if (!elements.attentionToggle) return;
-    const count = overview.counts.flagged;
+    // The persistent badge is only for nodes the user explicitly watches.
+    // The full overview remains available after opening the dialog.
+    const count = overview.watchedEntries.filter((entry) => entry.reasons.length).length;
     if (elements.attentionToggleLabel) elements.attentionToggleLabel.textContent = t("attention.button");
     if (elements.attentionCount) {
       elements.attentionCount.hidden = count === 0;
