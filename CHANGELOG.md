@@ -3,6 +3,15 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-19 — Hlídané nody, Upozornění a živá URL
+- Prostředí: produkce i beta
+- Build: 20261219-1931-3bd7240
+- Beta build: 20261219-1930-3bd7240
+
+- V detailu a popupu nodu lze nod označit hvězdičkou jako hlídaný; stav se ukládá v prohlížeči. Přibyl filtr **Jen hlídané nody** na mapě a volba **Pouze hlídané** v seznamu nodů.
+- Tlačítko **Upozornění** otevírá přehled nodů vyžadujících pozornost: kritická či nízká baterie, stará telemetrie, brownout nebo neočekávaný restart, výrazný pokles aktivity, dlouhá neaktivita a změna firmware. Hlídané nody jsou nahoře; kliknutím se otevře detail.
+- Adresní řádek se průběžně aktualizuje podle aktuálního pohledu: mapa, filtry, podklad, časové okno, režim Mapa aktivity, hledání, vybraný nod či paket a filtr hlídaných nodů. Po obnovení i při navigaci zpět/vpřed se stav obnoví; parametry LOS, galerie a rendereru zůstávají zachované.
+
 ## 2026-12-19 — Hledání v lupě
 - Prostředí: produkce i beta
 - Build: 20261219-1701-25a885f
