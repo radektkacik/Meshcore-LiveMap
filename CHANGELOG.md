@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-19 — CzHealth telemetrie v detailu nodu
+- Prostředí: produkce i beta
+- Build: 20261219-1422-fe7392b
+- Beta build: 20261219-1421-fe7392b
+
+- Detail nodu s CzHealth telemetrií nabízí odkaz přímo na jeho profil v CzHealth. Novinku označí zelená tečka na odkazu a na tlačítku **Otevřít detail**; po prvním použití se skryje a volba se uloží v prohlížeči.
+
 ## 2026-12-18 — Mobilní vyhledávání
 - Prostředí: produkce i beta
 - Build: 20261218-0902-5166bb4
