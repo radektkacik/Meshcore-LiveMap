@@ -19,6 +19,47 @@ function gate() {
   return { wait, release };
 }
 
+test("CzHealth telemetry link uses the node prefix and its notice hides after use", async ({ map }) => {
+  await openNode(map);
+  const link = map.locator(".node-czhealth-link");
+  await expect(link).toHaveAttribute("href", "https://tools.meshcore.cz/czhealth#aa11aa11aa11aa11");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noreferrer");
+  const dot = link.locator(".node-czhealth-dot");
+  await expect(dot).toBeVisible();
+  await link.evaluate((element) => {
+    element.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    element.click();
+  });
+  await expect(dot).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeCzHealthSeen"))).toBe("1");
+  await closeNode(map);
+  await openNode(map, "Test Beta");
+  await expect(map.locator(".node-czhealth-link")).toHaveCount(0);
+  await closeNode(map);
+  await map.reload();
+  await openNode(map);
+  await expect(map.locator(".node-czhealth-link .node-czhealth-dot")).toBeHidden();
+});
+
+test("CzHealth notice marks the compact node detail opener", async ({ map }) => {
+  await map.locator("#node-search").fill("Test Alfa");
+  await map.locator("#search-results").getByText("Test Alfa", { exact: true }).click();
+  const openDetail = map.locator(".node-popup .node-detail-open");
+  await expect(openDetail).toBeVisible();
+  await expect(openDetail.locator(".node-czhealth-opener-dot")).toBeVisible();
+  await openDetail.click();
+  const detail = map.getByRole("dialog", { name: "Test Alfa" });
+  await expect(detail).toBeVisible();
+  await expect(detail.locator(".node-czhealth-link .node-czhealth-dot")).toBeVisible();
+  await detail.locator(".node-czhealth-link").evaluate((element) => {
+    element.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    element.click();
+  });
+  await expect(detail.locator(".node-czhealth-link .node-czhealth-dot")).toBeHidden();
+  expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeCzHealthSeen"))).toBe("1");
+});
+
 test("late telemetry cannot replace a newer period", async ({ map }) => {
   const first = gate();
   await map.route("**/api/node-health?*", async route => {

@@ -76,6 +76,7 @@ import { createHistoryPlaybackController } from "./history-playback-controller.j
 import {
   isNewNode,
   isNodeRoleAllowed,
+  nodeCzHealthUrl,
   nodeLastActivity,
   nodeMetric,
   rankNodeTiers,
@@ -1393,6 +1394,11 @@ function bindNodeNeighborLinks(root) {
 function setupNodePopup(popup, node) {
   const root = popup.getElement();
   if (!root) return;
+  const czHealthDots = [...root.querySelectorAll(".node-czhealth-dot, .node-czhealth-opener-dot")];
+  if (czHealthDots.length) {
+    const markCzHealthSeen = registerFeatureNotice("meshcoreNodeCzHealthSeen", ...czHealthDots);
+    root.querySelector(".node-czhealth-link")?.addEventListener("click", markCzHealthSeen);
+  }
   const qrButton = root.querySelector(".node-qr-toggle");
   const profileQrButton = root.querySelector(".node-profile-qr-toggle");
   const routeButton = root.querySelector(".node-route-show");
@@ -1944,8 +1950,9 @@ function archiveFilterButtonHtml(node) {
   return `<button class="node-archive-filter${active ? " active" : ""}" type="button">${active ? t("archive.clearFilter") : t("archive.showNodeRoutes")}</button>`;
 }
 
-function nodeActionButtons(node, { close = false } = {}) {
+function nodeActionButtons(node, { close = false, showCzHealth = false } = {}) {
   if (!node.public_key) return "";
+  const czHealthUrl = showCzHealth ? nodeCzHealthUrl(node) : null;
   return `
     <div class="node-popup-actions">
       <button class="node-link-copy" type="button">${t("node.copyLink")}</button>
@@ -1953,6 +1960,7 @@ function nodeActionButtons(node, { close = false } = {}) {
       ${/^[0-9a-f]{64}$/i.test(node.public_key) ? `<button class="node-qr-toggle" type="button">${t("node.showQr")}</button>` : ""}
       ${/^[0-9a-f]{64}$/i.test(node.public_key) ? `<button class="node-profile-qr-toggle" type="button">${t("node.showProfileQr")}</button>` : ""}
       ${/^[0-9a-f]{64}$/i.test(node.public_key) ? `<a class="node-analyzer-link" href="https://analyzer.meshcore.cz/#/nodes/${encodeURIComponent(node.public_key.toLowerCase())}" target="_blank" rel="noreferrer">${t("node.openAnalyzer")}</a>` : ""}
+      ${czHealthUrl ? `<a class="node-analyzer-link node-czhealth-link settings-new-dot-anchor" href="${escapeHtml(czHealthUrl)}" target="_blank" rel="noreferrer">${t("node.openCzHealth")}<span class="node-czhealth-dot settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></a>` : ""}
       ${close ? `<button class="node-popup-close popup-close-button" type="button">${t("common.close")}</button>` : ""}
     </div>
   `;
@@ -2032,7 +2040,7 @@ function nodePopupContent(node, active) {
     ${nodeNeighbors(node)}
     ${nodeHistory(node)}
     ${node.public_key ? `<div class="node-public-key"><div><span>${t("node.publicKey")}</span><button class="node-key-copy" type="button">${t("common.copy")}</button></div><code>${escapeHtml(node.public_key)}</code></div>` : ""}
-    ${nodeActionButtons(node, { close: true })}
+    ${nodeActionButtons(node, { close: true, showCzHealth: true })}
   `;
 }
 
@@ -2206,6 +2214,7 @@ function nodeNetworkDetails(node) {
 }
 
 function compactNodePopupContent(node, active) {
+  const hasCzHealth = Boolean(nodeCzHealthUrl(node));
   return `
     <header>
       <div class="node-header-main">
@@ -2226,7 +2235,7 @@ function compactNodePopupContent(node, active) {
     ${nodeCompactPublicKey(node)}
     ${nodeActionButtons(node)}
     <div class="node-compact-actions">
-      <button class="node-detail-open" type="button">${t("nodeDetail.open")}</button>
+      <button class="node-detail-open${hasCzHealth ? " settings-new-dot-anchor" : ""}" type="button">${t("nodeDetail.open")}${hasCzHealth ? `<span class="node-czhealth-opener-dot settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>` : ""}</button>
     </div>
   `;
 }

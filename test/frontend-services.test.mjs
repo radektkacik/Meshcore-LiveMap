@@ -37,6 +37,27 @@ test("existing preferences and seen notices survive reload, including a shared p
   assert.equal(reloaded.hidden, true);
 });
 
+test("a notice key registered for dynamically rendered controls hides all its dots", () => {
+  const saved = new Map();
+  const store = createSettings({
+    getItem: (key) => saved.get(key),
+    setItem: (key, value) => saved.set(key, value),
+  });
+  const register = createFeatureNotices(store);
+  const opener = {}, link = {};
+  register("dynamic-notice", opener);
+  const markSeen = register("dynamic-notice", link);
+  assert.equal(opener.hidden, false);
+  assert.equal(link.hidden, false);
+  markSeen();
+  assert.equal(opener.hidden, true);
+  assert.equal(link.hidden, true);
+  assert.equal(saved.get("dynamic-notice"), "1");
+  const reloaded = {};
+  register("dynamic-notice", reloaded);
+  assert.equal(reloaded.hidden, true);
+});
+
 test("unavailable browser storage does not prevent using settings and notices", () => {
   const blocked = () => { throw new Error("storage disabled"); };
   for (const storage of [null, { getItem: blocked, setItem: blocked, removeItem: blocked }]) {

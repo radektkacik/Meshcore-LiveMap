@@ -4,6 +4,12 @@ export function validCoords(lat, lon) {
   return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0);
 }
 
+export function nodeCzHealthUrl(node) {
+  const key = String(node?.public_key || "").toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(key) || !node?.health || typeof node.health !== "object") return null;
+  return `https://tools.meshcore.cz/czhealth#${key.slice(0, 16)}`;
+}
+
 export function nodeMetric(node, field) {
   const longTerm = node[`long_term_${field}`];
   return longTerm == null ? node[field] : longTerm;

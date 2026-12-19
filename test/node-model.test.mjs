@@ -5,6 +5,7 @@ import {
   isNewNode,
   isNodeActive,
   isNodeRoleAllowed,
+  nodeCzHealthUrl,
   nodeLastActivity,
   nodeMatchesQuery,
   parseNodeQuery,
@@ -16,6 +17,18 @@ import {
 
 const now = Date.UTC(2026, 8, 8, 12);
 const hour = 60 * 60 * 1000;
+
+test("CzHealth URL uses the public key prefix only for telemetry nodes", () => {
+  const key = "AA11".repeat(16);
+  assert.equal(
+    nodeCzHealthUrl({ public_key: key, health: { batteryMv: 4100 } }),
+    "https://tools.meshcore.cz/czhealth#aa11aa11aa11aa11",
+  );
+  assert.equal(nodeCzHealthUrl({ public_key: key, health: {} }), "https://tools.meshcore.cz/czhealth#aa11aa11aa11aa11");
+  assert.equal(nodeCzHealthUrl({ public_key: key }), null);
+  assert.equal(nodeCzHealthUrl({ public_key: "AA11", health: {} }), null);
+  assert.equal(nodeCzHealthUrl(null), null);
+});
 
 test("node activity uses the newest valid activity timestamp", () => {
   const node = {
