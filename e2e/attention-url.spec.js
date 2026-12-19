@@ -59,6 +59,7 @@ test("watched nodes, attention overview and watched filters survive reload", asy
   await expect(map.locator("#packet-rate")).toHaveText("123");
 
   const attentionCount = map.locator("#attention-count");
+  await expect(map.locator("#attention-toggle")).toContainText("Upozornění");
   await expect(attentionCount).toBeVisible();
   await expect(attentionCount).toHaveText("2");
   await expect(map.locator("#attention-new-dot")).toBeVisible();
@@ -67,6 +68,7 @@ test("watched nodes, attention overview and watched filters survive reload", asy
 
   const dialog = map.locator("#attention-dialog");
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#attention-title")).toHaveText("Upozornění");
   await expect(dialog).toContainText("Vyžaduje pozornost");
   await expect(dialog.locator(".attention-row").filter({ hasText: "Watch Me" })).toContainText("Kritická baterie");
   await expect(dialog.locator(".attention-row").filter({ hasText: "Watch Me" })).toContainText("Pokles napájení");
