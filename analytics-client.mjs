@@ -48,6 +48,6 @@ export function createAnalyticsClient(path) {
     worker.postMessage({ id, method, args });
     return job.promise;
   }
-  return Object.fromEntries(["querySince", "overview", "networkHealth", "nodeActivity", "linkAnalytics"]
+  return Object.fromEntries(["querySince", "overview", "networkHealth", "nodeActivity"]
     .map(method => [method, (...args) => run(method, args)]));
 }

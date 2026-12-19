@@ -370,8 +370,8 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
   krokem, rychlostí, posuvníkem a porovnáním proti předchozímu oknu.
 - **Analytika:** Přehled sítě (`/api/network-overview`), Zdraví sítě
   (`/api/network-health` – spojitost spojů, mezery v pozorování, neobvyklé změny SNR nebo
-  aktivity s doloženým výpočtem), aktivita nodu v archivu
-  (`/api/node-activity`) a Link Analytics u sousedů (`/api/link-analytics`).
+  aktivity s doloženým výpočtem) a aktivita nodu v archivu
+  (`/api/node-activity`).
 - **Mapa aktivity:** režimy Provoz, Nody, Observeři, Spoje (hustota spojů),
   SNR, Telemetrie a Růst sítě. Data jsou za 24 h z archivu, nodů, observerů a
   sítě. Mapa vybírá až 1 000 spojů podle provozu nebo počtu měření TRACE.

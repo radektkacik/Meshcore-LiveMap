@@ -103,7 +103,7 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 | Detail trasy | Leaflet popup | stejný pravý kontextový panel |
 | Časové okno | nastavení HUD | levý panel, nastavení zůstává dostupné |
 | Aktivita | plovoucí panel | pravý panel s volbami Trasy na mapě, Historie a Kanály |
-| Analytika | samostatné sekce | Přehled sítě, Zdraví sítě, aktivita nodu, Link Analytics, mapa aktivity |
+| Analytika | samostatné sekce | Přehled sítě, Zdraví sítě, aktivita nodu, mapa aktivity |
 | Export | skrytý | dialog s časovým rozsahem, filtry, CSV/JSON/GeoJSON a Síťovým reportem |
 | Volba rozhraní | jen URL `?preview=2` | 2.0 výchozí; v Nastavení volba 2.0 / Původní rozhraní, `?preview=0` a `?preview=2` pro jednorázové přepnutí |
 

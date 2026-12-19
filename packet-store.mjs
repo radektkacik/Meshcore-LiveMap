@@ -22,27 +22,6 @@ function safeArray(text) {
   }
 }
 
-export function summarizeSnrSamples(values) {
-  const samples = (values || []).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-  if (!samples.length) {
-    return { samples: 0, median: null, variance: null, stdDev: null, mean: null, min: null, max: null };
-  }
-  const count = samples.length;
-  const mean = samples.reduce((sum, value) => sum + value, 0) / count;
-  const middle = Math.floor(count / 2);
-  const median = count % 2 ? samples[middle] : (samples[middle - 1] + samples[middle]) / 2;
-  const variance = samples.reduce((sum, value) => sum + (value - mean) ** 2, 0) / count;
-  return {
-    samples: count,
-    median,
-    variance,
-    stdDev: Math.sqrt(variance),
-    mean,
-    min: samples[0],
-    max: samples.at(-1),
-  };
-}
-
 export function createNeighborQuery(db) {
   const neighborRoutes = db.prepare(`
     SELECT resolved_path, observed_at FROM packet_routes
@@ -255,15 +234,6 @@ export function createPacketStore(dbPath, {
     WHERE observed_at >= ? AND observed_at <= ?
       AND UPPER(resolved_path) LIKE ?
   `);
-  const selectLinkRows = db.prepare(`
-    SELECT hash, observed_at, payload_type, path_hash_bytes, resolved_path,
-      CASE WHEN payload_type = 9 THEN decoded_json END AS decoded_json
-    FROM packet_routes
-    WHERE observed_at >= ? AND observed_at <= ?
-      AND UPPER(resolved_path) LIKE ?
-      AND UPPER(resolved_path) LIKE ?
-    ORDER BY observed_at ASC
-  `);
   const nodeActivityAdverts = db.prepare(`
     SELECT COUNT(*) AS adverts
     FROM packet_routes
@@ -377,47 +347,6 @@ export function createPacketStore(dbPath, {
       const duration = Date.now() - startedAt;
       if (duration > 250) console.warn(`Slow DB querySince ${rows.length} rows ${duration} ms`);
       return rows;
-    },
-    linkAnalytics: (fromKey, toKey, sinceMs, untilMs = Date.now()) => {
-      const from = String(fromKey || "").toUpperCase();
-      const to = String(toKey || "").toUpperCase();
-      if (!/^[0-9A-F]{64}$/.test(from) || !/^[0-9A-F]{64}$/.test(to) || from === to) return null;
-      const since = Math.floor(sinceMs);
-      const until = Math.floor(untilMs);
-      let forward = 0;
-      let backward = 0;
-      let observations = 0;
-      let firstAt = null;
-      let lastAt = null;
-      const hashes = new Set();
-      const snrValues = [];
-      for (const row of selectLinkRows.iterate(since, until, `%${from}%`, `%${to}%`)) {
-        const path = safeArray(row.resolved_path).map((hop) => String(hop || "").toUpperCase());
-        const samples = traceSamples(row);
-        for (let index = 0; index + 1 < path.length; index += 1) {
-          const left = path[index];
-          const right = path[index + 1];
-          if (left === from && right === to) forward += 1;
-          else if (left === to && right === from) backward += 1;
-          else continue;
-          observations += 1;
-          if (row.hash) hashes.add(row.hash);
-          if (Number.isFinite(samples[index + 1])) snrValues.push(samples[index + 1]);
-          const observedAt = Number(row.observed_at);
-          if (Number.isFinite(observedAt)) {
-            firstAt = firstAt == null ? observedAt : Math.min(firstAt, observedAt);
-            lastAt = lastAt == null ? observedAt : Math.max(lastAt, observedAt);
-          }
-        }
-      }
-      return {
-        observations,
-        uniqueHashes: hashes.size,
-        directions: { forward, backward },
-        snr: summarizeSnrSamples(snrValues),
-        firstAt,
-        lastAt,
-      };
     },
     nodeActivity: (publicKey, sinceMs, untilMs = Date.now()) => {
       const key = String(publicKey || "").toUpperCase();

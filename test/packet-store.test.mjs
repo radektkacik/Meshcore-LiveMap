@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createPacketStore, summarizeSnrSamples } from "../packet-store.mjs";
+import { createPacketStore } from "../packet-store.mjs";
 
 function row(overrides = {}) {
   return {
@@ -105,56 +105,6 @@ test("packet store aggregates per-node activity over a time window", () => {
     });
     assert.equal(store.nodeActivity("short", 0, 5_000), null);
     assert.equal(store.nodeActivity(other, 1_500, 3_500).observations, 2);
-  } finally {
-    store.close();
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test("packet store summarizes SNR samples and directional link analytics", () => {
-  assert.deepEqual(summarizeSnrSamples([4, 6, 8]), {
-    samples: 3,
-    median: 6,
-    variance: 8 / 3,
-    stdDev: Math.sqrt(8 / 3),
-    mean: 6,
-    min: 4,
-    max: 8,
-  });
-  assert.equal(summarizeSnrSamples([]).median, null);
-
-  const directory = mkdtempSync(join(tmpdir(), "meshcore-packets-"));
-  const store = createPacketStore(join(directory, "packets.sqlite"), { retentionMs: 60_000 });
-  const a = "a".repeat(64);
-  const b = "b".repeat(64);
-  const c = "c".repeat(64);
-  const path = (...keys) => JSON.stringify(keys.map((key) => key.toUpperCase()));
-  try {
-    store.record([
-      row({ hash: "h1", observer_id: "o1", observed_at: 2_000, snr: 77, payload_type: 9, decoded_json: JSON.stringify({ snrValues: [null, 4, 3] }), resolved_path: path(a, b, c) }),
-      row({ hash: "h2", observer_id: "o2", observed_at: 3_000, snr: 77, payload_type: 9, decoded_json: JSON.stringify({ snrValues: [null, 2, 6] }), resolved_path: path(c, b, a) }),
-      row({ hash: "h3", observer_id: "o1", observed_at: 4_000, snr: 8, resolved_path: path(a, c, b) }),
-      row({ hash: "h4", observer_id: "o1", observed_at: 5_000, payload_type: 9, decoded_json: '{"snrValues":[null,8]}', resolved_path: path(a, b) }),
-      row({ hash: "old", observer_id: "o1", observed_at: 500, snr: 1, resolved_path: path(a, b) }),
-    ]);
-    assert.deepEqual(store.linkAnalytics(a, b, 1_500, 5_500), {
-      observations: 3,
-      uniqueHashes: 3,
-      directions: { forward: 2, backward: 1 },
-      snr: {
-        samples: 3,
-        median: 6,
-        variance: 8 / 3,
-        stdDev: Math.sqrt(8 / 3),
-        mean: 6,
-        min: 4,
-        max: 8,
-      },
-      firstAt: 2_000,
-      lastAt: 5_000,
-    });
-    assert.equal(store.linkAnalytics(a, a, 0, 6_000), null);
-    assert.equal(store.linkAnalytics("short", b, 0, 6_000), null);
   } finally {
     store.close();
     rmSync(directory, { recursive: true, force: true });
@@ -439,7 +389,6 @@ test("2.1 measures only TRACE hops, limits after ordering and excludes unavailab
     assert.equal(result.links[0].continuity,1);
     assert.equal(result.links[0].snr.avg,-8);
     assert.equal(result.links[0].snr.samples,1);
-    assert.equal(store.linkAnalytics(b,c,0,5000).snr.median,2);
     assert.equal(store.networkHealth(0,5000,{sizes:[1,3], minObservations:1}).summary.links,0);
     assert.equal(store.overview(0,3000).total,0);
     assert.equal(store.overview(3000,5000).total,3);

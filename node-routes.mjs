@@ -169,39 +169,6 @@ export function createNodeRoutes(runtime, enforceReadRate) {
       return sendJson(response, 200, rankings[period]);
     },
 
-    async "/api/link-analytics"(request, response, url) {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        methodNotAllowed(response, "GET");
-        return;
-      }
-      if (!enforceReadRate(request, response, checkNodeHistory)) return;
-      const from = String(url.searchParams.get("from") || "").toLowerCase();
-      const to = String(url.searchParams.get("to") || "").toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(from) || !/^[0-9a-f]{64}$/.test(to) || from === to) {
-        sendJson(response, 400, { error: "Neplatná dvojice uzlů." });
-        return;
-      }
-      const daysParam = Number(url.searchParams.get("days") || 7);
-      const days = Number.isFinite(daysParam) ? Math.min(30, Math.max(1, Math.round(daysParam))) : 7;
-      const now = Date.now();
-      const since = now - days * 86_400_000;
-      const link = await (runtime.analytics ?? packetStore).linkAnalytics(from, to, since, now);
-      if (!link) {
-        sendJson(response, 400, { error: "Neplatná dvojice uzlů." });
-        return;
-      }
-      sendJson(response, 200, {
-        from,
-        to,
-        days,
-        since,
-        until: now,
-        oldest: packetStore.oldest() ?? null,
-        ...link,
-      });
-      return;
-    },
-
     async "/api/node-activity"(request, response, url) {
       if (request.method !== "GET" && request.method !== "HEAD") {
         methodNotAllowed(response, "GET");
