@@ -10,7 +10,7 @@ async function openNode(map, name = "Test Alfa") {
 async function closeNode(map) {
   await map.locator("#node-detail-page .node-detail-close").click();
   await expect(map.locator("#node-detail-page")).toBeHidden();
-  await expect(map).toHaveURL(/\/beta\/\?anim=/);
+  await expect.poll(() => new URL(map.url()).pathname).toBe("/beta/");
 }
 
 function gate() {

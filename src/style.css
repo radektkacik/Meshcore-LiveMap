@@ -7,6 +7,7 @@
 @import "./styles/statistics.css";
 @import "./styles/node-list.css";
 @import "./styles/leaflet-controls.css";
+@import "./styles/attention.css";
 @import "./styles/node-detail.css";
 @import "./styles/node-stack.css";
 @import "./styles/packet-popups.css";

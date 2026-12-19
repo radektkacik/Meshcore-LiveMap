@@ -1,8 +1,8 @@
-import { createActivityMapLayer } from "./activity-map-layer.js";
+import { ACTIVITY_MAP_MODES, createActivityMapLayer } from "./activity-map-layer.js";
 import { registerFeatureNotice } from "./feature-notices.js";
 import { formatNumber, t } from "./i18n.js";
 
-export function createActivityMapController({ L, map, state, observerPosition, observerHealth, nowMs, getJson }) {
+export function createActivityMapController({ L, map, state, observerPosition, observerHealth, nowMs, getJson, onModeChange = () => {} }) {
   const analyticsMapBlock = document.querySelector("#analytics-map-block");
   if (!analyticsMapBlock) return null;
   const activityLinks = new Map();
@@ -78,18 +78,29 @@ export function createActivityMapController({ L, map, state, observerPosition, o
   dot.setAttribute("aria-hidden", "true");
   analyticsMapBlock.querySelector('[data-analytics-mode="links"]').append(dot);
   const markLinksSeen = registerFeatureNotice("meshcoreActivityLinks21Seen", dot, document.querySelector("#hud-feature-dot"));
+  function selectMode(nextMode, { notify = false } = {}) {
+    const mode = ACTIVITY_MAP_MODES.includes(nextMode) ? nextMode : "";
+    state.activityMode = mode;
+    for (const candidate of modeButtons) {
+      const active = (candidate.dataset.analyticsMode || "") === mode;
+      candidate.classList.toggle("active", active);
+      candidate.setAttribute("aria-pressed", String(active));
+    }
+    void loadActivityMapLinks(mode);
+    activityMapLayer.setMode(mode, activityLinks.get(mode)?.links || []);
+    if (notify) onModeChange(mode);
+  }
   for (const button of modeButtons) {
     button.addEventListener("click", () => {
-      for (const candidate of modeButtons) {
-        const active = candidate === button;
-        candidate.classList.toggle("active", active);
-        candidate.setAttribute("aria-pressed", String(active));
-      }
       const mode = button.dataset.analyticsMode || "";
       if (mode === "links") markLinksSeen();
-      void loadActivityMapLinks(mode);
-      activityMapLayer.setMode(mode, activityLinks.get(mode)?.links || []);
+      selectMode(mode, { notify: true });
     });
   }
-  return activityMapLayer;
+  if (state.activityMode) selectMode(state.activityMode);
+  return Object.assign(activityMapLayer, {
+    activateMode(mode) {
+      selectMode(mode);
+    },
+  });
 }

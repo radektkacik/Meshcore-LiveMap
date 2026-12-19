@@ -3,7 +3,8 @@ import { roleLabel, t } from "./i18n.js";
 
 export function createNodeDetailController({
   elements, state, map, mapPath, initialDetailKey, nodeDetailPath, nodeDetailPathKey,
-  nodeHealthBadge, nodeIsActive, nodeNewBadge, nodePopupContent, setupNodePopup, loadDetailComments,
+  nodeHealthBadge, nodeIsActive, nodeNewBadge, nodePopupContent, nodeWatchButton,
+  setupNodePopup, loadDetailComments,
 }) {
   function scrollNodeHealthHistory(root) {
     const section = root?.querySelector(".node-health-history");
@@ -43,6 +44,7 @@ export function createNodeDetailController({
           <span class="${active ? "active" : "inactive"}">${active ? t("common.active") : t("common.inactive")}</span>
           ${nodeHealthBadge(node)}
         </div>
+        ${nodeWatchButton ? nodeWatchButton(node, { className: "node-detail-watch" }) : ""}
         <button class="node-detail-close" type="button" aria-label="${t("nodeDetail.close")}">×</button>
       </header>
       <nav class="node-detail-tabs" aria-label="${t("nodeDetail.tabs")}">
@@ -127,11 +129,21 @@ export function createNodeDetailController({
     if (!elements.nodeDetailPage.open) elements.nodeDetailPage.showModal();
   }
 
+  function detailSearch() {
+    const params = new URLSearchParams(location.search);
+    params.delete("node");
+    const search = params.toString();
+    return `${search ? `?${search}` : ""}${location.hash}`;
+  }
+
   function closeNodeDetail({ fromHistory = false } = {}) {
     if (elements.nodeDetailPage.open) elements.nodeDetailPage.close();
     state.nodeDetailKey = null;
+    if (!elements.mobileSheet?.open) state.selectedNodeKey = null;
     if (fromHistory || !state.nodeDetailPushed) {
-      if (!fromHistory && nodeDetailPathKey()) history.replaceState({}, "", mapPath);
+      if (!fromHistory && nodeDetailPathKey()) {
+        history.replaceState(history.state, "", mapPath + location.search + location.hash);
+      }
       state.nodeDetailPushed = false;
       return;
     }
@@ -139,19 +151,32 @@ export function createNodeDetailController({
     history.back();
   }
 
-  function openNodeDetail(node, tab = "overview") {
+  function openNodeDetail(node, tab = "overview", { fromHistory = false } = {}) {
     const key = String(node.public_key || "").toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(key)) return;
     const onDetailPath = Boolean(nodeDetailPathKey());
     map.closePopup();
     state.nodeDetailKey = key;
-    if (!onDetailPath) {
-      history.pushState({ nodeDetail: key }, "", nodeDetailPath(key));
+    state.selectedNodeKey = key.toUpperCase();
+    if (!onDetailPath && !fromHistory) {
+      history.pushState({ nodeDetail: key }, "", nodeDetailPath(key) + detailSearch());
       state.nodeDetailPushed = true;
     } else {
       state.nodeDetailPushed = false;
     }
     renderNodeDetail(node, nodeIsActive(node), tab);
+  }
+
+  function syncFromLocation() {
+    const key = nodeDetailPathKey();
+    if (!key) {
+      if (state.nodeDetailKey || elements.nodeDetailPage.open) closeNodeDetail({ fromHistory: true });
+      return;
+    }
+    const normalized = key.toUpperCase();
+    if (state.nodeDetailKey === normalized && elements.nodeDetailPage.open) return;
+    const node = state.nodeByKey.get(normalized);
+    if (node) openNodeDetail(node, "overview", { fromHistory: true });
   }
 
   function applyInitialDetail() {
@@ -169,9 +194,5 @@ export function createNodeDetailController({
   elements.nodeDetailPage.addEventListener("click", (event) => {
     if (event.target === elements.nodeDetailPage) closeNodeDetail();
   });
-  window.addEventListener("popstate", () => {
-    if (!nodeDetailPathKey()) closeNodeDetail({ fromHistory: true });
-  });
-
-  return { applyInitialDetail, closeNodeDetail, openNodeDetail, revealNodeHealthTrend };
+  return { applyInitialDetail, closeNodeDetail, openNodeDetail, revealNodeHealthTrend, syncFromLocation };
 }

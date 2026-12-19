@@ -8,6 +8,7 @@ export function bindNodeList({
   elements, nodeByKey, loadNodes, openNodeDetail, shortNodePrefix,
   nodeActivityAt, nodeIsActive, nowMs, formatNodeDate,
   healthStatuses, nodeHealthSnapshot, nodeHealthStatusText,
+  getWatchedNodes = () => new Set(),
 }) {
   let nodeListIncludeInactive = false;
   let nodeListSortBy = "activity";
@@ -54,6 +55,7 @@ export function bindNodeList({
     ["position", "S polohou", "With location"],
     ["hardware", "S hardwarem nebo firmwarem", "With hardware or firmware"],
     ["telemetry", "S telemetrií", "With telemetry"],
+    ["watched", "Pouze hlídané", "Watched only"],
   ]) nodeListData.add(new Option(nodeListEn ? en : cs, value));
   nodeListRegion.add(new Option(nodeListEn ? "All regions" : "Všechny kraje", "all"));
   for (const region of CZ_REGIONS) nodeListRegion.add(new Option(region.cs, region.code));
@@ -158,6 +160,7 @@ export function bindNodeList({
       role: elements.nodeListRole.value || "all",
       region: nodeListRegion.value || "all",
       data: nodeListData.value,
+      watchedKeys: getWatchedNodes(),
       batteryStatus: nodeListBattery.value,
       min: rangeMetric === "all" || !Number.isFinite(nodeListRangeMin.valueAsNumber) ? null : nodeListRangeMin.valueAsNumber,
       max: rangeMetric === "all" || !Number.isFinite(nodeListRangeMax.valueAsNumber) ? null : nodeListRangeMax.valueAsNumber,
@@ -226,6 +229,14 @@ export function bindNodeList({
         }));
         const name = document.createElement("strong");
         name.textContent = node.name || t("common.unknownNode");
+        if (getWatchedNodes().has(key)) {
+          const star = document.createElement("span");
+          star.className = "node-list-watch";
+          star.textContent = "★";
+          star.title = t("nodeList.watchedBadge");
+          star.setAttribute("aria-label", t("nodeList.watchedBadge"));
+          name.append(" ", star);
+        }
         const prefix = document.createElement("small");
         prefix.textContent = shortNodePrefix(node);
         const compactMeta = document.createElement("small");
@@ -373,4 +384,5 @@ export function bindNodeList({
     if (dialog.dataset.docked !== "true") dialog.close();
     openNodeDetail(node);
   });
+  return { refresh: renderNodeList };
 }

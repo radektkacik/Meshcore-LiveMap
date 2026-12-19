@@ -172,6 +172,11 @@
               <button id="export-toggle" type="button" class="wide settings-new-dot-anchor" title="Stáhnout nody, observery, trasy nebo report jako CSV, JSON či GeoJSON">Export<span id="export-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>
               <button id="share-view" type="button" class="wide" hidden title="Zkopírovat odkaz na aktuální pohled mapy">Sdílet pohled</button>
               <button id="feedback-toggle" type="button" class="wide">Kniha návštěv</button>
+              <button id="attention-toggle" class="wide settings-new-dot-anchor" type="button" aria-haspopup="dialog" aria-controls="attention-dialog" aria-expanded="false" title="Pozornost">
+                <span id="attention-toggle-label">Pozornost</span>
+                <span id="attention-count" class="attention-count" hidden></span>
+                <span id="attention-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+              </button>
             </div>
 
             <fieldset class="filter-block" id="analytics-map-block" hidden>
@@ -300,6 +305,12 @@
             <label class="packet-filter">
               <input id="inactive-only-toggle" type="checkbox" />
               <span><strong>Jen neaktivní nody (12 h)</strong></span>
+            </label>
+
+            <label class="packet-filter settings-new-dot-anchor" title="Označ si nody hvězdičkou v detailu">
+              <input id="watched-only-toggle" type="checkbox" />
+              <span><strong>Jen hlídané nody</strong><small>Označ si nody hvězdičkou v detailu</small></span>
+              <span id="watched-only-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
             </label>
 
             <details class="filter-block companion-trace-block">
@@ -554,6 +565,17 @@
 
       <dialog id="node-detail-page" class="node-detail-page" aria-labelledby="node-detail-title">
         <div id="node-detail-card" class="node-detail-card"></div>
+      </dialog>
+
+      <dialog id="attention-dialog" class="attention-dialog" aria-labelledby="attention-title">
+        <header class="attention-header">
+          <div>
+            <h2 id="attention-title">Vyžaduje pozornost</h2>
+            <p id="attention-summary"></p>
+          </div>
+          <button id="attention-close" class="node-list-close" type="button" aria-label="Zavřít přehled pozornosti">×</button>
+        </header>
+        <div id="attention-list" class="attention-content"></div>
       </dialog>
 
       <dialog id="node-qr-dialog" class="qr-dialog" aria-labelledby="node-qr-title">

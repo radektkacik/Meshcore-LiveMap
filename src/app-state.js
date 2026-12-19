@@ -12,6 +12,7 @@ export function mapStatusKey({ archiveLoading, archiveTruncated, routeWindowMs, 
 export function createState({ elements, initialRetentionMs, allowedRoles }) {
   return {
     activeRoutes: new Map(),
+    activityMode: "",
     animationEnabled: elements.animationToggle.checked,
     routeEraseEnabled: elements.routeEraseToggle.checked,
     animationMode: new URLSearchParams(location.search).get("anim") === "svg" ? "svg" : "canvas",
@@ -22,6 +23,8 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     archiveLinkMode: false,
     archiveRendered: new Map(),
     archiveRoutes: new Map(),
+    firmwareBaseline: new Map(),
+    firmwareChanges: new Map(),
     cachedRendered: [],
     cachedRoutes: [],
     lastPacketAt: 0,
@@ -68,6 +71,8 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     playbackCursor: null,
     serverSkewMs: 0,
     packetFocus: null,
+    selectedNodeKey: null,
+    selectedPacketHash: null,
     selectedRouteHashBytes: 0,
     selectedRouteId: null,
     selectedRoutePacketType: null,
@@ -80,6 +85,8 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     initialDetailApplied: false,
     nodeDetailKey: null,
     nodeDetailPushed: false,
+    watchedNodes: new Set(),
+    watchedOnly: false,
     windowRequestId: 0,
   };
 }

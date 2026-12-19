@@ -71,6 +71,24 @@ import { bindPacketHistory } from "./packet-history-controller.js";
 import { createLosController } from "./los-controller.js";
 import { createCoverageController } from "./coverage-controller.js";
 import { createActivityMapController } from "./activity-map-controller.js";
+import { ACTIVITY_MAP_MODES } from "./activity-map-layer.js";
+import { createAttentionController } from "./attention-controller.js";
+import {
+  normalizeNodeKey,
+  parseFirmwareBaseline,
+  parseFirmwareChanges,
+  parseWatchedNodes,
+  recordFirmwareChanges,
+  serializeFirmwareBaseline,
+  serializeFirmwareChanges,
+  serializeWatchedNodes,
+} from "./node-attention.js";
+import {
+  buildViewParams,
+  liveViewUrl,
+  parseRouteWindowParam,
+  parseViewParams,
+} from "./url-state.js";
 import { createHistoryPlaybackController } from "./history-playback-controller.js";
 import {
   isNewNode,
@@ -208,6 +226,10 @@ const PREVIEW_MODE = resolvePreviewMode({
 });
 let previewShell = null;
 let historyPlayback = null;
+let attentionController = null;
+let nodeListController = null;
+let liveUrlReady = false;
+let applyingViewUrl = false;
 const ALL_NODE_ROLES = ["repeater", "companion", "room", "sensor", "unknown"];
 const ALL_HASH_SIZES = [1, 2, 3];
 const ALL_HEALTH_STATUSES = ["full", "ok", "warn", "critical", "stale"];
@@ -351,12 +373,25 @@ const state = createState({
   initialRetentionMs,
   allowedRoles: ALL_NODE_ROLES,
 });
+state.watchedNodes = parseWatchedNodes(settings.get(settingKeys.watchedNodes));
+state.firmwareBaseline = parseFirmwareBaseline(settings.get(settingKeys.firmwareBaseline));
+state.firmwareChanges = parseFirmwareChanges(settings.get(settingKeys.firmwareChanges));
+const markNodeWatchSeen = registerFeatureNotice(
+  "meshcoreNodeWatchSeen",
+  elements.watchedOnlyNewDot,
+  document.querySelector("#hud-feature-dot"),
+);
+const markAttentionSeen = registerFeatureNotice(
+  "meshcoreNodeAttentionSeen",
+  document.querySelector("#attention-new-dot"),
+  document.querySelector("#hud-feature-dot"),
+);
 
 function applyInitialFilters() {
   const rolesParam = INITIAL_PARAMS.get("roles");
   if (rolesParam !== null) {
     const roles = rolesParam.split(",").map((role) => role.trim()).filter((role) => ALL_NODE_ROLES.includes(role));
-    if (roles.length) {
+    if (rolesParam.trim() === "" || roles.length) {
       state.allowedRoles = new Set(roles);
       for (const input of elements.roleToggles) {
         input.checked = roles.includes(input.id.replace("role-toggle-", ""));
@@ -366,7 +401,7 @@ function applyInitialFilters() {
   const sizesParam = INITIAL_PARAMS.get("sizes");
   if (sizesParam !== null) {
     const sizes = sizesParam.split(",").map(Number).filter((size) => ALL_HASH_SIZES.includes(size));
-    if (sizes.length) {
+    if (sizesParam.trim() === "" || sizes.length) {
       state.allowedHashBytes = new Set(sizes);
       for (const input of elements.sizeToggles) {
         input.checked = sizes.includes(Number(input.id.replace("size-toggle-", "")));
@@ -436,6 +471,13 @@ function applyInitialFilters() {
   }
   const observers = readFlag("observers");
   if (observers !== null) state.showObservers = observers;
+  const watched = readFlag("watched");
+  if (watched !== null) {
+    state.watchedOnly = watched;
+    elements.watchedOnlyToggle.checked = watched;
+  }
+  const activity = INITIAL_PARAMS.get("activity");
+  if (ACTIVITY_MAP_MODES.includes(activity)) state.activityMode = activity;
 }
 
 applyInitialFilters();
@@ -516,6 +558,7 @@ async function updateWinterLayerOptions(nextRelief, nextContours) {
     syncWinterLayerOptions();
     markWinterLayersSeen?.();
     markWinterContourLabelsSeen?.();
+    scheduleLiveUrlSync();
   } catch (error) {
     syncWinterLayerOptions();
     console.error("Vrstvy Zimní mapy se nepodařilo přepnout", error);
@@ -543,6 +586,7 @@ elements.observersToggle.checked = state.showObservers;
 if (state.showObservers) setObserverLayerVisible(true);
 const activityMapLayer = createActivityMapController({
   L, map, state, observerPosition, observerHealth, nowMs, getJson,
+  onModeChange: () => scheduleLiveUrlSync(),
 });
 const nodeLabelLayerController = createNodeLabelLayer({
   L,
@@ -721,13 +765,23 @@ function clearSelectedLayers() {
   state.selectedRouteTimeout = null;
 }
 
+function clearSelectedPacket(expectedHash = null) {
+  if (!state.selectedPacketHash) return;
+  if (expectedHash && state.selectedPacketHash.toLowerCase() !== String(expectedHash).toLowerCase()) return;
+  if (state.packetFocus) return;
+  state.selectedPacketHash = null;
+  scheduleLiveUrlSync();
+}
+
 function exitPacketFocus() {
   if (!state.packetFocus) return;
   state.packetFocus = null;
+  state.selectedPacketHash = null;
   clearSelectedLayers();
   applyRouteVisibility();
   elements.packetFocusBar.hidden = true;
   syncRoutePresentation();
+  scheduleLiveUrlSync();
 }
 
 function previewContextActive() {
@@ -739,6 +793,7 @@ function closePreviewContext() {
   if (!panel) return;
   panel.hidden = true;
   document.querySelector("#preview-context-content")?.replaceChildren();
+  clearSelectedPacket();
   previewShell?.syncHudToggle();
 }
 
@@ -1005,6 +1060,7 @@ async function loadObservers(force = false) {
 async function setObserversVisible(on) {
   state.showObservers = Boolean(on);
   elements.observersToggle.checked = state.showObservers;
+  scheduleLiveUrlSync();
   if (!state.showObservers) {
     setObserverLayerVisible(false);
     scheduleWebGLMarkers();
@@ -1128,6 +1184,7 @@ function showPacketOnMap(occurrences) {
   clearSelectedLayers();
   setRouteLayerVisible(false);
   state.packetFocus = { hash, count: occurrences.length };
+  state.selectedPacketHash = hash;
   state.selectedRouteId = newest?.id || null;
   state.selectedRouteHashBytes = newest?.hashBytes || 0;
   state.selectedRoutePacketType = newest?.packetType ?? null;
@@ -1171,6 +1228,7 @@ function showPacketOnMap(occurrences) {
   if (bounds.isValid()) map.fitBounds(bounds, { maxZoom: 11, padding: [40, 40] });
   map.closePopup();
   showPacketFocusBar(hash, occurrences.length);
+  scheduleLiveUrlSync();
 }
 
 async function loadPacketOccurrences(hash) {
@@ -1193,6 +1251,8 @@ async function openPacketByHash(hash, { showOnMap = false } = {}) {
 async function openPacketDetail(route, archiveOccurrences) {
   if (!route) return;
   const hash = route.packetHash || String(route.id || "").split(":")[0];
+  state.selectedPacketHash = hash;
+  scheduleLiveUrlSync();
   let occurrences = Array.isArray(route.traceRoutes) && route.traceRoutes.length
     ? [...route.traceRoutes]
     : routeStore.packetOccurrences(hash, state, nowMs());
@@ -1206,13 +1266,19 @@ async function openPacketDetail(route, archiveOccurrences) {
   if (!occurrences.length) occurrences = [route];
   if (FORCE_MOBILE_SHEET || (isMobileSheet() && !previewContextActive())) {
     showMobileSheet(packetDetailHtml(occurrences));
-    bindPacketActions(elements.mobileSheetContent, occurrences, closeMobileSheet);
+    bindPacketActions(elements.mobileSheetContent, occurrences, () => {
+      closeMobileSheet();
+      clearSelectedPacket(hash);
+    });
     return;
   }
   if (previewContextActive()) {
     const panelContent = openPreviewContext(packetDetailHtml(occurrences));
     if (panelContent) {
-      bindPacketActions(panelContent, occurrences, closePreviewContext);
+      bindPacketActions(panelContent, occurrences, () => {
+        closePreviewContext();
+        clearSelectedPacket(hash);
+      });
       return;
     }
   }
@@ -1227,7 +1293,11 @@ async function openPacketDetail(route, archiveOccurrences) {
   }).setLatLng(detailPopupAnchor()).setContent(content).openOn(map);
   L.DomEvent.disableClickPropagation(content);
   L.DomEvent.disableScrollPropagation(content);
-  bindPacketActions(content, occurrences, () => popup.close());
+  bindPacketActions(content, occurrences, () => {
+    popup.close();
+    clearSelectedPacket(hash);
+  });
+  popup.on("remove", () => clearSelectedPacket(hash));
 }
 
 function closeMobileSheet() {
@@ -1242,12 +1312,17 @@ function showMobileSheet(html) {
 }
 
 function openNodeEntry(entry) {
+  const key = normalizeNodeKey(entry.node.public_key);
   if (!isMobileSheet()) {
     entry.marker.openPopup();
+    state.selectedNodeKey = key;
+    scheduleLiveUrlSync();
     return;
   }
   showMobileSheet(nodePopup(entry.node, nodeIsActive(entry.node, nowMs(), NODE_ACTIVE_MS)));
   setupNodePopup({ getElement: () => elements.mobileSheetContent }, entry.node);
+  state.selectedNodeKey = key;
+  scheduleLiveUrlSync();
 }
 
 function openRouteSheet(route) {
@@ -1358,6 +1433,15 @@ map.on("click", (event) => {
   else if (state.losMode) void handleLosClick(event.latlng);
 });
 
+map.on("popupclose", (event) => {
+  const root = event.popup?.getElement?.();
+  if (!root?.querySelector(".node-popup-card")) return;
+  if (nodeDetailPathKey() || elements.mobileSheet.open) return;
+  if (!state.selectedNodeKey) return;
+  state.selectedNodeKey = null;
+  scheduleLiveUrlSync();
+});
+
 function bindNodeRouteButton(button, node) {
   button?.addEventListener("click", (event) => {
     event.preventDefault();
@@ -1386,6 +1470,18 @@ function setupNodePopup(popup, node) {
   if (czHealthDots.length) {
     const markCzHealthSeen = registerFeatureNotice("meshcoreNodeCzHealthSeen", ...czHealthDots);
     root.querySelector(".node-czhealth-link")?.addEventListener("click", markCzHealthSeen);
+  }
+  const watchButtons = [...root.querySelectorAll(".node-watch-toggle")];
+  const watchDots = watchButtons.map((button) => button.querySelector(".node-watch-dot")).filter(Boolean);
+  if (watchDots.length) registerFeatureNotice("meshcoreNodeWatchSeen", ...watchDots);
+  for (const button of watchButtons) {
+    if (button.dataset.watchBound === "1") continue;
+    button.dataset.watchBound = "1";
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleNodeWatch(node);
+    });
   }
   const qrButton = root.querySelector(".node-qr-toggle");
   const profileQrButton = root.querySelector(".node-profile-qr-toggle");
@@ -1936,6 +2032,47 @@ function archiveFilterButtonHtml(node) {
   return `<button class="node-archive-filter${active ? " active" : ""}" type="button">${active ? t("archive.clearFilter") : t("archive.showNodeRoutes")}</button>`;
 }
 
+function nodeWatchButton(node, { className = "" } = {}) {
+  const key = normalizeNodeKey(node?.public_key);
+  if (!key) return "";
+  const watched = state.watchedNodes.has(key);
+  const label = t(watched ? "watch.watched" : "watch.watch");
+  return `<button class="node-watch-toggle${watched ? " active" : ""}${className ? ` ${className}` : ""}" type="button" data-node-key="${key}" aria-pressed="${String(watched)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="node-watch-icon" aria-hidden="true">${watched ? "★" : "☆"}</span><span class="node-watch-label">${escapeHtml(label)}</span><span class="node-watch-dot settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>`;
+}
+
+function syncNodeWatchButtons(keyValue) {
+  const key = normalizeNodeKey(keyValue);
+  if (!key) return;
+  const watched = state.watchedNodes.has(key);
+  const label = t(watched ? "watch.watched" : "watch.watch");
+  for (const button of document.querySelectorAll(".node-watch-toggle")) {
+    if (button.dataset.nodeKey !== key) continue;
+    button.classList.toggle("active", watched);
+    button.setAttribute("aria-pressed", String(watched));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    const icon = button.querySelector(".node-watch-icon");
+    if (icon) icon.textContent = watched ? "★" : "☆";
+    const text = button.querySelector(".node-watch-label");
+    if (text) text.textContent = label;
+  }
+}
+
+function toggleNodeWatch(node) {
+  const key = normalizeNodeKey(node?.public_key);
+  if (!key) return;
+  const next = new Set(state.watchedNodes);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  state.watchedNodes = next;
+  settings.set(settingKeys.watchedNodes, serializeWatchedNodes(next));
+  markNodeWatchSeen();
+  syncNodeWatchButtons(key);
+  attentionController?.render();
+  nodeListController?.refresh?.();
+  if (state.watchedOnly) refreshNodeState();
+}
+
 function nodeActionButtons(node, { close = false, showCzHealth = false } = {}) {
   if (!node.public_key) return "";
   const czHealthUrl = showCzHealth ? nodeCzHealthUrl(node) : null;
@@ -2207,6 +2344,7 @@ function compactNodePopupContent(node, active) {
         <small>${escapeHtml(roleLabel(node.role))}</small>${nodeNewBadge(node)}<h3>${escapeHtml(node.name || t("common.unknownNode"))}</h3>
         ${nodeHealthBadge(node)}
       </div>
+      ${nodeWatchButton(node, { className: "node-popup-watch" })}
       <span class="${active ? "active" : "inactive"}">${active ? t("common.active") : t("common.inactive")}</span>
     </header>
     ${nodePhotos(node)}
@@ -2285,6 +2423,7 @@ async function setPhotosOnly(on) {
   if (state.photosOnly) await loadPhotoNodes();
   applyNodeFilterRouteVisibility();
   refreshNodeState();
+  scheduleLiveUrlSync();
 }
 
 function setRoutesHidden(hidden) {
@@ -2293,6 +2432,7 @@ function setRoutesHidden(hidden) {
   settings.set(settingKeys.hideRoutes, state.hideRoutes);
   if (state.hideRoutes && state.packetFocus) exitPacketFocus();
   else applyRouteVisibility();
+  scheduleLiveUrlSync();
 }
 
 async function loadNodePhotos(root, node) {
@@ -2711,6 +2851,7 @@ function nodePassesFilters(node) {
     if (!nodeHealthMatchesFilter(node, state.healthStatus)) return false;
   }
   if (state.inactiveOnly && nodeIsActive(node)) return false;
+  if (state.watchedOnly && !state.watchedNodes.has(key)) return false;
   return true;
 }
 
@@ -2801,69 +2942,74 @@ function applyInitialNode() {
   openNodeEntry(entry);
 }
 
-function routeWindowParam(windowMs) {
-  if (windowMs === 300000) return "5m";
-  if (windowMs === 900000) return "15m";
-  if (windowMs === 3600000) return "1h";
-  if (windowMs === 21600000) return "6h";
-  if (windowMs === 86400000) return "24h";
-  return null;
+function currentViewParams({ node = undefined } = {}) {
+  const center = map.getCenter();
+  const base = basemapManager.getActiveKey();
+  const winter = base === "winter" ? basemapManager.getWinterOptions() : {};
+  let selectedNode = null;
+  if (node !== undefined) {
+    selectedNode = typeof node === "string"
+      ? node
+      : node?.public_key || null;
+  } else if (!nodeDetailPathKey()) {
+    selectedNode = state.selectedNodeKey;
+  }
+  return buildViewParams({
+    lat: center.lat,
+    lon: center.lng,
+    zoom: map.getZoom(),
+    roles: [...state.allowedRoles],
+    sizes: [...state.allowedHashBytes],
+    lang: getLocale(),
+    base,
+    winterRelief: base === "winter" ? winter.relief : null,
+    winterContours: base === "winter" ? winter.contours : null,
+    preview: PREVIEW_MODE === PREVIEW_MODE_VERSION ? "2" : "0",
+    retention: Math.round(state.retentionMs / 1000),
+    other: state.showOtherPacketTypes,
+    labels: state.showNodeLabels,
+    hide: state.hideRoutes,
+    animate: state.animationEnabled,
+    erase: state.routeEraseEnabled,
+    photos: state.photosOnly,
+    health: state.healthOnly,
+    healthStatus: state.healthStatus,
+    healthValues: state.showHealthValues,
+    healthValue: state.healthValueMode,
+    inactive: state.inactiveOnly,
+    observers: state.showObservers,
+    watched: state.watchedOnly,
+    anim: state.animationMode,
+    windowMs: state.routeWindowMs,
+    activity: state.activityMode,
+    query: elements.nodeSearch?.value || "",
+    packet: state.packetFocus?.hash || state.selectedPacketHash || null,
+    node: selectedNode,
+  });
 }
 
-function parseRouteWindowParam(value) {
-  const aliases = {
-    live: 0,
-    "5m": 300000,
-    "15m": 900000,
-    "1h": 3600000,
-    "6h": 21600000,
-    "24h": 86400000,
-  };
-  if (typeof value === "string" && Object.hasOwn(aliases, value)) return aliases[value];
-  const number = Number(value);
-  return [0, 300000, 900000, 3600000, 21600000, 86400000].includes(number) ? number : null;
+function scheduleLiveUrlSync() {
+  if (!liveUrlReady || applyingViewUrl) return;
+  try {
+    const url = liveViewUrl(location.href, currentViewParams());
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (next !== `${location.pathname}${location.search}${location.hash}`) {
+      history.replaceState(history.state, "", next);
+    }
+  } catch (error) {
+    console.error("Aktuální pohled se nepodařilo zapsat do adresy", error);
+  }
 }
 
 function buildShareUrl(node = null) {
   const url = new URL(location.href);
   url.search = "";
   url.hash = "";
-  url.searchParams.set("lat", map.getCenter().lat.toFixed(5));
-  url.searchParams.set("lon", map.getCenter().lng.toFixed(5));
-  url.searchParams.set("z", String(map.getZoom()));
-  url.searchParams.set("roles", [...state.allowedRoles].join(","));
-  url.searchParams.set("sizes", [...state.allowedHashBytes].sort((a, b) => a - b).join(","));
-  url.searchParams.set("lang", getLocale());
-  const basemap = basemapManager.getActiveKey();
-  url.searchParams.set("base", basemap);
-  if (basemap === "winter") {
-    const { relief, contours } = basemapManager.getWinterOptions();
-    url.searchParams.set("winterRelief", relief ? "1" : "0");
-    url.searchParams.set("winterContours", contours ? "1" : "0");
-  }
-  if (previewContextActive()) url.searchParams.set("preview", PREVIEW_MODE);
+  const params = currentViewParams({ node: node || undefined });
+  for (const [key, value] of params) url.searchParams.set(key, value);
   if (IS_BETA && INITIAL_PARAMS.get("routeRenderer") === "maplibre") {
     url.searchParams.set("routeRenderer", "maplibre");
   }
-  url.searchParams.set("retention", String(Math.round(state.retentionMs / 1000)));
-  url.searchParams.set("other", state.showOtherPacketTypes ? "1" : "0");
-  url.searchParams.set("labels", state.showNodeLabels ? "1" : "0");
-  url.searchParams.set("hide", state.hideRoutes ? "1" : "0");
-  url.searchParams.set("animate", state.animationEnabled ? "1" : "0");
-  url.searchParams.set("erase", state.routeEraseEnabled ? "1" : "0");
-  url.searchParams.set("photos", state.photosOnly ? "1" : "0");
-  url.searchParams.set("health", state.healthOnly ? "1" : "0");
-  if (state.healthOnly && state.healthStatus !== "all") url.searchParams.set("healthStatus", state.healthStatus);
-  if (state.healthOnly && state.showHealthValues) {
-    url.searchParams.set("healthValues", "1");
-    url.searchParams.set("healthValue", state.healthValueMode);
-  }
-  url.searchParams.set("inactive", state.inactiveOnly ? "1" : "0");
-  url.searchParams.set("observers", state.showObservers ? "1" : "0");
-  if (state.animationMode === "svg") url.searchParams.set("anim", "svg");
-  const windowValue = routeWindowParam(state.routeWindowMs);
-  if (windowValue) url.searchParams.set("window", windowValue);
-  if (node) url.searchParams.set("node", String(node.public_key || "").toUpperCase());
   return url.toString();
 }
 
@@ -2907,6 +3053,7 @@ function refreshNodeState() {
   syncHealthBadges();
   activityMapLayer?.refresh();
   statsPanel.renderStats();
+  attentionController?.render();
   scheduleNodeLabels();
   scheduleWebGLMarkers();
 }
@@ -2964,6 +3111,15 @@ async function loadNodes() {
       const { data, response } = await getJsonWithResponse("/api/nodes?limit=2000");
       setDataFreshness(response.headers.get("X-Data-Stale") === "1");
       const nodes = data.nodes || [];
+      const firmwareUpdate = recordFirmwareChanges(nodes, state.firmwareBaseline, state.firmwareChanges, nowMs());
+      if (firmwareUpdate.baselineChanged) {
+        state.firmwareBaseline = firmwareUpdate.baseline;
+        settings.set(settingKeys.firmwareBaseline, serializeFirmwareBaseline(firmwareUpdate.baseline));
+      }
+      if (firmwareUpdate.changesChanged) {
+        state.firmwareChanges = firmwareUpdate.changes;
+        settings.set(settingKeys.firmwareChanges, serializeFirmwareChanges(firmwareUpdate.changes));
+      }
       syncNodes(nodes);
       if (elements.healthOnlyCount) {
         const catalog = new Map(nodes.filter((node) => node.public_key)
@@ -4386,6 +4542,7 @@ async function setRouteWindow(windowMs) {
   const requestId = ++state.windowRequestId;
   clearCachedRoutes();
   state.routeWindowMs = requestedWindowMs;
+  scheduleLiveUrlSync();
   if (previousWindowMs !== requestedWindowMs) {
     state.archiveNodeFilterKey = null;
     state.archiveLinkMode = false;
@@ -4565,6 +4722,7 @@ elements.routeRetention.addEventListener("change", () => {
     settings.set(settingKeys.retention, value);
   } catch {}
   refreshAfterFilterChange();
+  scheduleLiveUrlSync();
 });
 
 for (const toggle of elements.sizeToggles) {
@@ -4573,6 +4731,7 @@ for (const toggle of elements.sizeToggles) {
       .filter((input) => input.checked)
       .map((input) => Number(input.id.replace("size-toggle-", ""))));
     refreshAfterFilterChange();
+    scheduleLiveUrlSync();
   });
 }
 
@@ -4582,6 +4741,7 @@ for (const toggle of elements.roleToggles) {
       .filter((input) => input.checked)
       .map((input) => input.id.replace("role-toggle-", "")));
     refreshNodeState();
+    scheduleLiveUrlSync();
   });
 }
 
@@ -4613,6 +4773,7 @@ for (const button of elements.baseLayerButtons) {
   button.addEventListener("click", () => {
     void basemapManager.setBaseLayer(button.dataset.layer).then(() => {
       if (button === winterButton && basemapManager.getActiveKey() === "winter") markWinterSeen?.();
+      scheduleLiveUrlSync();
     }).catch((error) => {
       console.error("Podklad mapy se nepodařilo přepnout", error);
     });
@@ -4675,6 +4836,7 @@ elements.otherTypesToggle.addEventListener("change", () => {
   state.showOtherPacketTypes = elements.otherTypesToggle.checked;
   settings.set(settingKeys.otherTypes, state.showOtherPacketTypes);
   refreshAfterFilterChange();
+  scheduleLiveUrlSync();
 });
 
 elements.animationToggle.addEventListener("change", () => {
@@ -4682,6 +4844,7 @@ elements.animationToggle.addEventListener("change", () => {
   elements.routeEraseToggle.disabled = !state.animationEnabled;
   settings.set(settingKeys.animateRoutes, state.animationEnabled);
   syncRoutePresentation();
+  scheduleLiveUrlSync();
 });
 
 const markRouteEraseSeen = registerFeatureNotice(
@@ -4693,6 +4856,7 @@ elements.routeEraseToggle.addEventListener("change", () => {
   settings.set(settingKeys.eraseRoutes, state.routeEraseEnabled);
   markRouteEraseSeen();
   syncRoutePresentation();
+  scheduleLiveUrlSync();
 });
 
 elements.nodeLabelsToggle.checked = state.showNodeLabels;
@@ -4700,6 +4864,7 @@ elements.nodeLabelsToggle.addEventListener("change", () => {
   state.showNodeLabels = elements.nodeLabelsToggle.checked;
   settings.set(settingKeys.showLabels, state.showNodeLabels);
   rebuildNodeLabels();
+  scheduleLiveUrlSync();
 });
 elements.photosOnlyToggle.addEventListener("change", () => {
   void setPhotosOnly(elements.photosOnlyToggle.checked);
@@ -4709,6 +4874,7 @@ elements.healthOnlyToggle.addEventListener("change", () => {
   elements.healthStatusBlock.hidden = !state.healthOnly;
   applyNodeFilterRouteVisibility();
   refreshNodeState();
+  scheduleLiveUrlSync();
 });
 elements.healthValuesToggle.checked = state.showHealthValues;
 elements.healthValueMode.value = state.healthValueMode;
@@ -4718,20 +4884,30 @@ elements.healthValuesToggle.addEventListener("change", () => {
   elements.healthValueModeWrap.hidden = !state.showHealthValues;
   settings.set(settingKeys.showHealth, state.showHealthValues);
   scheduleNodeLabels();
+  scheduleLiveUrlSync();
 });
 elements.healthValueMode.addEventListener("change", () => {
   state.healthValueMode = elements.healthValueMode.value === "voltage" ? "voltage" : "temperature";
   settings.set(settingKeys.healthMode, state.healthValueMode);
   scheduleNodeLabels();
+  scheduleLiveUrlSync();
 });
 elements.healthStatusSelect.addEventListener("change", () => {
   const next = elements.healthStatusSelect.value;
   state.healthStatus = HEALTH_STATUS_FILTERS.includes(next) ? next : "all";
   refreshNodeState();
+  scheduleLiveUrlSync();
 });
 elements.inactiveOnlyToggle.addEventListener("change", () => {
   state.inactiveOnly = elements.inactiveOnlyToggle.checked;
   refreshNodeState();
+  scheduleLiveUrlSync();
+});
+elements.watchedOnlyToggle.addEventListener("change", () => {
+  state.watchedOnly = elements.watchedOnlyToggle.checked;
+  markNodeWatchSeen();
+  refreshNodeState();
+  scheduleLiveUrlSync();
 });
 elements.hideRoutesToggle.addEventListener("change", () => {
   setRoutesHidden(elements.hideRoutesToggle.checked);
@@ -4934,18 +5110,30 @@ const { nodeComments, loadCommentCount, loadDetailComments, openCommentsDialog }
   createCommentsController({ elements, formatNodeDate, getJson, postJson });
 const { nodeHistory, loadNodeHistory, loadNodeAnalytics, loadNodeActivity } =
   createNodeHistoryController({ formatNodeDate, getJson });
-const { applyInitialDetail, closeNodeDetail, openNodeDetail, revealNodeHealthTrend } =
+const { applyInitialDetail, closeNodeDetail, openNodeDetail, revealNodeHealthTrend, syncFromLocation: syncNodeDetailFromLocation } =
   createNodeDetailController({
     elements, state, map, mapPath: MAP_PATH, initialDetailKey: INITIAL_DETAIL_KEY,
     nodeDetailPath, nodeDetailPathKey, nodeHealthBadge, nodeIsActive,
-    nodeNewBadge, nodePopupContent, setupNodePopup, loadDetailComments,
+    nodeNewBadge, nodePopupContent, nodeWatchButton, setupNodePopup, loadDetailComments,
   });
 
-bindNodeList({
+nodeListController = bindNodeList({
   elements, nodeByKey: state.nodeByKey, loadNodes, openNodeDetail, shortNodePrefix,
   nodeActivityAt, nodeIsActive, nowMs, formatNodeDate,
   healthStatuses: ALL_HEALTH_STATUSES, nodeHealthSnapshot, nodeHealthStatusText,
+  getWatchedNodes: () => state.watchedNodes,
 });
+
+attentionController = createAttentionController({
+  elements,
+  state,
+  now: nowMs,
+  formatNodeDate,
+  activityAt: nodeActivityAt,
+  onOpen: markAttentionSeen,
+  onOpenNode: (node) => openNodeDetail(node),
+});
+attentionController.bind();
 
 function shortNodePrefix(node) {
   const size = Math.max(Number(node.multi_byte_max_hash_size) || 0, Number(node.hash_size) || 0) || 2;
@@ -5006,6 +5194,7 @@ const searchController = createSearchController({
   feedState,
   getJson,
   observerHealth,
+  onQueryChange: () => scheduleLiveUrlSync(),
   onRevealNode: revealSearchNode,
   onRevealObserver: revealSearchObserver,
   onRevealPacket: revealSearchPacket,
@@ -5016,6 +5205,8 @@ const searchController = createSearchController({
   typeLabels: TYPE_LABELS,
 });
 searchController.bind();
+const initialQuery = INITIAL_PARAMS.get("q") || "";
+if (initialQuery) searchController.setQuery(initialQuery);
 
 document.addEventListener("click", (event) => {
   const badge = event.target instanceof Element ? event.target.closest(".node-health-badge") : null;
@@ -5181,7 +5372,12 @@ elements.mobileSheetClose.addEventListener("click", closeMobileSheet);
 elements.mobileSheet.addEventListener("click", (event) => {
   if (event.target === elements.mobileSheet) closeMobileSheet();
 });
-elements.mobileSheet.addEventListener("close", () => elements.mobileSheetContent.replaceChildren());
+elements.mobileSheet.addEventListener("close", () => {
+  elements.mobileSheetContent.replaceChildren();
+  if (!nodeDetailPathKey()) state.selectedNodeKey = null;
+  if (!state.packetFocus) state.selectedPacketHash = null;
+  scheduleLiveUrlSync();
+});
 mobileSheetQuery.addEventListener("change", (event) => {
   if (!event.matches) closeMobileSheet();
 });
@@ -5265,6 +5461,152 @@ if (PREVIEW_MODE) {
   });
   if (feedState.mode === "live") syncFeedModeUi();
 }
+
+const BASE_LAYER_KEYS = ["osm", "vector", "winter", "topo", "sat", "dark"];
+
+function applyViewStateFromLocation() {
+  const view = parseViewParams(new URLSearchParams(location.search));
+  applyingViewUrl = true;
+  try {
+    state.animationMode = view.anim;
+    state.allowedRoles = new Set(view.roles == null ? ALL_NODE_ROLES : view.roles);
+    for (const input of elements.roleToggles) {
+      input.checked = state.allowedRoles.has(input.id.replace("role-toggle-", ""));
+    }
+    state.allowedHashBytes = new Set(view.sizes == null ? [2, 3] : view.sizes);
+    for (const input of elements.sizeToggles) {
+      input.checked = state.allowedHashBytes.has(Number(input.id.replace("size-toggle-", "")));
+    }
+    const flag = (value, fallback) => value == null ? fallback : value;
+    state.showOtherPacketTypes = flag(view.other, settings.flag(settingKeys.otherTypes));
+    elements.otherTypesToggle.checked = state.showOtherPacketTypes;
+    state.showNodeLabels = flag(view.labels, settings.flag(settingKeys.showLabels));
+    elements.nodeLabelsToggle.checked = state.showNodeLabels;
+    state.hideRoutes = flag(view.hide, settings.flag(settingKeys.hideRoutes));
+    elements.hideRoutesToggle.checked = state.hideRoutes;
+    state.animationEnabled = flag(view.animate, settings.flag(settingKeys.animateRoutes, true));
+    elements.animationToggle.checked = state.animationEnabled;
+    state.routeEraseEnabled = flag(view.erase, settings.flag(settingKeys.eraseRoutes));
+    elements.routeEraseToggle.checked = state.routeEraseEnabled;
+    elements.routeEraseToggle.disabled = !state.animationEnabled;
+    state.photosOnly = flag(view.photos, false);
+    elements.photosOnlyToggle.checked = state.photosOnly;
+    state.healthOnly = flag(view.health, false);
+    elements.healthOnlyToggle.checked = state.healthOnly;
+    state.healthStatus = HEALTH_STATUS_FILTERS.includes(view.healthStatus) ? view.healthStatus : "all";
+    elements.healthStatusSelect.value = state.healthStatus;
+    elements.healthStatusBlock.hidden = !state.healthOnly;
+    state.showHealthValues = flag(view.healthValues, settings.flag(settingKeys.showHealth, true));
+    elements.healthValuesToggle.checked = state.showHealthValues;
+    state.healthValueMode = view.healthValue || "temperature";
+    elements.healthValueMode.value = state.healthValueMode;
+    elements.healthValueModeWrap.hidden = !state.showHealthValues;
+    state.inactiveOnly = flag(view.inactive, false);
+    elements.inactiveOnlyToggle.checked = state.inactiveOnly;
+    state.showObservers = flag(view.observers, true);
+    elements.observersToggle.checked = state.showObservers;
+    state.watchedOnly = flag(view.watched, false);
+    elements.watchedOnlyToggle.checked = state.watchedOnly;
+
+    if (view.retention != null) {
+      const retentionMs = Math.round(view.retention) * 1000;
+      if (ROUTE_RETENTION_OPTIONS.includes(retentionMs)) {
+        state.retentionMs = retentionMs;
+        routeStore.retentionMs = retentionMs;
+        elements.routeRetention.value = String(retentionMs);
+      }
+    }
+    if (view.lat != null && view.lon != null
+      && view.lat >= -90 && view.lat <= 90 && view.lon >= -180 && view.lon <= 180) {
+      const zoom = Math.max(6, Math.min(MAX_MAP_ZOOM, view.z == null ? map.getZoom() : view.z));
+      map.setView([view.lat, view.lon], zoom, { animate: false });
+    }
+    const winter = basemapManager.getWinterOptions();
+    const restoreWinter = () => {
+      if (view.base !== "winter" || (view.winterRelief == null && view.winterContours == null)) return;
+      const next = {
+        relief: view.winterRelief == null ? winter.relief : view.winterRelief,
+        contours: view.winterContours == null ? winter.contours : view.winterContours,
+      };
+      if (next.relief !== winter.relief || next.contours !== winter.contours) {
+        void basemapManager.updateWinterOptions(next, { persist: false }).catch((error) => {
+          console.error("Vrstvy Zimní mapy z adresy se nepodařilo obnovit", error);
+        });
+      }
+    };
+    if (view.base && BASE_LAYER_KEYS.includes(view.base) && basemapManager.getActiveKey() !== view.base) {
+      void basemapManager.setBaseLayer(view.base, { persist: false }).then(restoreWinter).catch((error) => {
+        console.error("Podklad mapy z adresy se nepodařilo obnovit", error);
+      });
+    } else {
+      restoreWinter();
+    }
+
+    void setObserversVisible(state.showObservers).catch(() => {});
+    if (state.photosOnly) {
+      void loadPhotoNodes().then(() => {
+        if (state.photosOnly) {
+          applyNodeFilterRouteVisibility();
+          refreshNodeState();
+        }
+      }).catch(() => {});
+    }
+    applyNodeFilterRouteVisibility();
+    clearCachedRoutes();
+    if (state.selectedRouteId && !isRouteVisible(state.selectedRoutePacketType, state.selectedRouteHashBytes, state)) {
+      clearSelectedRoute();
+    }
+    const targetWindowMs = view.windowMs ?? 0;
+    if (targetWindowMs !== state.routeWindowMs) {
+      void setRouteWindow(targetWindowMs);
+      refreshNodeState();
+    } else if (state.routeWindowMs !== 0) {
+      renderArchive();
+      refreshNodeState();
+    } else {
+      syncRoutePresentation();
+      refreshNodeState();
+    }
+    if (activityMapLayer && activityMapLayer.getMode() !== view.activity) {
+      activityMapLayer.activateMode(view.activity);
+    }
+    searchController?.setQuery(view.query);
+    if (view.packet) {
+      if (state.packetFocus?.hash !== view.packet && state.selectedPacketHash !== view.packet) {
+        void openPacketByHash(view.packet, { showOnMap: true });
+      }
+    } else if (state.packetFocus || state.selectedPacketHash) {
+      if (state.packetFocus) exitPacketFocus();
+      state.selectedPacketHash = null;
+    }
+  } finally {
+    applyingViewUrl = false;
+  }
+  return view;
+}
+
+function syncSelectedNodeFromUrl(nodeValue) {
+  if (nodeDetailPathKey()) return;
+  const key = normalizeNodeKey(nodeValue);
+  if (!key) {
+    if (!state.selectedNodeKey) return;
+    state.selectedNodeKey = null;
+    if (map.getContainer().querySelector(".node-popup-card")) map.closePopup();
+    return;
+  }
+  if (state.selectedNodeKey === key) return;
+  const entry = findNodeEntry(key);
+  if (!entry) return;
+  revealNodeMarker(entry);
+  openNodeEntry(entry);
+}
+
+window.addEventListener("popstate", () => {
+  syncNodeDetailFromLocation();
+  const view = applyViewStateFromLocation();
+  syncSelectedNodeFromUrl(view.node);
+});
+map.on("moveend zoomend", scheduleLiveUrlSync);
 
 const initialWindow = parseRouteWindowParam(INITIAL_PARAMS.get("window"));
 if (initialWindow != null && initialWindow !== 0) void setRouteWindow(initialWindow);
@@ -5350,7 +5692,9 @@ async function start() {
     const galleryNode = String(INITIAL_PARAMS.get("galleryNode") || "").toLowerCase();
     photoGallery.open(/^[0-9a-f]{64}$/.test(galleryNode) ? { nodeKey: galleryNode } : {});
   }
-  if (INITIAL_PACKET_HASH) void openPacketByHash(INITIAL_PACKET_HASH);
+  if (INITIAL_PACKET_HASH) await openPacketByHash(INITIAL_PACKET_HASH);
+  liveUrlReady = true;
+  scheduleLiveUrlSync();
 }
 
 start();

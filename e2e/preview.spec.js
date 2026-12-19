@@ -1045,7 +1045,7 @@ test("mobile preview shows stale data and packet age in the connection details",
   await expect(map.locator("#data-stale")).toBeVisible();
   sendPacket([...app.streams][0]);
   await expect(map.locator("#last-packet-age")).toBeVisible();
-  await map.getByRole("searchbox", { name: "Hledat na mapě…" }).click();
+  await map.locator("#preview-search-toggle").click();
   await expect(map.locator("#preview-status-slot")).toBeHidden();
 });
 

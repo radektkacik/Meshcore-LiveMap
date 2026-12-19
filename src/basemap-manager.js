@@ -290,18 +290,18 @@ export function createBasemapManager({
     settingsStore.set(storageKeys.winterContours, winterOptions.contours);
   }
 
-  async function updateWinterOptions(next = {}) {
+  async function updateWinterOptions(next = {}, { persist = true } = {}) {
     const previous = { ...winterOptions };
     const requested = { relief: Boolean(next.relief), contours: Boolean(next.contours) };
     winterOptions = requested;
-    persistWinterOptions();
+    if (persist) persistWinterOptions();
     if (activeKey !== "winter") return;
     try {
       await showBaseLayer("winter");
     } catch (error) {
       if (winterOptions.relief !== requested.relief || winterOptions.contours !== requested.contours) return;
       winterOptions = previous;
-      persistWinterOptions();
+      if (persist) persistWinterOptions();
       throw error;
     }
   }

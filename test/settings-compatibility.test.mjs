@@ -17,6 +17,8 @@ test("persisted keys remain stable for shared beta and production storage", () =
     baseLayer: "meshcoreBaseLayer",
     baseLayerExplicit: "meshcoreBaseLayerExplicit",
     eraseRoutes: "meshcoreEraseLiveRoutes",
+    firmwareBaseline: "meshcoreNodeFirmwareBaseline",
+    firmwareChanges: "meshcoreNodeFirmwareChanges",
     fontSize: "meshcoreFontSize",
     previewMode: "meshcorePreviewMode",
     previewFontSize: "meshcorePreviewFontSize",
@@ -30,6 +32,7 @@ test("persisted keys remain stable for shared beta and production storage", () =
     showHealth: "meshcoreShowHealthValues",
     showLabels: "meshcoreShowNodeLabels",
     theme: "meshcoreTheme",
+    watchedNodes: "meshcoreWatchedNodes",
     winterContours: "meshcoreWinterContours",
     winterRelief: "meshcoreWinterRelief",
   });

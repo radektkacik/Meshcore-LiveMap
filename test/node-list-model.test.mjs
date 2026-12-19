@@ -76,6 +76,12 @@ test("node list defaults to active nodes and can include inactive nodes or filte
   assert.deepEqual(filterNodeList(nodes, { isActive, includeInactive: true, role: "repeater" }), [nodes[0]]);
 });
 
+test("node list can be limited to watched nodes", () => {
+  const watched = new Set(["C3D4E5F6"]);
+  assert.deepEqual(filterNodeList(nodes, { data: "watched", watchedKeys: watched }), [nodes[2]]);
+  assert.deepEqual(filterNodeList(nodes, { data: "watched", watchedKeys: new Set() }), []);
+});
+
 test("node list sorting handles names, numeric fields and missing values", () => {
   assert.deepEqual(sortNodeList(nodes, { sortBy: "name", direction: "asc" }), [nodes[1], nodes[2], nodes[0]]);
   assert.deepEqual(sortNodeList(nodes, { sortBy: "relay" }), [nodes[0], nodes[1], nodes[2]]);

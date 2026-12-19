@@ -361,3 +361,27 @@ html[data-theme="dark"] .node-activity-windows button.active { color: #fff; back
 .node-archive-filter.active { color: #fff; background: var(--green); border-color: var(--green); }
 .node-analyzer-link { display: block; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; color: #3f584e; background: #fff; font-size: calc(11px * var(--font-scale)); font-weight: 700; text-align: center; text-decoration: none; }
 .node-analyzer-link:hover { color: var(--green); border-color: rgba(7, 142, 98, 0.4); }
+
+.node-watch-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: #3f584e;
+  background: #fff;
+  font: 700 calc(11px * var(--font-scale)) Manrope, system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.node-watch-toggle:hover { border-color: rgba(7, 142, 98, 0.4); color: var(--green); }
+.node-watch-toggle.active { color: #8a5300; background: #fff3d4; border-color: rgba(180, 120, 20, 0.5); }
+.node-watch-icon { font-size: 1.15em; line-height: 1; }
+.node-detail-watch, .node-popup-watch { flex: 0 0 auto; min-height: 30px; padding: 5px 7px; margin-top: 2px; }
+.node-popup-card header .node-popup-watch { margin-top: 0; }
+.node-detail-watch .node-watch-label, .node-popup-watch .node-watch-label { display: none; }
+html[data-theme="dark"] .node-watch-toggle { color: #cdd9de; background: #1b232b; border-color: #2f3d46; }
+html[data-theme="dark"] .node-watch-toggle.active { color: #ffd37a; background: #3a2e15; border-color: #8e6a20; }

@@ -48,6 +48,7 @@ export function createPreviewShell({
   const telemetryFilter = hud.querySelector(".telemetry-filter-with-info");
   const healthBlock = hud.querySelector("#health-status-block");
   const inactiveFilter = hud.querySelector("#inactive-only-toggle")?.closest(".packet-filter");
+  const watchedFilter = hud.querySelector("#watched-only-toggle")?.closest(".packet-filter");
   const otherTypes = hud.querySelector("#other-types-toggle")?.closest(".packet-filter");
   const animationFilter = hud.querySelector("#animation-toggle")?.closest(".packet-filter");
   const eraseFilter = hud.querySelector("#route-erase-toggle")?.closest(".packet-filter");
@@ -61,7 +62,7 @@ export function createPreviewShell({
     {
       key: "nodes",
       labelKey: "preview.sectionNodes",
-      elements: [hashBlock, rolesBlock, nodeLabels, photosRow, telemetryFilter, healthBlock, inactiveFilter],
+      elements: [hashBlock, rolesBlock, nodeLabels, photosRow, telemetryFilter, healthBlock, inactiveFilter, watchedFilter],
     },
     {
       key: "routes",

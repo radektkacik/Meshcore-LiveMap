@@ -29,6 +29,7 @@ export function filterNodeList(nodes, {
   region = "all",
   role = "all",
   data = "all",
+  watchedKeys = null,
   batteryStatus = "all",
   rangeValue = () => null,
   min = null,
@@ -45,6 +46,7 @@ export function filterNodeList(nodes, {
     if (data === "position" && !validCoords(node.lat, node.lon)) return false;
     if (data === "hardware" && !node.health?.boardName && !node.health?.firmware) return false;
     if (data === "telemetry" && !Object.keys(TELEMETRY_FIELDS).some((metric) => nodeListTelemetry(node, metric) != null)) return false;
+    if (data === "watched" && !watchedKeys?.has?.(String(node.public_key || "").toUpperCase())) return false;
     if (min != null || max != null) {
       const value = rangeValue(node);
       if (!Number.isFinite(value) || (min != null && value < min) || (max != null && value > max)) return false;

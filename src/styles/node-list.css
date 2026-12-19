@@ -50,3 +50,6 @@
 .node-list-header-actions { display: flex; align-items: center; gap: 8px; }
 .node-list-filters { display: contents; }
 .node-list-open .node-list-compact-meta { display: none; }
+
+.node-list-watch { color: #b27616; font-size: 0.95em; }
+html[data-theme="dark"] .node-list-watch { color: #ffd37a; }

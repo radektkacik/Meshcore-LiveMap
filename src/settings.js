@@ -51,6 +51,8 @@ export const keys = {
   baseLayer: "meshcoreBaseLayer",
   baseLayerExplicit: "meshcoreBaseLayerExplicit",
   eraseRoutes: "meshcoreEraseLiveRoutes",
+  firmwareBaseline: "meshcoreNodeFirmwareBaseline",
+  firmwareChanges: "meshcoreNodeFirmwareChanges",
   fontSize: "meshcoreFontSize",
   previewMode: "meshcorePreviewMode",
   previewFontSize: "meshcorePreviewFontSize",
@@ -64,6 +66,7 @@ export const keys = {
   showHealth: "meshcoreShowHealthValues",
   showLabels: "meshcoreShowNodeLabels",
   theme: "meshcoreTheme",
+  watchedNodes: "meshcoreWatchedNodes",
   winterContours: "meshcoreWinterContours",
   winterRelief: "meshcoreWinterRelief",
 };

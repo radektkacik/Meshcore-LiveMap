@@ -11,6 +11,7 @@ export function createSearchController({
   feedState,
   getJson,
   observerHealth,
+  onQueryChange = () => {},
   onRevealNode,
   onRevealObserver,
   onRevealPacket,
@@ -90,7 +91,10 @@ export function createSearchController({
 
   function selectResult(kind, item) {
     hideResults();
-    if (kind === "node" && !preview) elements.nodeSearch.value = item.name || "";
+    if (kind === "node" && !preview) {
+      elements.nodeSearch.value = item.name || "";
+      onQueryChange(elements.nodeSearch.value);
+    }
     elements.nodeSearch.blur();
     if (kind === "node") onRevealNode(item);
     else if (kind === "observer") void onRevealObserver(item);
@@ -194,6 +198,7 @@ export function createSearchController({
       ensureSearchData();
       scheduleRemote();
       render();
+      onQueryChange(elements.nodeSearch.value);
     });
     elements.nodeSearch.addEventListener("focus", () => {
       dismissed = false;
@@ -237,5 +242,15 @@ export function createSearchController({
     if (preview) document.addEventListener("focusin", dismissOutsideSearch);
   }
 
-  return { bind, refresh: refreshIfActive };
+  function setQuery(value) {
+    const next = String(value ?? "");
+    if (elements.nodeSearch.value === next) return;
+    elements.nodeSearch.value = next;
+    remotePrefix = "";
+    remoteResults = [];
+    remoteRequestId += 1;
+    hideResults();
+  }
+
+  return { bind, refresh: refreshIfActive, setQuery, getQuery: () => elements.nodeSearch.value };
 }

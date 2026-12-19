@@ -2,7 +2,8 @@
   .node-detail-page { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
   .node-detail-shell { max-height: 100dvh; }
   .node-detail-header { flex-wrap: wrap; gap: 8px; padding: max(14px, env(safe-area-inset-top)) 14px 10px; }
-  .node-detail-header > div { flex: 1 1 calc(100% - 42px); }
+  .node-detail-header > div { flex: 1 1 calc(100% - 96px); }
+  .node-detail-watch { order: 1; }
   .node-detail-close { order: 2; }
   .node-contact-admin { order: 3; flex: 1 1 100%; min-height: 34px; }
   .node-compact-actions { grid-template-columns: 1fr 1fr; }
