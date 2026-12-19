@@ -6,6 +6,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Produkce 2026-12-19
 
+- `20261219T164827Z` – plné nasazení `20261219-1648-c7d3bca` (commit `c7d3bca`): odstranění Link Analytics – tlačítko Spoj u sousedů, dialog, frontendový controller, `/api/link-analytics` i backendová agregace. Od zastavení po úspěšný probe 9,12 s; po zahřátí health `ok`, MQTT připojeno, nodes čerstvé, `/api/link-analytics` vrací 404, v nasazeném assetu není odkaz na Link Analytics. Záloha `backups/20261219T164827Z.tar.gz` (177 873 770 B, práva 600); návrat `/root/rollback-meshcore.sh 20261219T164827Z`.
+
 - `20261219T142201Z` – frontend `20261219-1422-fe7392b` (commit `fe7392b`) bez restartu (MainPID `96487`, `ActiveEnterTimestamp` beze změny). Detail nodu s CzHealth telemetrií má nový odkaz na CzHealth profil (`https://tools.meshcore.cz/czhealth#<prefix>`) a zelenou tečku novinky na odkazu i na tlačítku `Otevřít detail`; po použití se tečky skryjí a stav se uloží. Ověřeno veřejnými `/api/version` a `/api/health` (`ok`, MQTT připojeno, čerstvé nodes/stats) a přítomností kódu v nasazeném JS. Návrat přes `./deploy/update-vps.sh --rollback-frontend 20261219T142201Z`.
 
 ### Produkce 2026-12-18
@@ -37,6 +39,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
 
 ### Beta 2026-12-19
+
+- `20261219T164709Z` – plné nasazení `20261219-1647-c7d3bca` (commit `c7d3bca`): odstranění Link Analytics – tlačítko Spoj u sousedů, dialog, frontendový controller, `/api/link-analytics` i backendová agregace. Od zastavení po úspěšný probe 13,17 s; po zahřátí health `ok`, MQTT připojeno, nodes čerstvé, `/api/link-analytics` vrací 404, v nasazeném assetu není odkaz na Link Analytics. Záloha `/opt/meshcore-live-map-stage/backups/20261219T164709Z.tar.gz` (178 155 814 B, práva 600); návrat `/root/rollback-meshcore-stage.sh 20261219T164709Z`.
 
 - `20261219T142135Z` – frontend `20261219-1421-fe7392b` (commit `fe7392b`) bez restartu (MainPID `95762`, `ActiveEnterTimestamp` beze změny). Stejná změna jako v produkci: odkaz na CzHealth telemetrii v detailu nodu a novinkové tečky na odkazu i tlačítku `Otevřít detail`, které se po použití skryjí a uloží. Ověřeno veřejnými `/api/version` a `/api/health` (`ok`, MQTT připojeno, čerstvé nodes/stats) a přítomností kódu v nasazeném JS. Návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261219T142135Z`.
 

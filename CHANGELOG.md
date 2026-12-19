@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-19 — Odstranění Link Analytics
+- Prostředí: produkce i beta
+- Build: 20261219-1648-c7d3bca
+- Beta build: 20261219-1647-c7d3bca
+
+- Dialog Link Analytics a tlačítko Spoj u sousedů byly odstraněny jako málo užitečné. Kliknutím na souseda se dál otevře jeho detail; nástroj LOS zůstává dostupný samostatně.
+
 ## 2026-12-19 — CzHealth telemetrie v detailu nodu
 - Prostředí: produkce i beta
 - Build: 20261219-1422-fe7392b
