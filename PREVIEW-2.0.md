@@ -25,7 +25,7 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 ## 2. Rozvržení na desktopu
 
 ```
- [ Logo ] [ Hledat na mapě… ]       [ Živě ] [ ⚙ ] [ Motiv EN ↗ ]
+ [ Logo ] [ 🔍 ]                    [ Živě ] [ ⚙ ] [ Motiv EN ↗ ]
 +---------------+------------------------------------+---------------+
 |               |                                    |               |
 | hlavní panel  |                                    | kontextový    |
@@ -37,8 +37,9 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 
 Časové okno (Živě · 15 min · 1 h · 6 h · 24 h) je součástí levého panelu.
 
-- **Plovoucí ovládání:** vlevo je logo MeshCore CZ a globální hledání nodu,
-  observeru, paketu nebo kanálu, vpravo stav a Nastavení. Logo otevírá hlavní panel.
+- **Plovoucí ovládání:** vlevo je logo MeshCore CZ a tlačítko hledání s lupou,
+  vpravo stav a Nastavení. Logo otevírá hlavní panel. Klepnutím na lupu se pole
+  hledání rozšíří doprava vedle tlačítka a hledá nod, observer, paket nebo kanál.
   Klepnutí na stav zobrazí podrobnosti připojení, příznak zastaralých dat
   a stáří posledního paketu, pokud je známé.
   Motiv, jazyk a odkaz na MeshCore.cz jsou po ruce přímo na mapě.
@@ -58,8 +59,9 @@ a zálohy uvádí [evidence nasazení](deploy/RELEASES.md) a [RELEASE-2.0.md](RE
 
 ### Rozvržení do 700 px
 
-- Logo, hledání, stav a Nastavení jsou v jedné řadě vysoké 44 px. Zdravé připojení
-  označuje tečka. Při výpadku nebo zastarání dat se zobrazí i text.
+- Logo, lupa hledání, stav a Nastavení jsou v jedné řadě vysoké 44 px. Zdravé
+  připojení označuje tečka. Při výpadku nebo zastarání dat se zobrazí i text.
+  Po klepnutí na lupu se pole hledání otevře přes celou šířku pod hlavní řadou.
 - Motiv, jazyk a odkaz na MeshCore.cz jsou společně vpravo pod hlavní řadou.
 - Logo otevře menu 6 px pod sebou. Motiv, jazyk a odkaz se přesunou
   do jeho záhlaví. Nody a Aktivita se dál otevírají u spodního okraje.

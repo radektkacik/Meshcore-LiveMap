@@ -624,20 +624,33 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
 
   await expect(map.locator("#preview-topbar")).toBeVisible();
   const search = map.getByRole("searchbox", { name: "Hledat na mapě…" });
+  const searchToggle = map.locator("#preview-search-toggle");
   const status = map.locator("#preview-status-toggle");
   const settings = map.locator("#settings-toggle");
   const details = map.locator("#preview-status-slot");
   const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
   const quickActions = map.locator("#preview-quick-actions");
-  await expect(search).toBeVisible();
+  await expect(search).toBeHidden();
+  await expect(searchToggle).toBeVisible();
+  await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
   await expect(logo.locator(".brand-logo")).toBeVisible();
   await expect(logo.locator(".brand-flag")).toBeVisible();
   await expect(status).toHaveAccessibleName("Živě");
   await expect(details).toBeHidden();
-  const [logoBox, searchBox, statusBox, settingsBox] = await Promise.all([
-    logo.boundingBox(), search.boundingBox(), status.boundingBox(), settings.boundingBox(),
+  const [logoBox, toggleBox, statusBox, settingsBox] = await Promise.all([
+    logo.boundingBox(), searchToggle.boundingBox(), status.boundingBox(), settings.boundingBox(),
   ]);
+  expect(toggleBox.x).toBeGreaterThan(logoBox.x + logoBox.width);
+  expect(toggleBox.y).toBe(settingsBox.y);
+  expect(toggleBox.height).toBe(48);
+  await searchToggle.click();
+  await expect(searchToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect.poll(async () => Math.round((await search.boundingBox()).width)).toBe(380);
+  const searchBox = await search.boundingBox();
   expect(searchBox.width).toBe(380);
+  expect(searchBox.x).toBeGreaterThan(toggleBox.x + toggleBox.width);
   expect(statusBox.x - searchBox.x - searchBox.width).toBeGreaterThan(300);
   expect(searchBox.y).toBe(settingsBox.y);
   expect((await quickActions.boundingBox()).y).toBe(settingsBox.y);
@@ -653,9 +666,15 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await map.keyboard.press("Escape");
   await expect(details).toBeHidden();
   await expect(status).toBeFocused();
+  await expect(search).toBeHidden();
+  await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
+  await searchToggle.click();
+  await expect(search).toBeVisible();
   await search.fill("Test Alfa");
   await expect(map.locator("#search-results")).toContainText("Test Alfa");
   await search.press("Escape");
+  await expect(search).toBeHidden();
+  await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
   await expect(map.locator("#preview-nav")).toHaveCount(0);
   const hud = map.locator("#hud");
   const tools = hud.locator(".map-actions");
@@ -731,16 +750,21 @@ test("preview search keeps the query and selection when remote results arrive", 
   await map.goto(base + "?preview=2");
   const search = map.locator("#node-search");
   const results = map.locator("#search-results");
+  const searchToggle = map.locator("#preview-search-toggle");
   try {
+    await expect(search).toBeHidden();
+    await searchToggle.click();
     await search.fill("Test");
     const buttons = results.getByRole("button");
     await expect(buttons).toHaveCount(2);
     await search.press("ArrowUp");
     await expect(buttons.last()).toHaveClass(/active/);
     await search.press("Enter");
+    await expect(search).toBeHidden();
     await expect(search).toHaveValue("Test");
     await expect(results).toBeHidden();
 
+    await searchToggle.click();
     await search.fill("BB22");
     const nodeResult = results.getByRole("button", { name: /Test Beta/ });
     await search.press("ArrowDown");
@@ -758,7 +782,9 @@ test("preview search keeps the query and selection when remote results arrive", 
     await (await response).finished();
     await map.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(results).toBeHidden();
+    await expect(search).toBeHidden();
     await expect(search).toHaveValue("DEADBEEF");
+    await searchToggle.click();
     await search.click();
     await expect(results).toContainText("#DEADBEEF01");
   } finally {
@@ -1203,6 +1229,7 @@ test("shared node link keeps the winter layer choices and preview", async ({ map
   await map.goto(base + "?base=winter&winterRelief=0&winterContours=0&preview=2&routeRenderer=maplibre");
   await expect(map.locator('[data-layer="winter"]')).toHaveClass(/active/);
   const search = map.locator("#node-search");
+  await map.locator("#preview-search-toggle").click();
   await search.fill("Test Alfa");
   await map.locator("#search-results").getByText("Test Alfa", { exact: true }).click();
   await map.locator(".node-link-copy").click();
