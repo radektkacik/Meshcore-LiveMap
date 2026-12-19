@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-19 — Hledání v lupě
+- Prostředí: produkce i beta
+- Build: 20261219-1701-25a885f
+- Beta build: 20261219-1700-25a885f
+
+- Na desktopu se globální hledání skrývá do tlačítka s lupou vedle loga. Po kliknutí se pole plynule rozvine doprava; Escape, kliknutí mimo nebo volba výsledku ho znovu sbalí. Na mobilu zůstává otevírání přes celou šířku pod lištou.
+
 ## 2026-12-19 — Odstranění Link Analytics
 - Prostředí: produkce i beta
 - Build: 20261219-1648-c7d3bca
