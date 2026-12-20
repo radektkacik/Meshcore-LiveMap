@@ -400,11 +400,13 @@ export function createStatsController({
         [t("stats.today"), t("stats.visitsToday", {
           visits: formatNumber(Number(data.today.visits)),
           unique: formatNumber(Number(data.today.uniqueVisitors)),
-          peak: formatNumber(Number(data.today.peakViewers)),
+        })],
+        [t("stats.peakVisitors"), t("stats.visitsPeak", {
+          today: formatNumber(Number(data.today.peakViewers)),
+          total: formatNumber(Number(data.totals.peakViewers)),
         })],
         [t("stats.total"), t("stats.visitsTotal", {
           visits: formatNumber(Number(data.totals.visits)),
-          peak: formatNumber(Number(data.totals.peakViewers)),
         })],
       ];
       elements.statsVisits.replaceChildren(...rows.map(([label, value]) => {

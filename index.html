@@ -419,54 +419,56 @@
             <span><i></i> Statistiky</span>
             <button id="stats-close" type="button" aria-label="Zavřít statistiky">×</button>
           </header>
-          <div id="network-summary" class="network-summary"></div>
-          <div id="network-overview" class="network-overview"></div>
-          <div id="network-health" class="network-health"></div>
-          <details class="stats-help">
-            <summary><span class="stats-help-icon" aria-hidden="true">i</span> Vysvětlení metrik</summary>
-            <div class="stats-help-panel">
-              <p>Hodnoty pocházejí z nodů a dlouhodobých hodinových vzorků (sběr po 15 minutách).</p>
-              <dl>
-                <div><dt>Přenos</dt><dd>Počet výskytů nodu jako relay hop za zvolené období.</dd></div>
-                <div><dt>Přenos bez scope</dt><dd>Část relay provozu tvořená flood pakety bez scope za 24 h. Vyšší hodnota může znamenat nevhodné nastavení flood.max.unscoped.</dd></div>
-                <div><dt>Advertů</dt><dd>Počet zachycených oznámení, kterými nod zveřejňuje svoji identitu.</dd></div>
-                <div><dt>Podíl provozu</dt><dd>Část neadvertového provozu, ve kterém se nod objevil jako relay hop.</dd></div>
-                <div><dt>Užitečnost</dt><dd>Složené skóre: 30 % bridge + 25 % pokrytí + 25 % kritičnost + 20 % podíl provozu.</dd></div>
-                <div><dt>Pokrytí</dt><dd>Jak dobře je nod přes kvalitní cesty dosažitelný ze zbytku sítě.</dd></div>
-                <div><dt>Bridge</dt><dd>Jak často nod leží na nejvýhodnějších cestách mezi ostatními nody.</dd></div>
-                <div><dt>Kritičnost</dt><dd>Nakolik by odstranění nodu rozdělilo síť.</dd></div>
-              </dl>
-              <p>Období: 1 h a 24 h ukazují aktuální hodnotu, 7 dní dlouhodobý průměr. Přenos bez scope i Advertů je dostupný jen za 24 h.</p>
+          <div class="stats-scroll" id="stats-scroll">
+            <div id="network-summary" class="network-summary"></div>
+            <div id="network-overview" class="network-overview"></div>
+            <div id="network-health" class="network-health"></div>
+            <details class="stats-help">
+              <summary><span class="stats-help-icon" aria-hidden="true">i</span> Vysvětlení metrik</summary>
+              <div class="stats-help-panel">
+                <p>Hodnoty pocházejí z nodů a dlouhodobých hodinových vzorků (sběr po 15 minutách).</p>
+                <dl>
+                  <div><dt>Přenos</dt><dd>Počet výskytů nodu jako relay hop za zvolené období.</dd></div>
+                  <div><dt>Přenos bez scope</dt><dd>Část relay provozu tvořená flood pakety bez scope za 24 h. Vyšší hodnota může znamenat nevhodné nastavení flood.max.unscoped.</dd></div>
+                  <div><dt>Advertů</dt><dd>Počet zachycených oznámení, kterými nod zveřejňuje svoji identitu.</dd></div>
+                  <div><dt>Podíl provozu</dt><dd>Část neadvertového provozu, ve kterém se nod objevil jako relay hop.</dd></div>
+                  <div><dt>Užitečnost</dt><dd>Složené skóre: 30 % bridge + 25 % pokrytí + 25 % kritičnost + 20 % podíl provozu.</dd></div>
+                  <div><dt>Pokrytí</dt><dd>Jak dobře je nod přes kvalitní cesty dosažitelný ze zbytku sítě.</dd></div>
+                  <div><dt>Bridge</dt><dd>Jak často nod leží na nejvýhodnějších cestách mezi ostatními nody.</dd></div>
+                  <div><dt>Kritičnost</dt><dd>Nakolik by odstranění nodu rozdělilo síť.</dd></div>
+                </dl>
+                <p>Období: 1 h a 24 h ukazují aktuální hodnotu, 7 dní dlouhodobý průměr. Přenos bez scope i Advertů je dostupný jen za 24 h.</p>
+              </div>
+            </details>
+            <div class="stats-controls">
+              <div class="stats-fields">
+                <label for="stats-metric" class="settings-new-dot-anchor">Metrika
+                  <span id="usefulness-change-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
+                  <select id="stats-metric">
+                    <option value="usefulness" selected>Užitečnost</option>
+                    <option value="usefulness-change">Změna užitečnosti</option>
+                    <option value="relay">Přenos</option>
+                    <option value="unscoped">Přenos bez scope</option>
+                    <option value="advert">Advertů</option>
+                    <option value="traffic_share">Podíl provozu</option>
+                    <option value="coverage">Pokrytí</option>
+                    <option value="bridge">Bridge</option>
+                    <option value="redundancy">Kritičnost</option>
+                  </select>
+                </label>
+                <label for="stats-window">Období
+                  <select id="stats-window">
+                    <option value="1h">1 h</option>
+                    <option value="24h" selected>24 h</option>
+                    <option value="3d" hidden disabled>3 dny</option>
+                    <option value="7d">7 dní</option>
+                    <option value="30d">30 dní</option>
+                  </select>
+                </label>
+              </div>
             </div>
-          </details>
-          <div class="stats-controls">
-            <div class="stats-fields">
-              <label for="stats-metric" class="settings-new-dot-anchor">Metrika
-                <span id="usefulness-change-new-dot" class="settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span>
-                <select id="stats-metric">
-                  <option value="usefulness" selected>Užitečnost</option>
-                  <option value="usefulness-change">Změna užitečnosti</option>
-                  <option value="relay">Přenos</option>
-                  <option value="unscoped">Přenos bez scope</option>
-                  <option value="advert">Advertů</option>
-                  <option value="traffic_share">Podíl provozu</option>
-                  <option value="coverage">Pokrytí</option>
-                  <option value="bridge">Bridge</option>
-                  <option value="redundancy">Kritičnost</option>
-                </select>
-              </label>
-              <label for="stats-window">Období
-                <select id="stats-window">
-                  <option value="1h">1 h</option>
-                  <option value="24h" selected>24 h</option>
-                  <option value="3d" hidden disabled>3 dny</option>
-                  <option value="7d">7 dní</option>
-                  <option value="30d">30 dní</option>
-                </select>
-              </label>
-            </div>
+            <ol class="stats-list" id="stats-list"></ol>
           </div>
-          <ol class="stats-list" id="stats-list"></ol>
           <div class="stats-visits" id="stats-visits" hidden></div>
         </section>
       </main>

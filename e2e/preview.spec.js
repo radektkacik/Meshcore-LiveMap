@@ -412,6 +412,132 @@ test("network health shows documented continuity, outages and unusual changes", 
   expect(healthBox.width).toBeGreaterThan(320);
 });
 
+test("statistics panel uses one scroll area and keeps visitor peaks visible", async ({ map }) => {
+  await map.setViewportSize({ width: 390, height: 844 });
+  const base = map.url().split("?")[0];
+  const now = await map.evaluate(() => Date.now());
+  const key = (index) => index.toString(16).padStart(2, "0").repeat(32);
+  await map.route("**/beta/api/visit-stats**", route => route.fulfill({
+    json: {
+      today: { visits: 1234, uniqueVisitors: 789, peakViewers: 55 },
+      totals: { visits: 98765, peakViewers: 91 },
+      series: [],
+    },
+  }));
+  await map.route("**/beta/api/network-overview**", route => route.fulfill({
+    json: {
+      packets: {
+        total: 611800,
+        uniqueHashes: 123456,
+        byType: Array.from({ length: 12 }, (_, index) => ({ type: index, count: 25000 - index * 1700 })),
+        snr: { samples: 500, avg: 7.2, min: -5, max: 15 },
+        hops: { samples: 400, avg: 2.1, min: 1, max: 6 },
+      },
+      resources: {
+        mqtt: { connected: true },
+        nodes: { present: true, stale: false },
+        stats: { present: true, stale: false },
+        storedPackets: 500416,
+      },
+    },
+  }));
+  await map.route("**/beta/api/network-health**", route => route.fulfill({
+    json: {
+      generatedAt: new Date(now).toISOString(),
+      since: now - 86_400_000,
+      until: now,
+      hours: 24,
+      bucketMs: 900_000,
+      bucketCount: 96,
+      filters: { types: "all", minHashBytes: 1 },
+      method: {
+        bucketMs: 900_000, bucketCount: 96, minObservations: 5,
+        snrDeltaDb: 6, activityChangeRatio: 2,
+        rules: { continuity: "observed_buckets / bucket_count" },
+      },
+      summary: {
+        packets: 500416, observations: 80772, links: 2126, linksWithGaps: 2114,
+        outages: 23246, anomalies: 734, snrChanges: 0, activityChanges: 734,
+        averageContinuity: 0.201,
+      },
+      links: Array.from({ length: 6 }, (_, index) => ({
+        a: key(index), b: key(index + 1), observations: 20, continuity: 0.5,
+        buckets: 48, bucketCount: 96, gapCount: 2, maxGapMs: 1_800_000,
+      })),
+      outages: Array.from({ length: 4 }, (_, index) => ({
+        a: key(index), b: key(index + 1), from: now - 3_600_000, to: now - 2_700_000,
+        durationMs: 900_000, missingBuckets: 1,
+      })),
+      anomalies: Array.from({ length: 4 }, (_, index) => ({
+        type: "snr_shift", a: key(index), b: key(index + 1), observations: 20,
+        firstHalfAvgDb: 4, secondHalfAvgDb: 10.5, deltaDb: 6.5,
+        firstHalfSamples: 10, secondHalfSamples: 10, thresholdDb: 6,
+      })),
+      truncated: { links: false, outages: false, anomalies: false },
+    },
+  }));
+
+  await map.goto(base + "?preview=2&anim=canvas");
+  await map.locator("#hud-toggle").click();
+  await map.locator("#stats-toggle").click();
+  await map.locator("#preview-collapse").click();
+
+  const panel = map.locator("#stats-panel");
+  const visits = map.locator("#stats-visits");
+  await expect(panel).toBeVisible();
+  await expect(visits).toBeVisible();
+  await expect(visits).toBeInViewport();
+  await expect(visits).toContainText("Max návštěvníků");
+  await expect(visits).toContainText(/dnes\s55/);
+  await expect(visits).toContainText(/celkem\s91/);
+  await expect(visits).toContainText(/1\s234 návštěv/);
+  await expect(visits).toContainText(/789 unikátních/);
+  await expect(visits).toContainText(/98\s765 návštěv/);
+
+  const layout = await panel.evaluate((element) => {
+    const scroll = element.querySelector(".stats-scroll");
+    const nestedScrolls = [...element.querySelectorAll("*")].filter((node) => {
+      if (node === scroll) return false;
+      const overflowY = getComputedStyle(node).overflowY;
+      return (overflowY === "auto" || overflowY === "scroll")
+        && node.scrollHeight > node.clientHeight + 1;
+    }).map(node => node.id || node.className || node.tagName);
+    const panelBox = element.getBoundingClientRect();
+    const scrollBox = scroll.getBoundingClientRect();
+    const visitsBox = element.querySelector("#stats-visits").getBoundingClientRect();
+    return {
+      nestedScrolls,
+      overflowY: getComputedStyle(scroll).overflowY,
+      scrollHeight: scroll.scrollHeight,
+      clientHeight: scroll.clientHeight,
+      panelTop: panelBox.top,
+      panelBottom: panelBox.bottom,
+      scrollBottom: scrollBox.bottom,
+      visitsTop: visitsBox.top,
+      visitsBottom: visitsBox.bottom,
+      viewportHeight: window.innerHeight,
+    };
+  });
+  expect(layout.nestedScrolls).toEqual([]);
+  expect(layout.overflowY).toBe("auto");
+  expect(layout.scrollHeight).toBeGreaterThan(layout.clientHeight);
+  expect(layout.panelTop).toBeGreaterThanOrEqual(0);
+  expect(layout.panelBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  expect(layout.visitsTop).toBeGreaterThanOrEqual(layout.scrollBottom);
+  expect(layout.visitsBottom).toBeLessThanOrEqual(layout.panelBottom);
+
+  await map.setViewportSize({ width: 1440, height: 520 });
+  await expect(panel).toBeVisible();
+  await expect(visits).toBeInViewport();
+  const desktopBox = await panel.boundingBox();
+  expect(desktopBox.y + desktopBox.height).toBeLessThanOrEqual(520);
+
+  const scroll = map.locator("#stats-scroll");
+  await scroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => scroll.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(map.locator("#stats-list")).toBeInViewport();
+});
+
 test("preview export uses range and filters and builds a network report", async ({ map }) => {
   const base = map.url().split("?")[0];
   const now = await map.evaluate(() => Date.now());

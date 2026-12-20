@@ -503,7 +503,11 @@ html[data-preview="2"] .leaflet-top.leaflet-left { top: calc(var(--preview-gap) 
 html[data-preview="2"] .map-status {
   top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
 }
-html[data-preview="2"] .stats-panel { top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px); }
+html[data-preview="2"] .stats-panel {
+  top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
+  max-height: calc(100vh - var(--preview-gap) - var(--preview-topbar-height) - 12px - var(--preview-gap));
+  max-height: calc(100dvh - var(--preview-gap) - var(--preview-topbar-height) - 12px - var(--preview-gap));
+}
 
 html[data-preview="2"] .preview-context {
   position: absolute;
