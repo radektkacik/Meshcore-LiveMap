@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-20 — Přehlednější panel Statistiky
+- Prostředí: produkce i beta
+- Build: 20261220-2105-a81c7d7
+
+- Panel Statistiky má jeden souvislý posuvník místo dvou samostatně scrollovaných částí. Přehled sítě, Zdraví sítě, vysvětlení metrik, ovládání i žebříček jsou dostupné v jednom sloupci a nic nevyčnívá mimo panel.
+- Statistiky návštěvnosti webu jsou ukotvené ve spodní části panelu, takže jsou vidět bez rolování. Výslovně uvádějí maximum návštěvníků dnes i celkové maximum.
+
 ## 2026-12-19 — Odznak Upozornění jen pro hlídané nody
 - Prostředí: produkce i beta
 - Build: 20261219-1946-21e8291

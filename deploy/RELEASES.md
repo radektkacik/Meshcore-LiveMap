@@ -4,6 +4,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
+### Produkce 2026-12-20
+
+- `20261220T210543Z` – frontend `20261220-2105-a81c7d7` (commit `a81c7d7`) bez restartu (MainPID `115071`, `ActiveEnterTimestamp` beze změny). Panel Statistiky má jeden souvislý scroll a ukotvené statistiky návštěvnosti s maximem dnes i celkem; v Preview 2.0 je výška panelu omezená podle okna. Ověřeno `npm run check` na čistém commitu (399 testů, 396 pass, 3 přeskočené; 6/6 deploy; build), veřejnými `/api/version` a `/api/health` (`ok`, MQTT připojeno, nodes/stats čerstvé) a přítomností `stats-scroll` a textu `Max návštěvníků` v doručeném HTML/JS. Záloha frontendu `frontend-backups/20261220T210543Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261220T210543Z`.
+
 ### Produkce 2026-12-19
 
 - `20261219T194617Z` – frontend `20261219-1946-21e8291` (commit `21e8291`) bez restartu (MainPID `115071`, start `17:48:43` beze změny). Červený odznak u **Upozornění** nově počítá jen hlídané nody s nálezem; bez hlídaných nodů je skrytý, plný přehled zůstává po otevření tlačítka. Ověřeno veřejnými `/api/version` a `/api/health` (`ok`, MQTT připojeno, nodes/stats čerstvé), novým assetem v HTML a smoke testem v Chromiu (odznak skrytý bez hlídaných, po označení nodu hodnota `1`, bez JS chyb). Záloha frontendu `frontend-backups/20261219T194617Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261219T194617Z`.
@@ -43,6 +47,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T161759Z` – frontend `20261217-1617-0c1ebe2` (commit `0c1ebe2`): tečky novinek u Nody a Statistiky se skryjí ihned po otevření panelu a stav se uloží (`meshcoreNodeListRegionSeen`, `meshcore.usefulnessChangeSeen`), včetně vnitřních teček panelu. Bez restartu. Ověřeno verzí, health `ok`, MQTT připojeno; v prohlížeči na produkci ověřeno skrytí obou teček po otevření Nody i Statistik. Návrat na `20261217-1430-ecfc1aa` přes `./deploy/update-vps.sh --rollback-frontend 20261217T161759Z`.
 - `20261217T143054Z` – frontend `20261217-1430-ecfc1aa` (commit `ecfc1aa`): výchozí Zimní mapa včetně migrace staršího automaticky uloženého OSM na Zimní mapu (`meshcoreBaseLayerExplicit`); po plném nasazení 2.0 (`20261217T142848Z`). Bez restartu (MainPID `79518`). Ověřeno verzí, health `ok`, MQTT připojeno, živé pakety, `max="200"` u Pokrytí terénu a zachováním dat (15 komentářů, 80 popisů, 28 vzkazů, 164 souborů fotek). Návrat na `20261217-1428-3076aa1` přes `./deploy/update-vps.sh --rollback-frontend 20261217T143054Z`.
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
+
+### Beta 2026-12-20
+
+- `20261220T210513Z` – frontend `20261220-2105-a81c7d7` (commit `a81c7d7`) bez restartu (MainPID `114381`, `ActiveEnterTimestamp` beze změny). Stejná změna jako v produkci: jeden scrollovací sloupec panelu Statistiky, ukotvené statistiky návštěvnosti s maximem dnes i celkem a omezení výšky panelu v Preview 2.0. Ověřeno `npm run check` na čistém commitu (399 testů, 396 pass, 3 přeskočené; 6/6 deploy; build), veřejnými `/beta/api/version` a `/beta/api/health` (`ok`, MQTT připojeno, nodes/stats čerstvé) a přítomností `stats-scroll` a textu `Max návštěvníků` v doručeném HTML/JS. Záloha frontendu `frontend-backups/20261220T210513Z`; návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261220T210513Z`.
 
 ### Beta 2026-12-19
 
