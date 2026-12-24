@@ -72,7 +72,10 @@ export function createHopResolver({ prefixCache, prefixCacheAt }, getResponse, p
       const data = await response.json();
       if (trace) trace.received = performance.now();
       for (const prefix of batch) {
-        prefixCache.set(prefix, data.resolved?.[prefix] || null);
+        const entry = data.resolved?.[prefix];
+        // Empty/no_match answers use the short negative TTL so newly seen nodes can resolve later.
+        const hasCandidates = Array.isArray(entry?.candidates) && entry.candidates.length > 0;
+        prefixCache.set(prefix, hasCandidates ? entry : null);
         prefixCacheAt.set(prefix, Date.now());
         if (prefixCache.size > CACHE_LIMIT) {
           const oldest = prefixCache.keys().next().value;

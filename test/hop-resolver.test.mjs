@@ -111,7 +111,7 @@ test("failed requests do not poison cache or keep pending entries", async t => {
 test("only negative entries expire after 120 seconds, eviction removes both keys", async t => {
   const { calls, resolve, tick, prefixCache, prefixCacheAt } = setup(t);
   const initial = resolve(["AA", "BB"]);
-  calls[0].ok({ AA: { candidates: [] } });
+  calls[0].ok({ AA: { candidates: [{ pubkey: "AA", lat: 50, lon: 14 }] } });
   await initial;
   tick(120000);
   await resolve(["AA", "BB"]);
@@ -130,6 +130,23 @@ test("only negative entries expire after 120 seconds, eviction removes both keys
   assert.equal(prefixCache.size, 5000);
   assert.equal(prefixCache.has("AA"), false);
   assert.equal(prefixCacheAt.has("AA"), false);
+});
+
+test("empty no_match answers use the negative TTL and allow later resolution", async t => {
+  const { calls, resolve, tick, prefixCache } = setup(t);
+  const first = resolve(["AA", "BB"]);
+  calls[0].ok({
+    AA: { name: null, candidates: [], confidence: "no_match" },
+    BB: { name: "X", candidates: [{ pubkey: "BB", lat: 50, lon: 14 }], confidence: "unique_prefix" },
+  });
+  await first;
+  assert.equal(prefixCache.get("AA"), null);
+  tick(120001);
+  const second = resolve(["AA", "BB"]);
+  assert.deepEqual(calls[1].hops, ["AA"]);
+  calls[1].ok({ AA: { name: "Nový", candidates: [{ pubkey: "AA", lat: 49.7, lon: 18.3 }], confidence: "unique_prefix" } });
+  await second;
+  assert.equal(prefixCache.get("AA").name, "Nový");
 });
 
 test("mixed HTTP attribution freezes at dispatch while prefix hits follow the caller", async t => {

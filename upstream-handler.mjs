@@ -28,7 +28,10 @@ export function createUpstreamHandler(runtime) {
 
   const hopCache = new Map();
   const HOP_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  const HOP_NEGATIVE_CACHE_TTL_MS = 60_000;
   const HOP_CACHE_LIMIT = 20_000;
+  const hopHasCandidates = (entry) => Array.isArray(entry?.candidates) && entry.candidates.length > 0;
+  const hopCacheTtl = (entry) => (hopHasCandidates(entry) ? HOP_CACHE_TTL_MS : HOP_NEGATIVE_CACHE_TTL_MS);
   const storeHops = (entries, at) => {
     for (const [prefix, entry] of Object.entries(entries || {})) {
       const key = String(prefix).toUpperCase();
@@ -192,8 +195,11 @@ export function createUpstreamHandler(runtime) {
           const missing = [];
           for (const hop of requested) {
             const cached = hopCache.get(hop);
-            if (cached && now - cached.at < HOP_CACHE_TTL_MS) merged[hop] = cached.entry;
-            else missing.push(hop);
+            if (cached && now - cached.at < hopCacheTtl(cached.entry)) merged[hop] = cached.entry;
+            else {
+              hopCache.delete(hop);
+              missing.push(hop);
+            }
           }
           trace?.cache(requested.length, missing.length);
           if (!missing.length) {
