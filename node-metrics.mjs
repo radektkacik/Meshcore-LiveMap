@@ -5,6 +5,8 @@ const DAY_MS = 24 * HOUR_MS;
 const STATS_BUCKET_MS = 5 * 60 * 1000;
 const USEFULNESS_PERIOD_HOURS = { "1h": 1, "24h": 24, "3d": 72, "7d": 168, "30d": 720 };
 const USEFULNESS_SAMPLE_TOLERANCE_MS = 2 * HOUR_MS;
+// Keep alignment with frontend node activity: silence longer than a day is an outage.
+const OUTAGE_AFTER_MS = 24 * HOUR_MS;
 // A negligible baseline means the node effectively just appeared. Its first
 // score is not a meaningful change and would otherwise dominate the rankings.
 const USEFULNESS_MIN_BASELINE = 0.01;
@@ -22,6 +24,27 @@ function finiteNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+function timestampMs(value) {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.abs(value) < 1e12 ? value * 1000 : value;
+  }
+  if (typeof value !== "string" || !value.trim()) return NaN;
+  const text = value.trim();
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return timestampMs(Number(text));
+  const normalized = /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:\.\d+)?$/.test(text)
+    ? `${text.replace(" ", "T")}Z`
+    : text;
+  return Date.parse(normalized);
+}
+
+function nodeActivityAt(node) {
+  const timestamps = [node?.last_seen, node?.last_heard]
+    .map(timestampMs)
+    .filter(Number.isFinite);
+  return timestamps.length ? Math.max(...timestamps) : null;
+}
+
 function initializeSchema(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS node_score_samples (
@@ -32,6 +55,7 @@ function initializeSchema(db) {
       traffic_share_score REAL,
       bridge_score REAL,
       redundancy_score REAL,
+      last_activity_at INTEGER,
       PRIMARY KEY (public_key, sampled_at)
     );
     CREATE INDEX IF NOT EXISTS node_score_samples_time
@@ -95,6 +119,12 @@ function initializeSchema(db) {
     );
   `);
 
+  // Older databases predate per-sample activity tracking.
+  const sampleColumns = db.prepare("PRAGMA table_info(node_score_samples)").all();
+  if (!sampleColumns.some((column) => column.name === "last_activity_at")) {
+    db.exec("ALTER TABLE node_score_samples ADD COLUMN last_activity_at INTEGER");
+  }
+
   // Daily buckets are local-midnight based; rebuild older UTC-day rows once.
   const statsRollupVersion = "2026-10-26-local-day";
   const storedRollupVersion = db
@@ -124,14 +154,15 @@ export function createNodeMetricsStore(dbPath, {
   const upsertSample = db.prepare(`
     INSERT INTO node_score_samples (
       public_key, sampled_at, usefulness_score, coverage_score,
-      traffic_share_score, bridge_score, redundancy_score
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      traffic_share_score, bridge_score, redundancy_score, last_activity_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(public_key, sampled_at) DO UPDATE SET
       usefulness_score = excluded.usefulness_score,
       coverage_score = excluded.coverage_score,
       traffic_share_score = excluded.traffic_share_score,
       bridge_score = excluded.bridge_score,
-      redundancy_score = excluded.redundancy_score
+      redundancy_score = excluded.redundancy_score,
+      last_activity_at = COALESCE(excluded.last_activity_at, node_score_samples.last_activity_at)
   `);
   const purgeSamples = db.prepare("DELETE FROM node_score_samples WHERE sampled_at < ?");
   const clearRollups = db.prepare("DELETE FROM node_score_rollups");
@@ -174,7 +205,7 @@ export function createNodeMetricsStore(dbPath, {
   let lastMonthRollup = 0;
   const readSamples = db.prepare(`
     SELECT sampled_at, usefulness_score, coverage_score, traffic_share_score,
-      bridge_score, redundancy_score
+      bridge_score, redundancy_score, last_activity_at
     FROM node_score_samples
     WHERE public_key = ? AND sampled_at >= ?
     ORDER BY sampled_at
@@ -324,7 +355,7 @@ export function createNodeMetricsStore(dbPath, {
       if (!publicKey) continue;
       const metrics = METRIC_FIELDS.map((field) => finiteNumber(node[field]));
       if (metrics.every((value) => value == null)) continue;
-      upsertSample.run(publicKey, sampledAt, ...metrics);
+      upsertSample.run(publicKey, sampledAt, ...metrics, nodeActivityAt(node));
       recorded += 1;
     }
     timing?.mark("samplesMs");
@@ -373,14 +404,28 @@ export function createNodeMetricsStore(dbPath, {
   function history(publicKey, days = 7, now = Date.now()) {
     const key = String(publicKey || "").toLowerCase();
     if (!key) return [];
-    return readSamples.all(key, now - Math.max(1, days) * DAY_MS).map((row) => ({
-      sampledAt: new Date(row.sampled_at).toISOString(),
-      usefulness: row.usefulness_score,
-      coverage: row.coverage_score,
-      trafficShare: row.traffic_share_score,
-      bridge: row.bridge_score,
-      redundancy: row.redundancy_score,
-    }));
+    const rows = readSamples.all(key, now - Math.max(1, days) * DAY_MS);
+    const activities = rows.map((row) => finiteNumber(row.last_activity_at));
+    // Legacy rows have no activity timestamp. Propagate the first known value
+    // backwards so an ongoing outage is visible in the existing history too.
+    let nextActivity = null;
+    for (let index = rows.length - 1; index >= 0; index -= 1) {
+      if (activities[index] != null) nextActivity = activities[index];
+      else if (nextActivity != null) activities[index] = nextActivity;
+    }
+    return rows.map((row, index) => {
+      const activityAt = activities[index];
+      return {
+        sampledAt: new Date(row.sampled_at).toISOString(),
+        usefulness: row.usefulness_score,
+        coverage: row.coverage_score,
+        trafficShare: row.traffic_share_score,
+        bridge: row.bridge_score,
+        redundancy: row.redundancy_score,
+        lastActivityAt: activityAt == null ? null : new Date(activityAt).toISOString(),
+        active: activityAt == null ? null : row.sampled_at - activityAt <= OUTAGE_AFTER_MS,
+      };
+    });
   }
 
   function usefulnessChanges(nodes, now = Date.now()) {

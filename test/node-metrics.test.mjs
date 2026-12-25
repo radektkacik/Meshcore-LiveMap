@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import Database from "better-sqlite3";
 import { createNodeMetricsStore } from "../node-metrics.mjs";
 
 test("stores hourly samples and decorates nodes with a seven-day average", () => {
@@ -24,6 +25,8 @@ test("stores hourly samples and decorates nodes with a seven-day average", () =>
     const history = store.history("AABB", 7, start + 2 * 60 * 60 * 1000);
     assert.equal(history.length, 2);
     assert.equal(history[0].usefulness, 0.8);
+    assert.equal(history[0].active, null);
+    assert.equal(history[0].lastActivityAt, null);
     assert.match(history[0].sampledAt, /^2026-09-01T10:00:00/);
     const later = start + 10 * 24 * 60 * 60 * 1000;
     store.recordNodes([node], later);
@@ -227,5 +230,79 @@ test("incremental rollups match full rebuilds across retention, DST, gaps and la
     store.close();
     full.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("history tracks last node activity and marks samples after a day of silence", () => {
+  const store = createNodeMetricsStore(":memory:");
+  const hour = 60 * 60 * 1000;
+  const start = Date.UTC(2026, 11, 20, 10);
+  try {
+    store.recordNodes([{
+      public_key: "AABB", usefulness_score: 0.5, last_seen: new Date(start).toISOString(),
+    }], start);
+    store.recordNodes([{
+      public_key: "AABB", usefulness_score: 0.45,
+      last_seen: new Date(start).toISOString(),
+      last_heard: new Date(start + 10 * hour).toISOString(),
+    }], start + 25 * hour);
+    store.recordNodes([{
+      public_key: "AABB", usefulness_score: 0.4, last_seen: new Date(start + 10 * hour).toISOString(),
+    }], start + 50 * hour);
+
+    const history = store.history("AABB", 7, start + 51 * hour);
+    assert.equal(history.length, 3);
+    assert.equal(history[0].active, true);
+    assert.equal(history[0].lastActivityAt, new Date(start).toISOString());
+    assert.equal(history[1].active, true);
+    assert.equal(history[1].lastActivityAt, new Date(start + 10 * hour).toISOString());
+    assert.equal(history[2].active, false);
+    assert.equal(history[2].lastActivityAt, new Date(start + 10 * hour).toISOString());
+  } finally {
+    store.close();
+  }
+});
+
+test("migrates existing sample databases and keeps legacy rows readable", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-metrics-"));
+  const dbPath = join(directory, "metrics.sqlite");
+  const legacy = new Database(dbPath);
+  const start = Date.UTC(2026, 11, 20, 10);
+  try {
+    legacy.exec(`
+      CREATE TABLE node_score_samples (
+        public_key TEXT NOT NULL,
+        sampled_at INTEGER NOT NULL,
+        usefulness_score REAL,
+        coverage_score REAL,
+        traffic_share_score REAL,
+        bridge_score REAL,
+        redundancy_score REAL,
+        PRIMARY KEY (public_key, sampled_at)
+      );
+    `);
+    legacy.prepare("INSERT INTO node_score_samples (public_key, sampled_at, usefulness_score) VALUES (?, ?, ?)")
+      .run("ccdd", start, 0.7);
+  } finally {
+    legacy.close();
+  }
+  const store = createNodeMetricsStore(dbPath);
+  try {
+    const history = store.history("CCDD", 7, start + 2 * 60 * 60 * 1000);
+    assert.equal(history.length, 1);
+    assert.equal(history[0].usefulness, 0.7);
+    assert.equal(history[0].active, null);
+    assert.equal(history[0].lastActivityAt, null);
+    store.recordNodes([{
+      public_key: "CCDD", usefulness_score: 0.6, last_seen: new Date(start).toISOString(),
+    }], start + 25 * 60 * 60 * 1000);
+    const updated = store.history("CCDD", 7, start + 26 * 60 * 60 * 1000);
+    assert.equal(updated.length, 2);
+    assert.equal(updated[0].active, true);
+    assert.equal(updated[0].lastActivityAt, new Date(start).toISOString());
+    assert.equal(updated[1].active, false);
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
   }
 });

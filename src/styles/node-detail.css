@@ -78,9 +78,11 @@ html[data-theme="dark"] .node-new-badge { color: #fbbf24; background: rgba(245, 
 .node-history-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(23, 39, 31, 0.35); pointer-events: none; }
 .node-history-tip { position: absolute; top: 1px; z-index: 2; padding: 2px 5px; border-radius: 4px; color: #fff; background: #17271f; font: calc(9px * var(--font-scale)) "DM Mono", monospace; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 .node-history-chart svg { display: block; width: 100%; height: 64px; overflow: visible; }
-.node-history-area { fill: rgba(7, 142, 98, 0.14); }
-.node-history-line { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.node-history-dot { fill: var(--green); stroke: #fff; stroke-width: 1.5; }
+.node-history-area { fill: rgba(7, 142, 98, 0.14); pointer-events: none; }
+.node-history-line { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.node-history-dot { fill: var(--green); stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.node-history-point { fill: var(--green); stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.node-history-outage-band { fill: rgba(209, 138, 31, 0.16); pointer-events: none; }
 html[data-theme="dark"] .mobile-sheet[open] { color: #e6ecef; background: #161d24; }
 html[data-theme="dark"] .mobile-sheet-handle { background: #44525a; }
 html[data-theme="dark"] .node-history { background: #1b232b; border-color: var(--line); }
@@ -88,6 +90,8 @@ html[data-theme="dark"] .node-history-head small { color: #8fa0a8; }
 html[data-theme="dark"] .node-history-area { fill: rgba(95, 208, 165, 0.16); }
 html[data-theme="dark"] .node-history-line { stroke: #5fd0a5; }
 html[data-theme="dark"] .node-history-dot { fill: #5fd0a5; stroke: #161d24; }
+html[data-theme="dark"] .node-history-point { fill: #5fd0a5; stroke: #161d24; }
+html[data-theme="dark"] .node-history-outage-band { fill: rgba(240, 160, 68, 0.2); }
 html[data-theme="dark"] .node-history-cursor { background: rgba(230, 236, 239, 0.3); }
 html[data-theme="dark"] .node-history-tip { color: #17271f; background: #e6ecef; }
 html[data-theme="dark"] .node-health-history { background: #1b232b; border-color: var(--line); }

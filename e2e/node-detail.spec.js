@@ -111,6 +111,29 @@ test("switching nodes isolates history and analytics and restores the map", asyn
   await expect(map.locator("#connection-dot")).toHaveClass(/online/);
 });
 
+test("node history breaks the curve and highlights communication outages", async ({ map }) => {
+  await map.route("**/api/node-history?*", route => route.fulfill({ json: {
+    samples: [
+      { sampledAt: "2026-06-15T08:00:00Z", usefulness: 0.5, active: true },
+      { sampledAt: "2026-06-15T09:00:00Z", usefulness: 0.45, active: true },
+      { sampledAt: "2026-06-15T10:00:00Z", usefulness: 0.4, active: false, lastActivityAt: "2026-06-15T07:00:00Z" },
+      { sampledAt: "2026-06-15T11:00:00Z", usefulness: 0.35, active: false, lastActivityAt: "2026-06-15T07:00:00Z" },
+      { sampledAt: "2026-06-15T12:00:00Z", usefulness: 0.5, active: true, lastActivityAt: "2026-06-15T12:00:00Z" },
+      { sampledAt: "2026-06-15T13:00:00Z", usefulness: 0.52, active: true, lastActivityAt: "2026-06-15T13:00:00Z" },
+    ],
+  } }));
+  await openNode(map);
+  const chart = map.locator(".node-history-chart");
+  await expect(chart.locator("svg")).toBeVisible();
+  await expect(chart.locator(".node-history-outage-band")).toHaveCount(1);
+  await expect(chart.locator(".node-history-line")).toHaveCount(2);
+  await expect(map.locator(".node-history-head small")).toContainText("výpadek 2 h");
+  const box = await chart.boundingBox();
+  await chart.hover({ position: { x: Math.round(box.width * 0.55), y: 24 } });
+  await expect(chart.locator(".node-history-tip")).toContainText("výpadek komunikace");
+  await closeNode(map);
+});
+
 test("node activity switches archive windows and reports limited coverage", async ({ map }) => {
   const now = await map.evaluate(() => Date.now());
   const oldest = now - 7 * 86_400_000;

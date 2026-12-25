@@ -1,5 +1,6 @@
 import { escapeHtml } from "../html.mjs";
 import { formatDateTimeShort, formatDecimal, formatNumber, formatPercent, t } from "./i18n.js";
+import { buildNodeHistoryChart } from "./node-history-model.js";
 
 const NODE_HISTORY_TTL_MS = 5 * 60 * 1000;
 const NODE_ANALYTICS_TTL_MS = 5 * 60 * 1000;
@@ -22,10 +23,7 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
     const chart = root.querySelector(".node-history-chart");
     const summary = root.querySelector(".node-history-head small");
     if (!chart) return;
-    const points = samples.map((sample) => ({
-      time: Date.parse(sample.sampledAt),
-      value: Number(sample.usefulness),
-    })).filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value));
+    const { points, segments, outages, dot, min, max, outageHours } = buildNodeHistoryChart(samples);
     if (points.length < 2) {
       chart.textContent = t("node.historyEmpty");
       if (summary) summary.textContent = "";
@@ -33,20 +31,22 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
     }
     const width = 300;
     const height = 64;
-    const pad = 5;
-    const firstTime = points[0].time;
-    const timeSpan = Math.max(1, points.at(-1).time - firstTime);
-    const x = (time) => pad + (width - 2 * pad) * ((time - firstTime) / timeSpan);
-    const y = (value) => height - pad - (height - 2 * pad) * Math.min(1, Math.max(0, value));
-    const line = points.map((point) => `${x(point.time).toFixed(1)},${y(point.value).toFixed(1)}`).join(" ");
-    const area = `${pad},${height - pad} ${line} ${width - pad},${height - pad}`;
-    const last = points.at(-1);
-    const min = Math.min(...points.map((point) => point.value));
-    const max = Math.max(...points.map((point) => point.value));
+    const parts = [];
+    for (const outage of outages) {
+      parts.push(`<rect x="${outage.x.toFixed(1)}" y="0" width="${outage.width.toFixed(1)}" height="${height}" class="node-history-outage-band"></rect>`);
+    }
+    for (const segment of segments) {
+      if (segment.points.length >= 2) {
+        parts.push(`<polygon points="${segment.area}" class="node-history-area"></polygon>`);
+        parts.push(`<polyline points="${segment.line}" class="node-history-line"></polyline>`);
+      } else {
+        const point = segment.points[0];
+        parts.push(`<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="2.5" class="node-history-point"></circle>`);
+      }
+    }
+    if (dot) parts.push(`<circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="3" class="node-history-dot"></circle>`);
     chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(t("node.historyTitle"))}">
-      <polygon points="${area}" class="node-history-area"></polygon>
-      <polyline points="${line}" class="node-history-line"></polyline>
-      <circle cx="${x(last.time).toFixed(1)}" cy="${y(last.value).toFixed(1)}" r="3" class="node-history-dot"></circle>
+      ${parts.join("\n      ")}
     </svg>`;
     const cursor = document.createElement("div");
     cursor.className = "node-history-cursor";
@@ -58,20 +58,21 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
     const showPoint = (clientX) => {
       const rect = chart.getBoundingClientRect();
       if (!rect.width) return;
-      const chartX = Math.max(pad, Math.min(width - pad, ((clientX - rect.left) / rect.width) * width));
+      const chartX = Math.max(5, Math.min(width - 5, ((clientX - rect.left) / rect.width) * width));
       let nearest = points[0];
       let best = Infinity;
       for (const point of points) {
-        const distance = Math.abs(x(point.time) - chartX);
+        const distance = Math.abs(point.x - chartX);
         if (distance < best) {
           best = distance;
           nearest = point;
         }
       }
-      const left = (x(nearest.time) / width) * rect.width;
-      cursor.style.left = `${(x(nearest.time) / width) * 100}%`;
+      const left = (nearest.x / width) * rect.width;
+      cursor.style.left = `${(nearest.x / width) * 100}%`;
       cursor.hidden = false;
-      tip.textContent = `${formatDateTimeShort(nearest.time)} · ${formatPercent(nearest.value)}`;
+      const suffix = nearest.active ? "" : ` · ${t("node.historyOutage")}`;
+      tip.textContent = `${formatDateTimeShort(nearest.time)} · ${formatPercent(nearest.value)}${suffix}`;
       tip.style.left = `${Math.max(42, Math.min(rect.width - 42, left))}px`;
       tip.hidden = false;
     };
@@ -82,11 +83,14 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
       tip.hidden = true;
     };
     if (summary) {
-      summary.textContent = t("node.historyRange", {
+      const range = t("node.historyRange", {
         min: formatPercent(min),
         max: formatPercent(max),
         count: points.length,
       });
+      summary.textContent = outageHours
+        ? `${range} · ${t("node.historyOutageHours", { count: formatNumber(outageHours) })}`
+        : range;
     }
   }
 
