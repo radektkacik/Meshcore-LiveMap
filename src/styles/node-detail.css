@@ -168,7 +168,7 @@ html[data-theme="dark"] .node-health-chart-temperature { --health-cold: #65d4f3;
 }
 .node-health-expanded .node-health-gridline { stroke: var(--line); vector-effect: non-scaling-stroke; }
 .node-health-gap { fill: currentColor; opacity: .13; }
-.node-health-reference { stroke: currentColor; stroke-width: 1.5px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.node-health-reference { stroke: currentColor; stroke-width: 1px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
 .node-health-reference-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 4px 0 8px; color: var(--muted); font-size: .75rem; }
 .node-health-reference.warn, .node-health-reference-legend .warn { color: #a2570a; }
 .node-health-reference.critical, .node-health-reference-legend .critical { color: #b0342e; }
