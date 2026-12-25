@@ -207,7 +207,7 @@ export function createNodeHealthController({ exportController, formatNodeDate, g
     const valueMin = Math.min(...values);
     const valueMax = Math.max(...values);
     const valuePadding = metric === "battery" ? 100 : 1;
-    const references = expanded ? healthChartReferences(metric, health) : [];
+    const references = healthChartReferences(metric, health);
     const referenceValues = references.map(({ value }) => value);
     const yMin = Math.min(valueMin, ...referenceValues) - valuePadding;
     const yMax = Math.max(valueMax, ...referenceValues) + valuePadding;
@@ -258,7 +258,10 @@ export function createNodeHealthController({ exportController, formatNodeDate, g
       for (const { kind, value } of references) {
         const label = document.createElement("span");
         label.className = kind;
-        label.textContent = `${t(`node.healthChartReference.${kind}`)}: ${healthValueText(metric, value)}`;
+        const name = kind === "zero" && metric === "temperature"
+          ? t("node.healthChartReference.freezing")
+          : t(`node.healthChartReference.${kind}`);
+        label.textContent = `${name}: ${healthValueText(metric, value)}`;
         legend.append(label);
       }
       if (gaps) {
@@ -348,21 +351,24 @@ export function createNodeHealthController({ exportController, formatNodeDate, g
       }
       return;
     }
+    const health = data?.latest || null;
     renderNodeHealthSeries(
       section.querySelector('[data-health-metric="battery"]'),
       samples.battery || [],
       "battery",
+      health,
     );
     renderNodeHealthSeries(
       section.querySelector('[data-health-metric="temperature"]'),
       samples.temperature || [],
       "temperature",
+      health,
     );
     for (const metric of ["current", "humidity"]) {
       const sectionMetric = section.querySelector(`[data-health-metric="${metric}"]`);
       if (!sectionMetric) continue;
       sectionMetric.hidden = !(samples[metric] || []).length;
-      if (!sectionMetric.hidden) renderNodeHealthSeries(sectionMetric, samples[metric], metric);
+      if (!sectionMetric.hidden) renderNodeHealthSeries(sectionMetric, samples[metric], metric, health);
     }
   }
 

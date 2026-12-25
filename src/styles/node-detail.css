@@ -157,7 +157,7 @@ html[data-theme="dark"] .node-health-config-warning { color: #f0a044; }
 .node-health-expanded .node-health-windows button { min-height: 34px; padding-inline: 9px; }
 .node-health-chart-note { margin: 5px 0; color: var(--muted); font-size: .75rem; }
 .node-health-expanded .node-health-chart-temperature { --health-cold: #087eac; }
-html[data-theme="dark"] .node-health-expanded .node-health-chart-temperature { --health-cold: #65d4f3; }
+html[data-theme="dark"] .node-health-chart-temperature { --health-cold: #65d4f3; }
 .node-health-temperature-warm { stop-color: var(--health-color); }
 .node-health-temperature-cold { stop-color: var(--health-cold); }
 .node-health-chart-temperature .node-health-reference.zero { color: var(--health-cold); }
@@ -172,8 +172,8 @@ html[data-theme="dark"] .node-health-expanded .node-health-chart-temperature { -
 .node-health-reference-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 4px 0 8px; color: var(--muted); font-size: .75rem; }
 .node-health-reference.warn, .node-health-reference-legend .warn { color: #a2570a; }
 .node-health-reference.critical, .node-health-reference-legend .critical { color: #b0342e; }
-html[data-theme="dark"] .node-health-expanded :is(.node-health-reference.warn, .node-health-reference-legend .warn) { color: #ffbe75; }
-html[data-theme="dark"] .node-health-expanded :is(.node-health-reference.critical, .node-health-reference-legend .critical) { color: #ff9b95; }
+html[data-theme="dark"] :is(.node-health-reference.warn, .node-health-reference-legend .warn) { color: #ffbe75; }
+html[data-theme="dark"] :is(.node-health-reference.critical, .node-health-reference-legend .critical) { color: #ff9b95; }
 .node-health-expanded .node-health-history-actions { flex-wrap: wrap; }
 .node-health-history-highlight { box-shadow: inset 0 0 0 2px rgba(7, 142, 98, 0.42); }
 .node-health-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
@@ -202,7 +202,7 @@ html[data-theme="dark"] .node-health-expanded :is(.node-health-reference.critica
 .node-health-line { fill: none; stroke: var(--health-color); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .node-health-dot { fill: var(--health-color); stroke: #fff; stroke-width: 1.5; }
 .node-health-chart-battery { --health-color: #078e62; --health-fill: rgba(7, 142, 98, 0.13); }
-.node-health-chart-temperature { --health-color: #d87412; --health-fill: rgba(216, 116, 18, 0.13); }
+.node-health-chart-temperature { --health-color: #d87412; --health-fill: rgba(216, 116, 18, 0.13); --health-cold: #087eac; }
 .node-health-chart-current { --health-color: #6f5bd3; --health-fill: rgba(111, 91, 211, 0.14); }
 .node-health-chart-humidity { --health-color: #287fc9; --health-fill: rgba(40, 127, 201, 0.15); }
 .node-health-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(23, 39, 31, 0.35); pointer-events: none; }

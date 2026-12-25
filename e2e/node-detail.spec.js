@@ -84,6 +84,26 @@ test("late telemetry cannot replace a newer period", async ({ map }) => {
   await closeNode(map);
 });
 
+test("compact health charts show battery limits and freezing reference", async ({ map }) => {
+  await map.route("**/api/node-health?*", route => route.fulfill({ json: {
+    latest: { batteryType: "lifepo4", batteryCells: 4, voltageSource: "ina" },
+    samples: {
+      battery: [10, 11].map(hour => ({ at: "2026-06-15T" + hour + ":00:00Z", value: hour === 10 ? 12950 : 12900 })),
+      temperature: [10, 11].map(hour => ({ at: "2026-06-15T" + hour + ":00:00Z", value: hour === 10 ? -2 : -1 })),
+    },
+  } }));
+  await openNode(map);
+  const battery = map.locator(".node-health-series-battery");
+  await expect(battery.locator(".node-health-reference.warn")).toHaveCount(1);
+  await expect(battery.locator(".node-health-reference.critical")).toHaveCount(1);
+  await expect(battery.locator(".node-health-reference-legend")).toContainText("Hranice varování: 12,80 V");
+  await expect(battery.locator(".node-health-reference-legend")).toContainText("Kritická hranice: 12,00 V");
+  const temperature = map.locator(".node-health-series-temperature");
+  await expect(temperature.locator(".node-health-reference.zero")).toHaveCount(1);
+  await expect(temperature.locator(".node-health-reference-legend")).toContainText("Bod mrazu: 0,0 °C");
+  await closeNode(map);
+});
+
 test("switching nodes isolates history and analytics and restores the map", async ({ map }) => {
   const first = gate();
   await map.route("**/api/node-detail?*", async route => {
