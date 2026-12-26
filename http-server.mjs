@@ -6,6 +6,7 @@ import { createAdminHandler } from "./admin-handler.mjs";
 import { createNodeRoutes } from "./node-routes.mjs";
 import { createPacketRoutes } from "./packet-routes.mjs";
 import { createCommunityRoutes } from "./community-routes.mjs";
+import { createWatchAlertRoutes } from "./watch-alert-routes.mjs";
 import { createPhotoHandler } from "./photo-handler.mjs";
 import { createTerrainHandler } from "./terrain-handler.mjs";
 import { createUpstreamHandler } from "./upstream-handler.mjs";
@@ -77,6 +78,7 @@ export function createHttpRequestHandler(runtime) {
     ...createNodeRoutes(runtime, enforceReadRate),
     ...createPacketRoutes(runtime, enforceReadRate),
     ...createCommunityRoutes(runtime),
+    ...createWatchAlertRoutes(runtime),
   }));
   const handlePhotos = createPhotoHandler(runtime, enforceReadRate);
   const handleTerrain = createTerrainHandler(runtime, enforceReadRate);

@@ -44,6 +44,7 @@ export const elements = {
   attentionDialog: document.querySelector("#attention-dialog"),
   attentionList: document.querySelector("#attention-list"),
   attentionSummary: document.querySelector("#attention-summary"),
+  attentionTelegram: document.querySelector("#attention-telegram"),
   attentionTitle: document.querySelector("#attention-title"),
   attentionToggle: document.querySelector("#attention-toggle"),
   attentionToggleLabel: document.querySelector("#attention-toggle-label"),

@@ -81,6 +81,7 @@ test("HTTP elevation proxy caches results and falls back to a second provider", 
       SCORE_DB_PATH: join(directory, "metrics.sqlite"),
       UPSTREAM_TIMEOUT_MS: "100",
       VISITS_DB_PATH: join(directory, "visits.sqlite"),
+      WATCH_ALERTS_DB_PATH: join(directory, "watch-alerts.sqlite"),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

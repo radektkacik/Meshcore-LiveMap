@@ -24,6 +24,7 @@ import { createNodeInfoStore } from "./node-info.mjs";
 import { createCommentStore } from "./comments.mjs";
 import { fetchRepeaterPage, validRepeaterSlug } from "./repeater-pages.mjs";
 import { createTelegramAdmin } from "./telegram-admin.mjs";
+import { createWatchAlertStore, createWatchedNodeAlerts } from "./watch-alerts.mjs";
 import { createAdminAuth } from "./admin-auth.mjs";
 import { createAdminPages } from "./admin-pages.mjs";
 import { createCollectors } from "./collectors.mjs";
@@ -206,6 +207,7 @@ const nodeDetailCacheLimit = Math.max(10, Number(process.env.NODE_DETAIL_CACHE_L
 const nodeDetailTimeoutMs = Math.max(1_000, Number(process.env.NODE_DETAIL_TIMEOUT_MS || 8_000));
 let nodesCache = null;
 let cachedUsefulnessChanges = null;
+let watchedNodeAlerts = null;
 const nodesResponse = createNodesResponse({
   scoreDbPath, healthPath, hubHealth, healthRetention,
   nodesCachePath, nodesCacheWriteMs,
@@ -214,6 +216,37 @@ const nodesResponse = createNodesResponse({
   ttlMs: nodesCacheTtlMs,
   softTtlMs: nodesSoftTtlMs,
   onUsefulness: (data) => { cachedUsefulnessChanges = data; },
+  onSnapshot: () => { void watchedNodeAlerts?.check(); },
+});
+const watchAlertsDbPath = process.env.WATCH_ALERTS_DB_PATH || join(process.cwd(), "data", "watch-alerts.sqlite");
+const watchStore = createWatchAlertStore(watchAlertsDbPath);
+const watchAlertsEnabled = telegram.watched;
+const watchAlertRepeatMs = Math.max(60_000, Number(process.env.WATCH_ALERTS_REPEAT_MS || 6 * 60 * 60 * 1000));
+const watchAlertIntervalMs = Math.max(60_000, Number(process.env.WATCH_ALERTS_INTERVAL_MS || 5 * 60 * 1000));
+let watchAlertNodesBody = null;
+let watchAlertNodes = null;
+async function loadWatchAlertNodes() {
+  const current = await nodesResponse.ready();
+  if (!current?.body) return null;
+  if (current.body !== watchAlertNodesBody) {
+    try {
+      const data = JSON.parse(current.body.toString("utf8"));
+      watchAlertNodes = Array.isArray(data?.nodes) ? data.nodes : null;
+      watchAlertNodesBody = current.body;
+    } catch (error) {
+      console.error(`Watch alert nodes parse failed: ${error.message}`);
+      return null;
+    }
+  }
+  return watchAlertNodes;
+}
+watchedNodeAlerts = createWatchedNodeAlerts({
+  store: watchStore,
+  getNodes: loadWatchAlertNodes,
+  notify: (message) => notifyTelegram(message),
+  enabled: watchAlertsEnabled,
+  intervalMs: watchAlertIntervalMs,
+  repeatMs: watchAlertRepeatMs,
 });
 let statsCache = null;
 let statsCacheWrittenAt = 0;
@@ -745,6 +778,11 @@ function healthPayload() {
     notifications: {
       telegram: telegram.enabled,
       telegramInteractive: telegram.interactive,
+      telegramWatched: telegram.watched,
+    },
+    watchAlerts: {
+      enabled: watchAlertsEnabled,
+      watched: watchStore.count(),
     },
     ...(healthHubSync ? { czHealthSync: healthHubSync.getState() } : {}),
     databases: {
@@ -1191,6 +1229,10 @@ const handleRequest = createHttpRequestHandler({
   upstream,
   upstreamTimeoutMs,
   visitStore,
+  watchAlertRepeatMs,
+  watchAlertsCheck: () => watchedNodeAlerts?.check(),
+  watchAlertsEnabled,
+  watchStore,
   getNodesCache: () => nodesCache,
   getUsefulnessChanges: () => cachedUsefulnessChanges,
   getStatsCache: () => statsCache,
@@ -1220,6 +1262,7 @@ const monitor = createMonitor({
   notify: notifyTelegram,
 });
 monitor.start();
+watchedNodeAlerts.start();
 
 function shutdown() {
   shuttingDown = true;
@@ -1228,6 +1271,8 @@ function shutdown() {
   eventLoopMonitor?.stop();
   ingestChild?.kill("SIGTERM");
   metricsWorker?.terminate();
+  watchedNodeAlerts.stop();
+  watchStore.close();
   nodesResponse.close();
   healthHubSync?.stop();
   for (const client of packetStreams) closePacketStream(client);

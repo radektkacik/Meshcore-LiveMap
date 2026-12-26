@@ -87,6 +87,8 @@ export function createState({ elements, initialRetentionMs, allowedRoles }) {
     nodeDetailPushed: false,
     watchedNodes: new Set(),
     watchedOnly: false,
+    watchSyncAdmin: false,
+    watchSyncEnabled: false,
     windowRequestId: 0,
   };
 }

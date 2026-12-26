@@ -134,12 +134,14 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
       PORT: String(appPort),
       SCORE_DB_PATH: join(directory, "metrics.sqlite"),
       VISITS_DB_PATH: join(directory, "visits.sqlite"),
+      WATCH_ALERTS_DB_PATH: join(directory, "watch-alerts.sqlite"),
       TERRAIN_UPSTREAM: `http://127.0.0.1:${upstreamPort}/terrarium`,
       TELEGRAM_API_BASE: `http://127.0.0.1:${upstreamPort}`,
       TELEGRAM_BOT_TOKEN: "test-bot",
       TELEGRAM_CHAT_ID: "123456",
       TELEGRAM_INTERACTIVE: "1",
       TELEGRAM_NOTIFY_FEEDBACK: "1",
+      TELEGRAM_NOTIFY_WATCHED: "1",
       TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
       PUBLIC_BASE_URL: "https://mapa.test",
       UPSTREAM_TIMEOUT_MS: "100",
@@ -171,6 +173,10 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
     assert.equal(typeof health.caches.nodes.present, "boolean");
     assert.ok(health.databases.packets.bytes >= 0);
     assert.ok(health.packets.stored >= 0);
+    assert.equal(typeof health.notifications.telegramWatched, "boolean");
+    assert.equal(typeof health.watchAlerts.watched, "number");
+    const watchStatusPublic = await (await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`)).json();
+    assert.deepEqual(watchStatusPublic, { admin: false });
     for (const endpoint of ["network-health?order=traffic", "network-overview", "history?since=1&until=2&page=1"]) {
       const analytics = await fetch(`http://127.0.0.1:${appPort}/api/${endpoint}`);
       assert.equal(analytics.status, 200);
@@ -310,6 +316,37 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
     const adminDashboard = await fetch(`http://127.0.0.1:${appPort}/admin`, { headers: { cookie: adminCookie } });
     assert.equal(adminDashboard.status, 200);
     assert.match(await adminDashboard.text(), /Přehled/);
+    const watchStatusAdminResponse = await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`, { headers: { cookie: adminCookie } });
+    assert.equal(watchStatusAdminResponse.status, 200);
+    const watchStatusAdmin = await watchStatusAdminResponse.json();
+    assert.equal(watchStatusAdmin.admin, true);
+    assert.equal(watchStatusAdmin.enabled, true);
+    assert.equal(watchStatusAdmin.initialized, false);
+    const watchKey = "f".repeat(64);
+    const watchWriteDenied = await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keys: [watchKey] }),
+    });
+    assert.equal(watchWriteDenied.status, 403);
+    const watchWriteInvalid = await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({ keys: ["invalid"] }),
+    });
+    assert.equal(watchWriteInvalid.status, 400);
+    const watchWrite = await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({ keys: [watchKey] }),
+    });
+    assert.equal(watchWrite.status, 200);
+    const watchWriteBody = await watchWrite.json();
+    assert.equal(watchWriteBody.ok, true);
+    assert.deepEqual(watchWriteBody.keys, [watchKey.toUpperCase()]);
+    const watchStatusAfter = await (await fetch(`http://127.0.0.1:${appPort}/api/watch-alerts`, { headers: { cookie: adminCookie } })).json();
+    assert.equal(watchStatusAfter.initialized, true);
+    assert.deepEqual(watchStatusAfter.keys, [watchKey.toUpperCase()]);
     const adminPhotos = await fetch(`http://127.0.0.1:${appPort}/admin/photos?status=pending`, { headers: { cookie: adminCookie } });
     assert.equal(adminPhotos.status, 200);
     assert.match(await adminPhotos.text(), /Schválit/);

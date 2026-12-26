@@ -156,9 +156,19 @@ export function createAttentionController({
     elements.attentionList.scrollTop = scrollTop;
   }
 
+  function refreshTelegramNote() {
+    if (!elements.attentionTelegram) return;
+    const visible = state.watchSyncAdmin === true;
+    elements.attentionTelegram.hidden = !visible;
+    elements.attentionTelegram.textContent = visible
+      ? t(state.watchSyncEnabled ? "attention.telegramOn" : "attention.telegramOff")
+      : "";
+  }
+
   function render() {
     overview = computeOverview();
     updateButton();
+    refreshTelegramNote();
     renderDialog();
   }
 
@@ -202,5 +212,5 @@ export function createAttentionController({
     render();
   }
 
-  return { bind, render, open, close, get overview() { return overview; } };
+  return { bind, render, open, close, refreshTelegramNote, get overview() { return overview; } };
 }

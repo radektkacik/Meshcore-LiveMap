@@ -23,6 +23,7 @@ export function createTelegramAdmin({
   const telegramNotifyFeedback = process.env.TELEGRAM_NOTIFY_FEEDBACK === "1";
   const telegramNotifyNodeInfo = process.env.TELEGRAM_NOTIFY_NODE_INFO !== "0";
   const telegramNotifyComments = process.env.TELEGRAM_NOTIFY_COMMENTS !== "0";
+  const telegramNotifyWatched = process.env.TELEGRAM_NOTIFY_WATCHED !== "0";
   const telegramAdminLink = process.env.TELEGRAM_ADMIN_LINK === "1";
   const telegramSilent = process.env.TELEGRAM_SILENT === "1";
   if (telegramNotifier.enabled) {
@@ -102,9 +103,10 @@ export function createTelegramAdmin({
   }
 
   function notifyTelegram(text, { replyMarkup = null } = {}) {
-    if (!telegramNotifier.enabled) return;
-    void telegramNotifier.send(text, { replyMarkup, silent: telegramSilent }).catch((error) => {
+    if (!telegramNotifier.enabled) return Promise.resolve(false);
+    return telegramNotifier.send(text, { replyMarkup, silent: telegramSilent }).catch((error) => {
       console.error(`Telegram notification failed: ${error.message}`);
+      return false;
     });
   }
 
@@ -368,6 +370,7 @@ export function createTelegramAdmin({
   return {
     enabled: telegramNotifier.enabled,
     interactive: telegramInteractiveEnabled,
+    watched: telegramNotifier.enabled && telegramNotifyWatched,
     handleTelegramWebhook, notifyTelegram, notifyNewComment, notifyNewFeedback,
     notifyNewReport, notifyNodeInfo, queueNewPhotoNotification, registerWebhook,
   };

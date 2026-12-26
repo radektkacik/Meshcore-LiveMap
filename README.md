@@ -198,7 +198,11 @@ Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.
   `TELEGRAM_CHAT_ID`. Upozornění chodí na novou fotku čekající na schválení,
   žádost o smazání fotky a volitelně (`TELEGRAM_NOTIFY_FEEDBACK=1`) i na novou
   zprávu v knize návštěv a nový komentář k nodu (`TELEGRAM_NOTIFY_COMMENTS=0`
-  notifikace vypne). Zprávy obsahují počty čekajících položek; odkaz
+  notifikace vypne). Při přihlášení správce se do Telegramu synchronizují i
+  hlídané nody z mapy (`TELEGRAM_NOTIFY_WATCHED=0` tato upozornění vypne).
+  Server u nich hlídá stejné stavy jako přehled Upozornění a změny hlásí do
+  `data/watch-alerts.sqlite`; po vyřešení pošle potvrzení a trvající problém
+  připomene po 6 hodinách (`WATCH_ALERTS_REPEAT_MS`). Zprávy obsahují počty čekajících položek; odkaz
   do administrace lze zapnout přes `TELEGRAM_ADMIN_LINK=1` (odkaz už neobsahuje
   token, vede na `/admin`). Volitelně lze fotky, žádosti a změny info nodu
   schvalovat tlačítky přímo v Telegramu (`TELEGRAM_INTERACTIVE=1`). U automaticky zveřejněných fotek notifikace vede
@@ -442,13 +446,27 @@ PUBLIC_BASE_URL=https://mapa.meshcore.cz
 TELEGRAM_NOTIFY_PHOTOS=1
 TELEGRAM_NOTIFY_REPORTS=1
 TELEGRAM_NOTIFY_FEEDBACK=0
+TELEGRAM_NOTIFY_WATCHED=1
 TELEGRAM_ADMIN_LINK=0
 TELEGRAM_SILENT=0
 ```
 
 `TELEGRAM_ADMIN_LINK=1` přidá do zprávy odkaz do administrace `/admin`
 (bez tokenu). Po změně `.env` restartujte službu. Stav je vidět v `/api/health`
-v poli `notifications.telegram`.
+v poli `notifications.telegram` a `notifications.telegramWatched`.
+
+### Upozornění na hlídané nody
+
+Hvězdičkou označené nody se ukládají v prohlížeči. Pokud jste v témže
+prohlížeči přihlášeni do administrace, jejich seznam se po každé změně odešle
+na server a server pro ně posílá Telegram upozornění: kritická nebo nízká
+baterie, stará telemetrie, brownout, restart watchdogem nebo po pádu, pokles
+aktivity, dlouhá neaktivita a změna firmware. Po přihlášení mapu otevřete nebo
+obnovte; stav synchronizace se zobrazí v přehledu Upozornění. Po vyřešení přijde potvrzení;
+trvající problém se připomene po `WATCH_ALERTS_REPEAT_MS` (výchozí 6 hodin).
+Kontrola běží při každé aktualizaci nodů a navíc každých
+`WATCH_ALERTS_INTERVAL_MS` (výchozí 5 minut). Seznam je uložený v
+`WATCH_ALERTS_DB_PATH` (výchozí `data/watch-alerts.sqlite`).
 
 ### Schvalování přímo z Telegramu
 

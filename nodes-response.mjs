@@ -1,6 +1,6 @@
 import { Worker } from "node:worker_threads";
 
-export function createNodesResponse(workerData, { ttlMs, softTtlMs, onUsefulness }) {
+export function createNodesResponse(workerData, { ttlMs, softTtlMs, onUsefulness, onSnapshot }) {
   let worker;
   let source;
   let counts;
@@ -31,6 +31,7 @@ export function createNodesResponse(workerData, { ttlMs, softTtlMs, onUsefulness
         snapshot = { ...message, body: Buffer.from(message.body.buffer) };
         failed = false;
         retryMs = 1_000;
+        onSnapshot?.();
       }
       wake();
     });

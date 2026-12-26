@@ -33,6 +33,7 @@ import { createExportController } from "./export-controller.js";
 import { createFeedbackController } from "./feedback-controller.js";
 import { createCompanionTraceController } from "./companion-trace-controller.js";
 import { createApiClient } from "./api-client.js";
+import { createWatchAlertSync } from "./watch-alert-sync.js";
 import { registerFeatureNotice } from "./feature-notices.js";
 import { keys as settingKeys, settings } from "./settings.js";
 import { escapeHtml } from "../html.mjs";
@@ -376,6 +377,18 @@ const state = createState({
 state.watchedNodes = parseWatchedNodes(settings.get(settingKeys.watchedNodes));
 state.firmwareBaseline = parseFirmwareBaseline(settings.get(settingKeys.firmwareBaseline));
 state.firmwareChanges = parseFirmwareChanges(settings.get(settingKeys.firmwareChanges));
+const watchAlertSync = createWatchAlertSync({
+  getJson,
+  postJson,
+  getKeys: () => state.watchedNodes,
+  onChange: ({ admin, enabled, initialized, localChanged, serverKeys }) => {
+    state.watchSyncAdmin = admin;
+    state.watchSyncEnabled = enabled;
+    if (admin && initialized && !localChanged) applyServerWatchedNodes(serverKeys);
+    attentionController?.refreshTelegramNote?.();
+  },
+});
+watchAlertSync.init();
 const markNodeWatchSeen = registerFeatureNotice(
   "meshcoreNodeWatchSeen",
   elements.watchedOnlyNewDot,
@@ -2040,6 +2053,19 @@ function nodeWatchButton(node, { className = "" } = {}) {
   return `<button class="node-watch-toggle${watched ? " active" : ""}${className ? ` ${className}` : ""}" type="button" data-node-key="${key}" aria-pressed="${String(watched)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="node-watch-icon" aria-hidden="true">${watched ? "★" : "☆"}</span><span class="node-watch-label">${escapeHtml(label)}</span><span class="node-watch-dot settings-new-dot settings-new-dot-corner" aria-hidden="true" hidden></span></button>`;
 }
 
+function applyServerWatchedNodes(keys) {
+  const next = parseWatchedNodes(keys);
+  if (next.size === state.watchedNodes.size && [...next].every((key) => state.watchedNodes.has(key))) return;
+  state.watchedNodes = next;
+  settings.set(settingKeys.watchedNodes, serializeWatchedNodes(next));
+  for (const button of document.querySelectorAll(".node-watch-toggle")) {
+    syncNodeWatchButtons(button.dataset.nodeKey);
+  }
+  attentionController?.render();
+  nodeListController?.refresh?.();
+  if (state.watchedOnly) refreshNodeState();
+}
+
 function syncNodeWatchButtons(keyValue) {
   const key = normalizeNodeKey(keyValue);
   if (!key) return;
@@ -2066,6 +2092,7 @@ function toggleNodeWatch(node) {
   else next.add(key);
   state.watchedNodes = next;
   settings.set(settingKeys.watchedNodes, serializeWatchedNodes(next));
+  void watchAlertSync.noteLocalChange();
   markNodeWatchSeen();
   syncNodeWatchButtons(key);
   attentionController?.render();
