@@ -70,8 +70,11 @@ nainstaluje systemd službu s rollbackem a ověří `/api/health`. Existující
 | `FORCE_NGINX` | `0`; hodnota `1` povolí přepsání existující konfigurace Nginx |
 
 Doplň serverovou konfiguraci podle `.env.example`, restartuj příslušnou
-službu a ověř [zdraví instance](#kontrola-po-nasazení). Při migraci přenes
-`.env`, `data/` a `uploads/`.
+službu a ověř [zdraví instance](#kontrola-po-nasazení). Minimálně pro živý
+provoz vyplň `MQTT_URL`, `MQTT_USERNAME` a `MQTT_PASSWORD`; pro telemetrii z
+CzHealth-Hubu nastav `CZ_HEALTH_SOURCE=hub` a `CZHEALTH_API_KEY`,
+`CZHEALTH_CF_CLIENT_ID`, `CZHEALTH_CF_CLIENT_SECRET` (podrobnosti v README).
+Při migraci přenes `.env`, `data/` a `uploads/`.
 
 Instalátor připravuje HTTP. Pro HTTPS lze použít balíčky `certbot` a
 `python3-certbot-nginx` a příkaz `sudo certbot --nginx -d mapa.example.cz`.

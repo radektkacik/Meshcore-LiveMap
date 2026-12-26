@@ -3,6 +3,28 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-25 — Limity v grafech zdraví
+- Prostředí: produkce i beta
+- Build: 20261225-1406-5e02c07
+
+- Náhledové grafy zdraví v detailu nodu nově ukazují referenční čáry a legendu: u baterie hranici varování a kritickou mez podle chemie a počtu článků, u teploty **Bod mrazu** 0 °C a u proudu **Nulový proud** 0 mA.
+- Čáry jsou tenké přerušované (1 px) a v tmavém motivu mají vlastní barvy; rozšířený graf je měl už dříve.
+
+## 2026-12-25 — Výpadky komunikace v historii užitečnosti nodu
+- Prostředí: produkce i beta
+- Build: 20261225-1323-06dbfaa
+- Beta build: 20261225-1322-06dbfaa
+
+- Graf **Historie užitečnosti** (14 dní) nově označuje výpadky komunikace: při tichu delším než 24 h se křivka v daném místě přeruší, úsek se oranžově podbarví a tooltip i souhrn ukážou délku výpadku.
+- Starší vzorky bez uložené aktivity navazují na nejbližší známou aktivitu; sedmidenní a měsíční průměry se nemění.
+
+## 2026-12-24 — Rychlejší rozpoznání nových hopů
+- Prostředí: produkce i beta
+- Build: 20261224-1238-49f52d6
+- Beta build: 20261224-1237-49f52d6
+
+- Prázdné nebo `no_match` odpovědi resolveru hopů se nově drží v cache jen 60 s (klient je ukládá s TTL 120 s), takže nově přidaný repeater se v trasách rozpozná bez dlouhého čekání. Rozpoznané prefixy se dál kešují standardně.
+
 ## 2026-12-20 — Přehlednější panel Statistiky
 - Prostředí: produkce i beta
 - Build: 20261220-2105-a81c7d7

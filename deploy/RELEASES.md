@@ -4,6 +4,16 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
+### Produkce 2026-12-25
+
+- `20261225T140642Z` – frontend `20261225-1406-5e02c07` (commit `5e02c07`) bez restartu (MainPID `191551`, `NRestarts=0`, `ActiveEnterTimestamp` beze změny). Kompaktní grafy zdraví v detailu nodu dostaly referenční čáry a legendu (baterie varování/kritická mez, teplota Bod mrazu 0 °C, proud Nulový proud 0 mA), čáry ztenčeny z 1,5 px na 1 px; tmavý motiv má vlastní barvy. Ověřeno cíleným E2E testem `e2e/node-detail.spec.js` po ztenčení čar a `npm run check` na větvi (`406` testů, `403` pass, `3` přeskočené; `6/6` deploy; build). Po nasazení ověřeno `/api/version` = `20261225-1406-5e02c07`, `/api/health` (`ok`, MQTT připojeno), doručené CSS s `.node-health-reference{...stroke-width:1px...}`, JS obsahuje `Bod mrazu` a MainPID zůstal `191551`. Záloha frontendu `frontend-backups/20261225T140642Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261225T140642Z`.
+
+- `20261225T132332Z` – plné nasazení `20261225-1323-06dbfaa` (commit `06dbfaa`): sledování výpadků komunikace v historii užitečnosti nodu (schéma `node_score_samples.last_activity_at`, `active`/`lastActivityAt` v `/api/node-history`, oranžové pásy a přerušená křivka v grafu). Záloha `backups/20261225T132332Z.tar.gz`. Po nasazení ověřeno `/api/health` (`ok`, MQTT připojeno) a u nodu Krškový-Hostýnky `98` hodin neaktivity s `lastActivityAt` `2026-12-20T11:18:53Z`; data zůstala zachovaná. Návrat přes `/root/rollback-meshcore.sh 20261225T132332Z` podle VPS.md.
+
+### Produkce 2026-12-24
+
+- `20261224T123834Z` – plné nasazení `20261224-1238-49f52d6` (commit `49f52d6`): negativní cache prefixů v `/api/resolve-hops` zkrácena na 60 s (`no_match`/prázdné odpovědi), klient je normalizuje na `null` s TTL 120 s, takže nově přidaný repeater se rozpozná bez dlouhého čekání. Záloha `backups/20261224T123834Z.tar.gz`. Po nasazení ověřeno `/api/resolve-hops?hops=24F4` → `Yagi_z_tiskarny`, `/api/health` (`ok`, MQTT připojeno). Návrat přes `/root/rollback-meshcore.sh 20261224T123834Z` podle VPS.md.
+
 ### Produkce 2026-12-20
 
 - `20261220T210543Z` – frontend `20261220-2105-a81c7d7` (commit `a81c7d7`) bez restartu (MainPID `115071`, `ActiveEnterTimestamp` beze změny). Panel Statistiky má jeden souvislý scroll a ukotvené statistiky návštěvnosti s maximem dnes i celkem; v Preview 2.0 je výška panelu omezená podle okna. Ověřeno `npm run check` na čistém commitu (399 testů, 396 pass, 3 přeskočené; 6/6 deploy; build), veřejnými `/api/version` a `/api/health` (`ok`, MQTT připojeno, nodes/stats čerstvé) a přítomností `stats-scroll` a textu `Max návštěvníků` v doručeném HTML/JS. Záloha frontendu `frontend-backups/20261220T210543Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261220T210543Z`.
@@ -47,6 +57,16 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T161759Z` – frontend `20261217-1617-0c1ebe2` (commit `0c1ebe2`): tečky novinek u Nody a Statistiky se skryjí ihned po otevření panelu a stav se uloží (`meshcoreNodeListRegionSeen`, `meshcore.usefulnessChangeSeen`), včetně vnitřních teček panelu. Bez restartu. Ověřeno verzí, health `ok`, MQTT připojeno; v prohlížeči na produkci ověřeno skrytí obou teček po otevření Nody i Statistik. Návrat na `20261217-1430-ecfc1aa` přes `./deploy/update-vps.sh --rollback-frontend 20261217T161759Z`.
 - `20261217T143054Z` – frontend `20261217-1430-ecfc1aa` (commit `ecfc1aa`): výchozí Zimní mapa včetně migrace staršího automaticky uloženého OSM na Zimní mapu (`meshcoreBaseLayerExplicit`); po plném nasazení 2.0 (`20261217T142848Z`). Bez restartu (MainPID `79518`). Ověřeno verzí, health `ok`, MQTT připojeno, živé pakety, `max="200"` u Pokrytí terénu a zachováním dat (15 komentářů, 80 popisů, 28 vzkazů, 164 souborů fotek). Návrat na `20261217-1428-3076aa1` přes `./deploy/update-vps.sh --rollback-frontend 20261217T143054Z`.
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
+
+### Beta 2026-12-25
+
+- `20261225T140630Z` – frontend `20261225-1406-5e02c07` (commit `5e02c07`) bez restartu (MainPID `190832`, `NRestarts=0`, `ActiveEnterTimestamp` beze změny). Stejná změna jako v produkci: referenční čáry a legenda v kompaktních grafech zdraví, ztenčení čar na 1 px. Ověřeno `npm run check` na větvi (`406` testů, `403` pass, `3` přeskočené; `6/6` deploy; build), po nasazení `/api/version` = `20261225-1406-5e02c07`, `/api/health` (`ok`, MQTT připojeno), CSS se `stroke-width:1px`, JS obsahuje `Bod mrazu`. Záloha frontendu `frontend-backups/20261225T140630Z`; návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261225T140630Z`.
+
+- `20261225T132201Z` – plné nasazení `20261225-1322-06dbfaa` (commit `06dbfaa`): výpadky komunikace v historii užitečnosti nodu, migrace `node_score_samples.last_activity_at` a `active`/`lastActivityAt` v `/api/node-history`. Záloha `backups/20261225T132201Z.tar.gz`. Po nasazení ověřeno `/api/health` (`ok`, MQTT připojeno); data zůstala zachovaná. Návrat přes `/root/rollback-meshcore-stage.sh 20261225T132201Z` podle VPS.md.
+
+### Beta 2026-12-24
+
+- `20261224T123708Z` – plné nasazení `20261224-1237-49f52d6` (commit `49f52d6`): negativní cache prefixů v `/api/resolve-hops` zkrácena na 60 s, klient je ukládá jako `null` s TTL 120 s. Záloha `backups/20261224T123708Z.tar.gz`. Po nasazení ověřeno `/api/health` (`ok`, MQTT připojeno). Návrat přes `/root/rollback-meshcore-stage.sh 20261224T123708Z` podle VPS.md.
 
 ### Beta 2026-12-20
 

@@ -1,9 +1,11 @@
 # MeshCore CZ • rychlý start
 
 - Piš stručně česky. Dodržuj AGENTS.md. Pro nový úkol načti jen související úseky kódu. Z testů vypiš souhrn a případné chyby.
-- K 18. 12. 2026 běží na betě i produkci 2.1.1 z `main`, commit `9d0280c`. Aktuální nasazení ověř v [evidenci](deploy/RELEASES.md).
-- Výchozí mapa je OpenStreetMap. Mobilní menu pod logem sbalí šipka nebo logo. Ověřeno v mobilní emulaci Chromia na obou webech.
-- Menu najdeš v `src/preview-shell.js`, `src/styles/preview.css` a `index.html`. Testy jsou v `e2e/preview.spec.js`.
+- K 26. 12. 2026 běží v produkci i na betě LiveMap 2.1.1. Produkce: release `20261225T140642Z`, frontend `20261225-1406-5e02c07`, backend z plného nasazení `20261225T132332Z` (`20261225-1323-06dbfaa`); beta: release `20261225T140630Z`, frontend `20261225-1406-5e02c07`, backend `20261225T132201Z`. Aktuální nasazení a rollbacky jsou v [deploy/RELEASES.md](deploy/RELEASES.md).
+- Výchozí mapa je OpenStreetMap; výchozí rozhraní je 2.1.1, původní lze zvolit v Nastavení nebo `?preview=0`.
+- Hlídané nody, přehled **Upozornění** a živá URL se stavem pohledu jsou v `src/attention-controller.js`, `src/node-attention.js` a `src/styles/attention.css`.
+- Watch-alert funkcionalita (Telegram upozornění na hlídané nody) je na větvi `feat/watch-alerts`, commit `31e2d40`, pushnutá na GitHub, ale zatím nenasazená ani nemergnutá do `main`.
+- Lokální plné spuštění: `cp .env.example .env`, doplnit MQTT/tokeny, `npm run build`, `npm start` na `http://localhost:4173`; `npm run dev` je jen frontendový náhled proti upstream API.
 - Tento úkol je hotový. Předchozí souhlas s nasazením neplatí pro další změny.
 
 <details>

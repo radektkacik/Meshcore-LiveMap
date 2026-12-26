@@ -8,20 +8,39 @@ seznam nodů, statistiky a resolver hop prefixů.
 
 Projekt vyžaduje Node.js 20.19+.
 
+### Rychlý náhled frontendu
+
+Pro vývoj rozhraní bez lokálního serveru:
+
 ```bash
 npm ci
 npm run dev
 ```
 
-Rozhraní 2.1.1 je výchozí v produkci i na betě. Lokálně ho spustíš přes
-`npm run dev`; beta prostředí s připravovanými změnami zapne `VITE_BETA=1`.
-Původní rozhraní vrátí volba v Nastavení nebo jednorázově parametr
-`?preview=0`. Další odkazy pro porovnání jsou v [HANDOFF.md](HANDOFF.md).
+Vite v tomto režimu proxyuje `/api` na CoreScope; s `VITE_BETA=1` jdou vybraná
+čtení (nody, výšky a terénní dlaždice) na betu. Běží jen frontend, takže
+`/events/packets` (živé SSE), zápisy a lokální data (fotky, komentáře,
+node-info, feedback) v tomto režimu nefungují.
 
-Pro lokální spuštění serveru sestav frontend přes `npm run build` a spusť
-`npm start`. Server je dostupný na `http://localhost:4173` a port lze změnit
-proměnnou `PORT`. MQTT nastav v místní konfiguraci podle `.env.example`.
-Build vytváří stránku `/changelog` z [CHANGELOG.md](CHANGELOG.md).
+Rozhraní 2.1.1 je výchozí v produkci i na betě. Původní rozhraní vrátí volba v
+Nastavení nebo jednorázově parametr `?preview=0`. Další odkazy pro porovnání
+jsou v [HANDOFF.md](HANDOFF.md).
+
+### Plné lokální spuštění
+
+Pro kompletní aplikaci s vlastním serverem, SQLite a MQTT:
+
+```bash
+cp .env.example .env
+# doplň MQTT_URL, MQTT_USERNAME, MQTT_PASSWORD a případné tokeny
+npm ci
+npm run build
+npm start
+```
+
+`npm start` načte `.env` (soubor necommituj) a server bude dostupný na
+`http://localhost:4173`; port lze změnit proměnnou `PORT`. Build vytváří
+stránku `/changelog` z [CHANGELOG.md](CHANGELOG.md).
 
 Pravidla práce jsou v [AGENTS.md](AGENTS.md).
 Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.md](REFACTOR.md).
@@ -107,6 +126,9 @@ Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.
   spojení používá keepalive 30 s; po výpadku se reconnectuje s backoffem
   3–60 s a jitterem, takže výpadek brokeru nezpůsobí smyčku stovek připojení.
 - `/api/resolve-hops` převádí path prefixy na repeatery a souřadnice.
+  Prázdné nebo `no_match` odpovědi se v cache drží jen 60 s (klient je ukládá
+  jako `null` s TTL 120 s), takže nově přidaný repeater se v trasách rozpozná
+  bez dlouhého čekání. Rozpoznané prefixy zůstávají v cache standardně.
 - Aplikace obsahuje panel **Companion · skutečný trace**. Po ručním připojení rádia
   přes Web Bluetooth nebo Web Serial lze klikáním vybrat až 20 hopů v pořadí
   a tlačítkem odeslat skutečný MeshCore TRACE paket. Výsledná cesta a SNR se
@@ -212,7 +234,13 @@ Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.
   unikátní návštěvníci přes denní hash IP a maximální souběžný počet diváků).
   Ukládá se do `data/visits.sqlite`; raw IP se neukládá.
 - `/api/node-history?key=<public_key>&days=7` vrací hodinové vzorky metrik
-  vybraného nodu z `data/node-metrics.sqlite` pro mini graf v detailu nodu.
+  vybraného nodu z `data/node-metrics.sqlite`; detail si načítá 14 dní pro graf
+  **Historie užitečnosti**. Každý vzorek nese `active` a `lastActivityAt`;
+  výpadek komunikace nastane, když je ticho déle než 24 h podle novějšího z
+  `last_seen` a `last_heard`. Starší řádky bez uložené aktivity přebírají
+  nejbližší následující známou aktivitu. Graf v úsecích výpadku přeruší křivku,
+  podbarví je oranžově a v tooltipu i souhrnu ukáže jejich délku; sedmidenní a
+  měsíční průměry se nemění.
 - `/api/node-health?key=<public_key>&days=7` vrací CzHealth telemetrii nodu
   (napětí, teplota, vlhkost, proud a konfiguraci baterie). Podrobnosti viz
   [Telemetrie (CzHealth)](#telemetrie-czhealth).
@@ -394,11 +422,12 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
 
 ## Telemetrie (CzHealth)
 
-Výchozím zdrojem telemetrie je **CzHealth-Hub**. Server mapy každých 5 minut
+V produkci a na betě je zdrojem telemetrie **CzHealth-Hub** s
+`CZ_HEALTH_SOURCE=hub` v `.env`. Server mapy každých 5 minut
 stahuje nové změny do vlastní databáze `CZ_HEALTH_HUB_DB_PATH`
 (`data/czhealth-hub.sqlite`), ukládá kurzor ve stejné transakci jako data a mapa
-čte pouze z této databáze. Režim se zapíná `CZ_HEALTH_SOURCE=hub`; bez něj
-zůstává původní MQTT dekodér v3/v4 dostupný jako záložní cesta.
+čte pouze z této databáze. Výchozí `.env.example` má `CZ_HEALTH_SOURCE=legacy`
+(původní MQTT dekodér v3/v4); Hub zapni až po vyplnění přístupových údajů.
 
 Vyžaduje serverové proměnné `CZHEALTH_API_KEY`, `CZHEALTH_CF_CLIENT_ID`,
 `CZHEALTH_CF_CLIENT_SECRET` a volitelně `CZHEALTH_API_URL`. Klíče ani služební
@@ -412,6 +441,12 @@ token nepatří do repozitáře, logů ani do prohlížeče.
   (šum, TX/RX airtime, pakety, duplicity); bez dat se sekce nezobrazuje.
 - U křivek napětí a proudu se odstraňují krátké propady o jeden až dva vzorky
   (vzorky při vysílání); špičky nahoru zůstávají.
+- Kompaktní i rozšířené grafy zdraví kreslí referenční čáry a legendu: u baterie
+  hranici varování a kritickou mez podle chemie a počtu článků, u teploty **Bod
+  mrazu** 0 °C a u proudu **Nulový proud** 0 mA. U baterie se `auto` počítá jako
+  Li-ion a `lto-vlastik` jen při zdroji BMS; bez známé chemie nebo počtu článků
+  se čáry baterie nekreslí. Čáry jsou tenké přerušované (1 px) a v tmavém motivu
+  mají vlastní barvy.
 - Stav baterie se vyhodnocuje podle chemie a napětí: Li-ion 4050/3600/3400 mV,
   LiFePO4 3350/3200/3000 mV, LTO 2600/2400/2200 mV a Pb 2100/2050/1950 mV
   (úrovně full/ok/warn/critical). Typ `auto` se počítá jako Li-ion; `other`,
@@ -425,10 +460,29 @@ token nepatří do repozitáře, logů ani do prohlížeče.
 - Zdravotní data se považují za čerstvá 48 hodin, konfigurace 8 dní; po
   překročení se stav zobrazí jako „Stará data“.
 
+## Hlídané nody a Upozornění
+
+- V detailu a popupu nodu lze nod označit hvězdičkou jako hlídaný; stav se
+  ukládá v prohlížeči. Na mapě je k dispozici filtr **Jen hlídané nody** a v
+  seznamu nodů volba **Pouze hlídané**.
+- Tlačítko **Upozornění** otevře přehled nodů vyžadujících pozornost: kritická
+  nebo nízká baterie, stará telemetrie, brownout či vypnutí kvůli nízkému
+  napětí, restart watchdogem nebo po pádu, výrazný pokles aktivity, dlouhá
+  neaktivita (72 h) a změna firmware (14 dní). Hlídané nody jsou nahoře;
+  červený odznak tlačítka počítá jen hlídané nody s nálezem. Kliknutím na
+  položku se otevře detail nodu.
+- Adresa stránky se průběžně aktualizuje podle aktuálního pohledu (mapa,
+  filtry, podklad, časové okno, režim Mapa aktivity, hledání, vybraný nod či
+  paket a filtr hlídaných nodů). Po obnovení stránky i při navigaci zpět/vpřed
+  se stav obnoví; parametry LOS, galerie a rendereru zůstávají zachované.
+
 ## Telegram notifikace
 
 Volitelná upozornění správci na novou fotku čekající na schválení, žádost
-o smazání fotky a případně novou zprávu v knize návštěv.
+o smazání fotky, změnu uživatelského info nodu a případně novou zprávu v knize
+návštěv nebo nový komentář k nodu. `TELEGRAM_NOTIFY_NODE_INFO=0` vypne
+upozornění na změny info nodu, `TELEGRAM_NOTIFY_COMMENTS=0` upozornění na nové
+komentáře.
 
 1. V Telegramu vytvořte bota přes `@BotFather` (`/newbot`) a získejte token.
 2. Botovi napište `/start`, potom načtěte `chat.id` z
@@ -441,6 +495,8 @@ TELEGRAM_CHAT_ID=123456789
 PUBLIC_BASE_URL=https://mapa.meshcore.cz
 TELEGRAM_NOTIFY_PHOTOS=1
 TELEGRAM_NOTIFY_REPORTS=1
+TELEGRAM_NOTIFY_NODE_INFO=1
+TELEGRAM_NOTIFY_COMMENTS=1
 TELEGRAM_NOTIFY_FEEDBACK=0
 TELEGRAM_ADMIN_LINK=0
 TELEGRAM_SILENT=0
