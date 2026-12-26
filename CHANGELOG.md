@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-26 — Zelená kolečka observerů
+- Prostředí: produkce i beta
+- Build: 20261226-1021-33735ca
+
+- Kolečka observerů na mapě mají nově zelený obrys a světle mátovou výplň místo oranžové; přibližní observeři zůstávají čárkovaní a stav (online / stale / offline) je dál v popupu a tooltipu. Stejnou zelenou mají i skupiny observerů a vektorový náhled mapy.
+
 ## 2026-12-25 — Limity v grafech zdraví
 - Prostředí: produkce i beta
 - Build: 20261225-1406-5e02c07
