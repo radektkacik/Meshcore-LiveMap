@@ -1,6 +1,7 @@
 import { escapeHtml } from "../html.mjs";
 import { formatDateTime, formatDecimal, formatNumber, t, tCount } from "./i18n.js";
 import { validCoords } from "./node-model.js";
+import { OBSERVER_FILL_COLOR, OBSERVER_STROKE_COLOR } from "./observer-colors.js";
 import { observerAnchor } from "./observer-locations.js";
 
 export function observerPosition(observer, nodeByKey) {
@@ -149,10 +150,10 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
       if (observers.length > 1) {
         const clusterMarker = L.circleMarker([position.lat, position.lon], {
           radius: 11,
-          color: "#d18a1f",
+          color: OBSERVER_STROKE_COLOR,
           weight: 1.4,
           dashArray: position.approx ? "3 3" : null,
-          fillColor: "#f5c06a",
+          fillColor: OBSERVER_FILL_COLOR,
           fillOpacity: 0.28,
           pane: "observerPane",
           className: "observer-circle-marker observer-cluster-marker",
@@ -191,10 +192,10 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
       const radius = 11;
       const marker = L.circleMarker([position.lat, position.lon], {
         radius,
-        color: "#d18a1f",
+        color: OBSERVER_STROKE_COLOR,
         weight: 1.4,
         dashArray: position.approx ? "3 3" : null,
-        fillColor: "#f5c06a",
+        fillColor: OBSERVER_FILL_COLOR,
         fillOpacity: 0.28,
         pane: "observerPane",
         className: "observer-circle-marker",

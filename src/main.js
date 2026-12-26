@@ -11,6 +11,7 @@ import {
   observerPopupHtml,
   observerPosition as resolveObserverPosition,
 } from "./observer-map-layer.js";
+import { OBSERVER_APPROX_FILL_COLOR } from "./observer-colors.js";
 import { createNodeLabelLayer } from "./node-label-layer.js";
 import { createNodeMapLayer, nodeMarkerStyle, nodeStackRank } from "./node-map-layer.js";
 import {
@@ -1103,7 +1104,7 @@ function buildObserverMarkerFeatures(groups) {
     features.push({
       type: "Feature",
       properties: {
-        fillColor: position.approx ? "#fff1d9" : "#ffffff",
+        fillColor: position.approx ? OBSERVER_APPROX_FILL_COLOR : "#ffffff",
         strokeColor: observerHealthColor(health),
         radius: 5,
         strokeWidth: 2,

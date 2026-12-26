@@ -410,8 +410,8 @@ zachované. Popis rozvržení a ovládání je v [PREVIEW-2.0.md](PREVIEW-2.0.md
   mezery a anomálie. Uvádí zkrácení detailů a dostupnost archivu.
   Z jiného archivního rozsahu lze vyexportovat až 20 000 tras po filtrování.
 - **Observery:** vrstva Observer je ve výchozím stavu zapnutá (`observers=0`
-  ji vypne). Přesní observeři se kreslí jako poloprůhledné oranžové kolečko
-  stejného průměru pod markerem nodu, přibližní jako čárkovaný oranžový kruh
+  ji vypne). Přesní observeři se kreslí jako poloprůhledné zelené kolečko
+  stejného průměru pod markerem nodu, přibližní jako čárkovaný zelený kruh
   s oblastí podle IATA; stav je v popupu a tooltipu.
 - **Mapové podklady:** Výchozí je Základní mapa (OpenStreetMap). Uloženou
   volbu zachováme a odkaz s platným parametrem `base` má přednost.

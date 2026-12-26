@@ -1,3 +1,5 @@
+import { OBSERVER_STROKE_COLOR } from "./observer-colors.js";
+
 const EARTH_RADIUS_M = 6371008.8;
 
 export const markerPreviewIds = {
@@ -43,8 +45,8 @@ export function observerApproxPolygon(lat, lon, { radiusMeters = 25_000, segment
     type: "Feature",
     properties: {
       approximate: true,
-      fillColor: "#d18a1f",
-      strokeColor: "#b07a2a",
+      fillColor: OBSERVER_STROKE_COLOR,
+      strokeColor: OBSERVER_STROKE_COLOR,
       radius: 0,
       strokeWidth: 0,
     },
@@ -73,7 +75,7 @@ function markerLayers(font) {
       type: "fill",
       source: markerPreviewIds.observerSource,
       paint: {
-        "fill-color": "#d18a1f",
+        "fill-color": OBSERVER_STROKE_COLOR,
         "fill-opacity": 0.07,
       },
     },
@@ -83,7 +85,7 @@ function markerLayers(font) {
       source: markerPreviewIds.observerSource,
       layout: { "line-join": "round" },
       paint: {
-        "line-color": "#b07a2a",
+        "line-color": OBSERVER_STROKE_COLOR,
         "line-width": 1,
         "line-opacity": 0.5,
         "line-dasharray": [4, 7],

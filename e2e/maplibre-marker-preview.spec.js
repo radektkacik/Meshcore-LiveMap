@@ -98,11 +98,11 @@ test("maplibre marker preview draws visible nodes and observers over Leaflet hit
   const airport = project(50.0134, 15.7386);
   const brightAtAirport = async () => {
     const { data, info } = await clipPixels(page, airport);
-    let bright = 0;
+    let mint = 0;
     for (let i = 0; i < data.length; i += info.channels) {
-      if (data[i] > 242 && data[i + 1] > 225 && data[i + 2] > 195) bright += 1;
+      if (data[i + 1] > data[i] + 20 && data[i + 1] > data[i + 2] + 8 && data[i + 1] > 235) mint += 1;
     }
-    return bright;
+    return mint;
   };
   await expect.poll(brightAtAirport, { timeout: 5000 }).toBeGreaterThan(0);
 

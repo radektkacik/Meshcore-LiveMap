@@ -86,6 +86,8 @@ test("marker preview waits for the map style and uploads each collection only wh
   assert.deepEqual(fake.layers.get(markerPreviewIds.nodeLayer).filter, ["!", ["has", "point_count"]]);
   assert.equal(fake.layers.get(markerPreviewIds.nodeLayer).paint["circle-radius"][0], "get");
   assert.equal(fake.layers.get(markerPreviewIds.observerFill).type, "fill");
+  assert.equal(fake.layers.get(markerPreviewIds.observerFill).paint["fill-color"], "#078e62");
+  assert.equal(fake.layers.get(markerPreviewIds.observerLine).paint["line-color"], "#078e62");
   assert.equal(fake.layers.get(markerPreviewIds.observerLine).paint["line-dasharray"].join(","), "4,7");
   assert.equal(fake.calls.setData, 0);
   const repaints = fake.calls.repaints;
