@@ -26,7 +26,7 @@
     "leaflet": "^1.9.4",
     "libheif-js": "^1.23.5",
     "maplibre-contour": "^0.2.0",
-    "maplibre-gl": "^6.21.0",
+    "maplibre-gl": "^6.23.0",
     "mqtt": "^5.17.0",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
