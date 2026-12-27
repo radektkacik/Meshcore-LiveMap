@@ -101,6 +101,16 @@ test("compact health charts show battery limits and freezing reference", async (
   const temperature = map.locator(".node-health-series-temperature");
   await expect(temperature.locator(".node-health-reference.zero")).toHaveCount(1);
   await expect(temperature.locator(".node-health-reference-legend")).toContainText("Bod mrazu: 0,0 °C");
+  const chartFontSizes = await map.evaluate(() => ({
+    title: parseFloat(getComputedStyle(document.querySelector(".node-health-series-battery .node-health-series-head span")).fontSize),
+    summary: parseFloat(getComputedStyle(document.querySelector(".node-health-series-battery .node-health-series-head small")).fontSize),
+    axis: parseFloat(getComputedStyle(document.querySelector(".node-health-series-battery .node-health-yaxis")).fontSize),
+    legend: parseFloat(getComputedStyle(document.querySelector(".node-health-series-battery .node-health-reference-legend")).fontSize),
+  }));
+  expect(chartFontSizes.title).toBeGreaterThanOrEqual(12);
+  expect(chartFontSizes.summary).toBeGreaterThanOrEqual(11);
+  expect(chartFontSizes.axis).toBeGreaterThanOrEqual(10);
+  expect(chartFontSizes.legend).toBeGreaterThanOrEqual(11);
   await closeNode(map);
 });
 
@@ -151,6 +161,18 @@ test("node history breaks the curve and highlights communication outages", async
   const box = await chart.boundingBox();
   await chart.hover({ position: { x: Math.round(box.width * 0.55), y: 24 } });
   await expect(chart.locator(".node-history-tip")).toContainText("výpadek komunikace");
+  const historyFontSizes = await map.evaluate(() => ({
+    title: parseFloat(getComputedStyle(document.querySelector(".node-history-head span")).fontSize),
+    summary: parseFloat(getComputedStyle(document.querySelector(".node-history-head small")).fontSize),
+    tip: parseFloat(getComputedStyle(document.querySelector(".node-history-tip")).fontSize),
+  }));
+  expect(historyFontSizes.title).toBeGreaterThanOrEqual(12);
+  expect(historyFontSizes.summary).toBeGreaterThanOrEqual(11);
+  expect(historyFontSizes.tip).toBeGreaterThanOrEqual(11);
+  await chart.hover({ position: { x: box.width - 2, y: 24 } });
+  const tipBox = await chart.locator(".node-history-tip").boundingBox();
+  expect(tipBox.x).toBeGreaterThanOrEqual(box.x - 1);
+  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
   await closeNode(map);
 });
 

@@ -295,8 +295,9 @@ export function createNodeHealthController({ exportController, formatNodeDate, g
       cursor.style.left = `${left * 100}%`;
       cursor.hidden = false;
       tip.textContent = `${formatDateTimeShort(missing ? time : nearest.time)} · ${missing ? t("node.healthChartGap") : healthValueText(metric, nearest.value)}`;
-      tip.style.left = `${Math.max(70, Math.min(rect.width - 70, left * rect.width))}px`;
       tip.hidden = false;
+      const half = Math.min(rect.width / 2, (tip.offsetWidth || 100) / 2 + 2);
+      tip.style.left = `${Math.max(half, Math.min(rect.width - half, left * rect.width))}px`;
     };
     if (shared) shared.cursors.push(showTime);
     const updateCursor = (time) => {

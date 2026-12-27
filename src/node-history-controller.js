@@ -73,8 +73,9 @@ export function createNodeHistoryController({ formatNodeDate, getJson }) {
       cursor.hidden = false;
       const suffix = nearest.active ? "" : ` · ${t("node.historyOutage")}`;
       tip.textContent = `${formatDateTimeShort(nearest.time)} · ${formatPercent(nearest.value)}${suffix}`;
-      tip.style.left = `${Math.max(42, Math.min(rect.width - 42, left))}px`;
       tip.hidden = false;
+      const half = Math.min(rect.width / 2, (tip.offsetWidth || 90) / 2 + 2);
+      tip.style.left = `${Math.max(half, Math.min(rect.width - half, left))}px`;
     };
     chart.onpointermove = (event) => showPoint(event.clientX);
     chart.onpointerdown = (event) => showPoint(event.clientX);
