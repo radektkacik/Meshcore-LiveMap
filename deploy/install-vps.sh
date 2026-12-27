@@ -75,7 +75,7 @@ install_system_packages() {
   fi
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
-  packages=(ca-certificates curl gnupg build-essential python3 git rsync)
+  packages=(ca-certificates curl gnupg build-essential python3 git rsync cron)
   if [[ "$INSTALL_NGINX" == "1" ]]; then
     packages+=(nginx)
   fi
@@ -169,6 +169,14 @@ install_service() {
   install -m 755 -o root -g root "$ROOT_DIR/deploy/rollback-vps.sh" /root/rollback-meshcore.sh
 }
 
+install_backup_schedule() {
+  install -m 755 -o root -g root "$ROOT_DIR/deploy/backup-user-data.py" /usr/local/sbin/meshcore-backup-user-data.py
+  install -m 644 -o root -g root "$ROOT_DIR/deploy/meshcore-user-backup.cron" /etc/cron.d/meshcore-user-backup
+  if [[ ! -e /var/log/meshcore-user-backup.log ]]; then
+    install -m 600 -o root -g root /dev/null /var/log/meshcore-user-backup.log
+  fi
+}
+
 install_nginx() {
   if [[ "$INSTALL_NGINX" != "1" ]]; then
     return
@@ -229,5 +237,6 @@ copy_application
 prepare_environment
 build_application
 install_service
+install_backup_schedule
 install_nginx
 start_service

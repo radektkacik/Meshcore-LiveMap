@@ -1,9 +1,12 @@
 import importlib.util
 import json
 from pathlib import Path
+import sqlite3
 import stat
+import tarfile
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 
@@ -11,6 +14,11 @@ script = Path(__file__).resolve().parents[1] / "deploy" / "apply-release.py"
 spec = importlib.util.spec_from_file_location("release", script)
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+
+backup_script = Path(__file__).resolve().parents[1] / "deploy" / "backup-user-data.py"
+backup_spec = importlib.util.spec_from_file_location("backup_user_data", backup_script)
+backup = importlib.util.module_from_spec(backup_spec)
+backup_spec.loader.exec_module(backup)
 
 
 def build(root, version):
@@ -115,6 +123,76 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual((self.app / "server.mjs").read_text(), "old")
         self.assertEqual(release.manifest(self.app / "dist")["build"], "old")
         self.assertEqual((self.app / "backups" / (self.release_id + ".failed-data") / db.name).read_text(), "after")
+
+
+class BackupTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.app = self.root / "app"
+        self.connections = []
+        self.make_db(self.app / "data/node-info.sqlite", "node_info", "Popisek nodu")
+        self.make_db(self.app / "data/comments.sqlite", "node_comments", "Komentář")
+        self.make_db(self.app / "data/feedback.sqlite", "feedback", "Vzkaz")
+        self.make_db(self.app / "data/visits.sqlite", "visits", "Návštěva")
+        self.make_db(self.app / "uploads/photos.sqlite", "photos", "Popisek fotky")
+        photo = self.app / "uploads/files/aa/photo.webp"
+        photo.parent.mkdir(parents=True)
+        photo.write_bytes(b"webp-data")
+        self.backup_dir = self.app / "backups/user"
+        self.backup_dir.mkdir(parents=True, mode=0o700)
+        self.now = datetime(2026, 12, 27, 3, 15, tzinfo=timezone.utc).timestamp()
+        (self.backup_dir / "user-20261120T031500Z.tar.gz").write_bytes(b"old")
+        (self.backup_dir / "user-20261220T031500Z.tar.gz").write_bytes(b"recent")
+        (self.backup_dir / "other.tar.gz").write_bytes(b"other")
+
+    def make_db(self, path, table, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(path)
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute(f"CREATE TABLE {table} (value TEXT)")
+        connection.execute(f"INSERT INTO {table} VALUES (?)", (value,))
+        connection.commit()
+        self.connections.append(connection)
+        return connection
+
+    def tearDown(self):
+        for connection in self.connections:
+            connection.close()
+
+    def test_user_content_backup_archives_snapshots_and_prunes_old(self):
+        result = backup.backup_instance("prod", self.app, now=self.now, retention_days=31)
+        archive = self.backup_dir / "user-20261227T031500Z.tar.gz"
+        self.assertEqual(result["archive"], archive)
+        self.assertTrue(archive.is_file())
+        self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(self.backup_dir.stat().st_mode), 0o700)
+        self.assertEqual(result["removed"], ["user-20261120T031500Z.tar.gz"])
+        self.assertFalse((self.backup_dir / "user-20261120T031500Z.tar.gz").exists())
+        self.assertTrue((self.backup_dir / "user-20261220T031500Z.tar.gz").exists())
+        self.assertTrue((self.backup_dir / "other.tar.gz").exists())
+
+        with tarfile.open(archive, "r:gz") as tar:
+            names = sorted(tar.getnames())
+            manifest = json.loads(tar.extractfile("backup.json").read())
+            self.assertEqual(manifest["instance"], "prod")
+            self.assertEqual(manifest["uploads"], 1)
+            self.assertIn("uploads/files/aa/photo.webp", names)
+            self.assertIn("uploads/photos.sqlite", names)
+            self.assertIn("data/node-info.sqlite", names)
+            self.assertIn("data/comments.sqlite", names)
+            self.assertIn("data/feedback.sqlite", names)
+            self.assertIn("data/visits.sqlite", names)
+            self.assertFalse(any(name.endswith(("-wal", "-shm")) for name in names))
+            extracted = self.root / "extracted"
+            extracted.mkdir()
+            for name in ("data/node-info.sqlite", "uploads/photos.sqlite"):
+                tar.extract(name, extracted)
+            with sqlite3.connect(extracted / "data/node-info.sqlite") as db:
+                self.assertEqual(db.execute("SELECT value FROM node_info").fetchone()[0], "Popisek nodu")
+            with sqlite3.connect(extracted / "uploads/photos.sqlite") as db:
+                self.assertEqual(db.execute("SELECT value FROM photos").fetchone()[0], "Popisek fotky")
 
 
 if __name__ == "__main__":

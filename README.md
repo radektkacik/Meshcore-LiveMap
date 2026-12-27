@@ -202,7 +202,8 @@ Stav vývoje je v [roadmapě](ROADMAP-2.0.md), technická měření v [REFACTOR.
   (nebo přes admin session). Stejně tak změna viditelnosti zpětné vazby používá
   `POST /api/feedback/moderate`; GET mutace nejsou povolené. Volba
   náhledu je v nové administraci `/admin/photos`. Soubory i
-  `photos.sqlite` jsou v `uploads/` mimo `data/`, takže se nedostanou do záloh.
+  `photos.sqlite` jsou v `uploads/` mimo `data/`, takže se nedostanou do plných
+  deploy záloh; zálohuje je týdenní cron do `backups/user/` (viz `deploy/VPS.md`).
   Platí limity: 8 fotek/hodinu na IP, 30/den, 12 fotek na nod, 2 GB celkem
   a max. 2400 px na delší straně (klient posílá max. 2000 px).
   HEIC/HEIF z iPhonu prohlížeč převede přes `libheif-js` (WASM) na WebP,

@@ -1,0 +1,6 @@
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+# Týdenní záloha uživatelského obsahu (fotky, popisky nodů, komentáře, feedback, návštěvy)
+# pro produkci i betu; retence 31 dní. Log: /var/log/meshcore-user-backup.log
+15 3 * * 0 root /usr/local/sbin/meshcore-backup-user-data.py --all --retention-days 31 >> /var/log/meshcore-user-backup.log 2>&1

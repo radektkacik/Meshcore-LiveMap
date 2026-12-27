@@ -16,6 +16,7 @@ a beta vydání 2.0, použité zálohy a ověření zachování dat popisuje
 | Data | `<APP_DIR>/data/` | `<APP_DIR>/data/` |
 | Uploads | `<APP_DIR>/uploads/` | `<APP_DIR>/uploads/` |
 | Plné zálohy | `<APP_DIR>/backups/` | `<APP_DIR>/backups/` |
+| Zálohy uživatelského obsahu | `<APP_DIR>/backups/user/` | `<APP_DIR>/backups/user/` |
 | Frontend zálohy | `<APP_DIR>/frontend-backups/` | `<APP_DIR>/frontend-backups/` |
 
 Obě instance běží pod uživatelem `meshcore-map`, používají Node.js 20.19+ a
@@ -132,7 +133,8 @@ Plné zálohy zachycují stav před releasem. Obsahují aplikaci a `data/`.
 rollback ponechá závislosti, při změně je nainstaluje přes `npm ci --omit=dev`.
 Ruční rollback z archivu ponechá současná data. Plný deploy aktualizuje
 `/root/rollback-meshcore.sh` pro produkci nebo `/root/rollback-meshcore-stage.sh`
-pro betu.
+pro betu. Fotky a uživatelská data z `uploads/` zálohuje samostatný týdenní
+cron do `backups/user/` (viz [Zálohy uživatelského obsahu](#zálohy-uživatelského-obsahu)).
 
 ### Nový modul nebo změna schématu
 
@@ -216,6 +218,41 @@ konkrétní změněné klíče a nepublikuj skutečné komentáře ani fotky.
 - Po restartu se žebříček změn užitečnosti dopočítá z uložené cache nodů;
   neúspěšný sběr nodů se opakuje za 30 s s rostoucím odstupem.
 
+## Zálohy uživatelského obsahu
+
+Fotky a uživatelské databáze zálohuje systémový cron
+`/etc/cron.d/meshcore-user-backup` každou neděli ve 03:15 přes
+`/usr/local/sbin/meshcore-backup-user-data.py --all --retention-days 31`.
+Instalační skript tento cron i skript nainstaluje; na existujícím VPS se
+aktualizují při změně `deploy/backup-user-data.py`.
+
+- Pro produkci i betu vytváří `<APP_DIR>/backups/user/user-YYYYMMDDTHHMMSSZ.tar.gz`
+  (adresář `700`, archiv `600`, vlastník root).
+- Archiv obsahuje `uploads/files/...` (fotky), konzistentní snapshot
+  `uploads/photos.sqlite` (popisky fotek, náhledy, hlasy, reporty) a snapshoty
+  `data/node-info.sqlite` (popisky nodů), `comments.sqlite`, `feedback.sqlite`
+  a `visits.sqlite` plus `backup.json`. SQLite snapshoty vznikají přes SQLite
+  backup API a ověřují se `PRAGMA quick_check`; `-wal`/`-shm` soubory se do
+  archivu nedávají. `.env` se záměrně nezálohuje.
+- Retence je 31 dní: starší `user-*.tar.gz` se mažou při dalším úspěšném běhu.
+  Log je `/var/log/meshcore-user-backup.log`; ruční spuštění:
+  `sudo /usr/local/sbin/meshcore-backup-user-data.py --all --retention-days 31`.
+- Archivy jsou na stejném VPS disku jako data; pro ochranu proti ztrátě serveru
+  je vhodné je občas zkopírovat i mimo VPS.
+
+Obnova (nejdřív zastav službu, ať do dat nikdo nezapisuje; archiv přepíše
+současné soubory):
+```bash
+systemctl stop meshcore-live-map
+tar -xzf /opt/meshcore-live-map/backups/user/user-20261227T031500Z.tar.gz -C /opt/meshcore-live-map
+chown -R meshcore-map:meshcore-map /opt/meshcore-live-map/data /opt/meshcore-live-map/uploads
+systemctl start meshcore-live-map
+```
+Pro betu použij `meshcore-live-map-stage` a `/opt/meshcore-live-map-stage`.
+Pokud chceš obnovit jen některé DB nebo fotky, rozbal z archivu jen konkrétní
+cesty. Obnova přepíše i novější popisky, komentáře a fotky — nejdřív si případně
+udělej aktuální zálohu.
+
 ## Logy a údržba
 
 ```bash
@@ -233,6 +270,9 @@ Provozní zásady:
   lokálního `.deploy.env`/`cntb`; nikdy do gitu, logů, chatu ani issue.
 - Plné zálohy jsou v `backups/` s právy pouze pro root (adresář `700`, archivy
   `600`); obsahují databáze. Deploy skripty tato práva nastavují automaticky.
+  Fotky, popisky nodů, komentáře a feedback zálohuje týdenní cron do
+  `backups/user/` s retencí 31 dní; občas zkontroluj log
+  `/var/log/meshcore-user-backup.log` a ověř `tar -tzf backups/user/...`.
   Občas ověř `PRAGMA quick_check` SQLite databází a jednou za čas zkus obnovu
   z archivu.
 - Po plném nasazení zkontroluj, že v `backups/` vznikl nový archiv, a poznamenej
