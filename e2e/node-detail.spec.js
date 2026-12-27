@@ -176,6 +176,26 @@ test("node history breaks the curve and highlights communication outages", async
   await closeNode(map);
 });
 
+test("node neighbors use readable metadata text", async ({ map }) => {
+  const now = Date.now();
+  await map.route("**/api/node-neighbors*", route => route.fulfill({
+    json: {
+      neighbors: [{
+        key: "BB22".repeat(16),
+        count: 3,
+        lastAt: now - 2 * 3_600_000,
+      }],
+    },
+  }));
+  await openNode(map);
+  const meta = map.locator(".node-neighbor-main em");
+  await expect(meta).toContainText("Companion");
+  await expect(meta).toContainText("km");
+  await expect(meta).toContainText("naposledy");
+  expect(await meta.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(11);
+  await closeNode(map);
+});
+
 test("node activity switches archive windows and reports limited coverage", async ({ map }) => {
   const now = await map.evaluate(() => Date.now());
   const oldest = now - 7 * 86_400_000;

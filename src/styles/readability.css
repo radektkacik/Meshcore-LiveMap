@@ -2,9 +2,10 @@
 :root { --muted: #4f6458; }
 html:not([data-theme="dark"]) { color: #111f18; }
 html[data-theme="dark"] { --muted: #95a8a0; }
+small { font-size: 1em; }
 .hud-title small { font-size: calc(13px * var(--font-scale)); }
 .status-line { font-size: calc(13px * var(--font-scale)); }
-.metrics span { font-size: calc(10px * var(--font-scale)); }
+.metrics span { font-size: calc(12px * var(--font-scale)); }
 .metrics strong { font-size: calc(13px * var(--font-scale)); }
 .node-search input { font-size: calc(15px * var(--font-scale)); }
 .search-results strong { font-size: calc(14px * var(--font-scale)); }
@@ -57,12 +58,12 @@ html[data-theme="dark"] { --muted: #95a8a0; }
 .node-health-chart {
   grid-template-columns: 48px minmax(0, 1fr);
   grid-template-rows: 58px 16px;
-  font-size: calc(11px * var(--font-scale));
+  font-size: calc(12px * var(--font-scale));
 }
 .node-health-yaxis,
 .node-health-xaxis {
   color: #5f7468;
-  font: calc(11px * var(--font-scale))/1.15 "DM Mono", monospace;
+  font: calc(12px * var(--font-scale))/1.15 "DM Mono", monospace;
 }
 .node-health-tip {
   padding: 4px 7px;
@@ -89,6 +90,11 @@ html[data-theme="dark"] .node-health-reference-legend { color: #b7c8c0; }
 .node-route-path li { font-size: calc(12px * var(--font-scale)); }
 .node-route-show { font-size: calc(13px * var(--font-scale)); }
 .node-neighbor { font-size: calc(13px * var(--font-scale)); }
+.node-neighbor-main { gap: 2px; }
+.node-neighbor-main em {
+  color: var(--muted);
+  font: 500 calc(12px * var(--font-scale))/1.35 "Manrope", sans-serif;
+}
 .node-neighbor small, .node-neighbors > small { font-size: calc(12px * var(--font-scale)); }
 .node-key-copy, .node-public-key code { font-size: calc(12px * var(--font-scale)); }
 .node-qr-toggle { font-size: calc(13px * var(--font-scale)); }
@@ -96,7 +102,7 @@ html[data-theme="dark"] .node-health-reference-legend { color: #b7c8c0; }
 .node-label { font-size: calc(12px * var(--font-scale)); }
 .map-status { font-size: calc(13px * var(--font-scale)); }
 .packet-focus-bar, .packet-focus-bar b, .packet-focus-bar code { font-size: calc(12px * var(--font-scale)); }
-.packet-focus-bar button, .packet-focus-bar .packet-focus-analyzer { font-size: calc(11px * var(--font-scale)); }
+.packet-focus-bar button, .packet-focus-bar .packet-focus-analyzer { font-size: calc(12px * var(--font-scale)); }
 
 @media (max-width: 700px) {
   .node-popup-card h3 { font-size: calc(19px * var(--font-scale)); }

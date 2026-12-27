@@ -28,7 +28,7 @@
 
 @media (max-width: 430px) {
   .activity-panel { right: 9px; bottom: 9px; left: 9px; width: auto; max-height: 46dvh; z-index: 620; }
-  .metrics strong { font-size: calc(11px * var(--font-scale)); }
+  .metrics strong { font-size: calc(12px * var(--font-scale)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

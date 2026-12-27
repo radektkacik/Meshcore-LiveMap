@@ -36,7 +36,7 @@
 .attention-section h3 {
   margin: 0 0 7px;
   color: var(--muted);
-  font: 700 calc(10px * var(--font-scale)) "DM Mono", monospace;
+  font: 700 calc(12px * var(--font-scale)) "DM Mono", monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -74,7 +74,7 @@
   font: 700 calc(13px * var(--font-scale)) Manrope, system-ui, sans-serif;
 }
 .attention-watched-badge { color: #b27616; font-size: 1em; }
-.attention-meta { display: block; margin-top: 2px; color: var(--muted); font: calc(10px * var(--font-scale)) "DM Mono", monospace; }
+.attention-meta { display: block; margin-top: 2px; color: var(--muted); font: calc(12px * var(--font-scale)) "DM Mono", monospace; }
 .attention-reasons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .attention-reason {
   display: inline-flex;
@@ -83,7 +83,7 @@
   border-radius: 5px;
   color: #40574c;
   background: #eef2f0;
-  font: 600 calc(10px * var(--font-scale))/1.4 "DM Mono", monospace;
+  font: 600 calc(12px * var(--font-scale))/1.4 "DM Mono", monospace;
 }
 .attention-reason.critical { color: #9c2a22; background: #fae9e7; }
 .attention-reason.warning { color: #805000; background: #fff2d4; }
@@ -102,7 +102,7 @@
   border-radius: 999px;
   color: #fff;
   background: #c63e32;
-  font: 700 calc(10px * var(--font-scale))/1 "DM Mono", monospace;
+  font: 700 calc(12px * var(--font-scale))/1 "DM Mono", monospace;
   vertical-align: middle;
 }
 html[data-theme="dark"] .attention-dialog { color: #e6ecef; background: #161d24; border-color: var(--line); }
