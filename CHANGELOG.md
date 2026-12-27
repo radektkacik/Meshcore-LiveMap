@@ -3,6 +3,14 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-27 — Čitelnější popisky grafů v detailu nodu
+- Prostředí: produkce i beta
+- Build: 20261227-1824-389d80b
+- Beta build: 20261227-1823-389d80b
+
+- Nadpisy a souhrny u **Historie užitečnosti** a kompaktních grafů zdraví jsou větší a kontrastnější: nadpisy 13 px Manrope bez uppercase, souhrny 12 px, popisky os 11 px a tooltipy 12 px. Tooltip se u okrajů už neořezává, ale dynamicky se posune dovnitř grafu.
+- Vylepšení platí i pro tmavý motiv; při výchozím nastavení „Malé“ je text zhruba o 20–35 % větší než dřív.
+
 ## 2026-12-26 — Zelená kolečka observerů
 - Prostředí: produkce i beta
 - Build: 20261226-1021-33735ca
