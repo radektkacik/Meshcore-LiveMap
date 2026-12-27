@@ -68,6 +68,8 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ### Beta 2026-12-27
 
+- `20261227T190600Z` – frontend `20261227-1906-5b1e4b9` (commit `5b1e4b9`) bez restartu (MainPID `190832`, `NRestarts=0`, `ActiveState=active`). Minimální velikost písma zvýšena na 12 px základu napříč všemi styly (drobná metadata, badge, tooltipy, osy, taby, tlačítka, filtry, galerie, LOS, statistiky, export), text sousedů je 12 px Manrope, `<small>` se už nezmenšuje a Preview 2.0 má 12px podlahu. Ověřeno `npm run check` (`406` testů, `403` pass, `3` přeskočené; `6/6` deploy; build), plné E2E (`79/79`) a cíleným testem `e2e/node-detail.spec.js` na text sousedů. Po nasazení ověřeno `/beta/api/version` = `20261227-1906-5b1e4b9`, `/beta/api/health` (`ok`, MQTT připojeno) a doručené CSS `/beta/assets/index-T3Ul7P_7.css` (žádný `calc` pod 12 px, přítomné pravidlo pro text sousedů). Produkce zůstala na `20261227-1824-389d80b`. Záloha frontendu `frontend-backups/20261227T190600Z`; návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261227T190600Z`.
+
 - `20261227T182356Z` – frontend `20261227-1823-389d80b` (commit `389d80b`) bez restartu (MainPID `190832`, `NRestarts=0`, `ActiveState=active`). Stejná změna jako v produkci: čitelnější písmo nadpisů, souhrnů, os a tooltipů v grafech detailu nodu včetně dynamického zarovnání tooltipu. Ověřeno `/beta/api/version` = `20261227-1823-389d80b`, `/beta/api/health` (`ok`, MQTT připojeno) a doručené CSS `/beta/assets/index-BgikUp7L.css` se stejnými novými pravidly. Záloha frontendu `frontend-backups/20261227T182356Z`; návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20261227T182356Z`.
 
 ### Beta 2026-12-26
