@@ -4,8 +4,9 @@ Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam 
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-27 — Větší minimální písmo v celém rozhraní
-- Prostředí: beta
-- Build: 20261227-1906-5b1e4b9
+- Prostředí: produkce i beta
+- Build: 20261227-1909-90a6e39
+- Beta build: 20261227-1906-5b1e4b9
 
 - Minimální velikost písma v celém rozhraní je nově 12 px základu (při výchozím měřítku ~11,25 px místo dřívějších 7–10 px). Zvětšeny jsou drobné popisky sousedů, badge, tooltipy, osy grafů, taby, tlačítka, filtry, fotogalerie, LOS, statistiky i export; prohlížeč už také nezmenšuje `<small>`.
 - Text sousedů v detailu nodu je nově 12 px Manrope místo 9 px DM Mono a minimální velikosti v Preview 2.0 jsou podložené 12 px.
