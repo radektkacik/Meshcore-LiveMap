@@ -180,6 +180,11 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 - `20261214T211506Z` – plné nasazení `20261214-2115-616e3f2` se zálohou. Optimalizace statistik a SQL, diagnostika pro betu. První úspěšná kontrola za 8,47 s. Po počátečním stavu degraded ověřeny ok, MQTT a čerstvé statistiky.
 
+### Údržba VPS 2026-12-27
+
+- Zavedeny automatické týdenní zálohy uživatelského obsahu pro produkci i betu (`b287767`, `deploy/backup-user-data.py`): `/etc/cron.d/meshcore-user-backup` je spouští každou neděli ve 03:15 (`--all --retention-days 31`), skript je v `/usr/local/sbin/meshcore-backup-user-data.py`, log v `/var/log/meshcore-user-backup.log`. Zálohují se fotky (`uploads/files/`), konzistentní snapshot `uploads/photos.sqlite` (popisky fotek, náhledy, hlasy, reporty) a snapshoty `data/node-info.sqlite` (popisky nodů), `comments.sqlite`, `feedback.sqlite`, `visits.sqlite`; `.env` a `-wal`/`-shm` se nezálohují. Retence 31 dní, archivy v `<APP_DIR>/backups/user/` (adresář `700`, archiv `600`, root).
+- První běh 20261227T223217Z: produkce `user-20261227T223208Z.tar.gz` (44 319 973 B, 173 fotek, 5 DB, 89 popisků nodů, `quick_check` ok) a beta `user-20261227T223217Z.tar.gz` (22 694 604 B, 82 fotek, 5 DB, 39 popisků nodů). Ověřeno, že archivy obsahují `backup.json`, všechny DB snapshoty a soubory fotek, neobsahují `.env` ani `-wal`/`-shm`; cron služba je `active`. Archivy jsou na stejném VPS disku – vhodné občas zkopírovat i mimo VPS.
+
 ### Údržba VPS 2026-12-13
 
 - Oprava po restartu: `20261213T085819Z` (beta) a `20261213T085914Z` (produkce) – build `20261213-0858-8cd1948` / `20261213-0859-8cd1948`. Žebříček změn užitečnosti se po startu dopočítá z uložené cache nodů; neúspěšný sběr se opakuje s rostoucím odstupem od 30 s. Ověřeno: `/api/usefulness-changes?period=24h` vrací 200 okamžitě po restartu, 909 srovnatelných repeaterů. Zálohy `/opt/meshcore-live-map-stage/backups/20261213T085819Z.tar.gz` a `/opt/meshcore-live-map/backups/20261213T085914Z.tar.gz`.
