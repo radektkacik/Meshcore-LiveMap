@@ -264,6 +264,10 @@ journalctl -u nginx --since "24 hours ago" | grep -E " (500|502|503|504) "
 
 Provozní zásady:
 
+- Blokace klientských IP pro web patří do `deploy/nginx-cms-block.conf`
+  (`deny <IP>;`), protože Nginx má `real_ip` z Cloudflare a platí i pro provoz
+  přes proxy. UFW naopak blokuje jen přímá spojení (SSH apod.), ne HTTP přes
+  Cloudflare. Scanner cesty v tomto snippetu vracejí 404 přímo v Nginx.
 - SSH jen klíčem, bez hesla; UFW povoluje jen potřebné porty, fail2ban chrání
   SSH, AppArmor je zapnutý a bezpečnostní aktualizace OS jsou automatické.
 - Tajemství patří jen do serverového `.env` (práva omez na vlastníka) a do

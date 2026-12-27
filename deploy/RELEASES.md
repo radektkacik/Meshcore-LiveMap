@@ -180,6 +180,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 - `20261214T211506Z` – plné nasazení `20261214-2115-616e3f2` se zálohou. Optimalizace statistik a SQL, diagnostika pro betu. První úspěšná kontrola za 8,47 s. Po počátečním stavu degraded ověřeny ok, MQTT a čerstvé statistiky.
 
+### Údržba VPS 2026-12-28
+
+- Po alertu `foreign-write` z IP `195.178.110.102` (13× `POST /` s prázdným Origin/Referer, všechny 403 z aplikace; skenovací GET cesty vracely 200 SPA HTML) přidána blokace `deny 195.178.110.102;` do `deploy/nginx-cms-block.conf` a instalována do `/etc/nginx/snippets/meshcore-cms-block.conf` (záloha původního snippetu `.bak-20261228...`). Zároveň rozšířeny 404 blokace pro `.env*`, `.git*`, `.aws/.ssh/.vscode/.docker`, PHP, secrets/config JSON/YAML, Terraform, `phpinfo`, `server-status`, `api-docs`, `_profiler` a `actuator` cesty; platí pro produkci i betu přes `real_ip` z Cloudflare. `nginx -t` OK, reload OK, `nginx -T` obsahuje `deny 195.178.110.102;`. Ověřeno veřejně: `/`, `/api/version`, `/api/health`, `/beta/`, `/beta/api/version` → 200; `/.env.backup`, `/public/.env`, `/.env.development`, `/secrets.json`, `/config.json`, `/terraform.tfstate`, `/phpinfo.php`, `/docker-compose.yml` → 404.
+
 ### Údržba VPS 2026-12-27
 
 - Zavedeny automatické týdenní zálohy uživatelského obsahu pro produkci i betu (`b287767`, `deploy/backup-user-data.py`): `/etc/cron.d/meshcore-user-backup` je spouští každou neděli ve 03:15 (`--all --retention-days 31`), skript je v `/usr/local/sbin/meshcore-backup-user-data.py`, log v `/var/log/meshcore-user-backup.log`. Zálohují se fotky (`uploads/files/`), konzistentní snapshot `uploads/photos.sqlite` (popisky fotek, náhledy, hlasy, reporty) a snapshoty `data/node-info.sqlite` (popisky nodů), `comments.sqlite`, `feedback.sqlite`, `visits.sqlite`; `.env` a `-wal`/`-shm` se nezálohují. Retence 31 dní, archivy v `<APP_DIR>/backups/user/` (adresář `700`, archiv `600`, root).
