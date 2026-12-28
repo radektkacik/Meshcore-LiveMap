@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-28 — Zoom ovládání i na mobilu
+- Prostředí: produkce i beta
+- Build: 20261228-0849-b4b6987
+
+- Tlačítka **+** / **−** pro zoom jsou nově vidět i na mobilu vlevo dole, v klasickém rozhraní i Preview 2.0. Mají dotykovou plochu 44 × 44 px, drží se nad atribucí mapy i při jejím zalomení a levé panely mají nad nimi rezervu.
+
 ## 2026-12-28 — Zoom ovládání vlevo dole
 - Prostředí: produkce i beta
 - Build: 20261228-0828-421ae6e
