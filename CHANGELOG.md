@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-28 — Jedna řada horních tlačítek na mobilu
+- Prostředí: produkce i beta
+- Build: 20261228-0905-522c2bf
+
+- Všechna tlačítka horní lišty v Preview 2.0 jsou na mobilu v jedné řadě: logo, hledání, stav, nastavení, téma, jazyk a odkaz na MeshCore.cz. Na šířce do 350 px se tlačítka zúží na 40 × 44 px, od 360 px zůstávají 44 × 44 px. Stavový text je na mobilu vizuálně skrytý (zůstává barevná tečka) a celý stav se zobrazí po klepnutí na tečku.
+
 ## 2026-12-28 — Zoom ovládání i na mobilu
 - Prostředí: produkce i beta
 - Build: 20261228-0849-b4b6987
