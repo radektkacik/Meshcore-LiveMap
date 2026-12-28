@@ -317,6 +317,14 @@ export function createAdminHandler({
         redirectAdmin(response, `${adminBasePath}/node-info`);
         return;
       }
+      if (path === "/admin/node-info/delete-request") {
+        const key = form.get("key");
+        const action = form.get("action");
+        if (action === "approve") nodeInfoStore.approveDeletion(key);
+        else if (action === "reject") nodeInfoStore.rejectDeletion(key);
+        redirectAdmin(response, `${adminBasePath}/node-info`);
+        return;
+      }
       if (path === "/admin/node-info/delete") {
         nodeInfoStore.remove(form.get("key"));
         redirectAdmin(response, `${adminBasePath}/node-info`);

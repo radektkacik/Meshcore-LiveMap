@@ -12,9 +12,12 @@
 .feedback-dialog textarea { min-height: 90px; resize: vertical; }
 .feedback-status { min-height: 16px; margin: 0; color: var(--green); font-size: calc(12px * var(--font-scale)); }
 .feedback-status.error { color: #c0392b; }
-.feedback-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.feedback-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .feedback-actions button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: calc(12px * var(--font-scale)); cursor: pointer; }
 .feedback-actions button[type="submit"] { color: #fff; border-color: var(--green); background: var(--green); }
+.feedback-actions button.request-admin { color: #8a5a00; border-color: rgba(216, 116, 18, 0.45); background: #fff7ea; }
+.feedback-actions button.request-admin:hover { border-color: #d87412; background: #fff0d9; }
+html[data-theme="dark"] .feedback-actions button.request-admin { color: #ffd48a; border-color: rgba(216, 116, 18, 0.55); background: #2a2318; }
 .feedback-actions button:disabled { opacity: 0.6; cursor: wait; }
 .feedback-dialog label.feedback-check { flex-direction: row; align-items: center; gap: 7px; color: #3f584e; font: calc(12px * var(--font-scale)) Manrope, sans-serif; }
 .feedback-dialog label.feedback-check input { width: 14px; height: 14px; padding: 0; accent-color: var(--green); }

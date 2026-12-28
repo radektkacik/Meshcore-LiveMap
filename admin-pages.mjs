@@ -64,13 +64,14 @@ button:hover { background:#067a54; }
 }
 
 function adminLayout({ active = "", content = "", title = "Administrace" }) {
+  const nodeInfoActionCount = nodeInfoStore.pendingCount() + nodeInfoStore.deletionRequestCount();
   const links = [
     ["dashboard", adminPath(), "Přehled"],
     ["photos", adminPath("/photos"), "Fotky"],
     ["reports", adminPath("/photos?status=reports"), "Žádosti"],
     ["feedback", adminPath("/feedback"), "Zpětná vazba"],
     ["comments", adminPath("/comments"), `Komentáře${commentStore.count() ? ` (${commentStore.count()})` : ""}`],
-    ["nodeinfo", adminPath("/node-info"), `Info nodů${nodeInfoStore.pendingCount() ? ` (${nodeInfoStore.pendingCount()})` : ""}`],
+    ["nodeinfo", adminPath("/node-info"), `Info nodů${nodeInfoActionCount ? ` (${nodeInfoActionCount})` : ""}`],
     ...(repeaterImportEnabled ? [["import", adminPath("/repeater-import"), "Import z wiki"], ["sync", adminPath("/repeater-sync"), "Sync z wiki"], ["syncall", adminPath("/repeater-sync-all"), "Sync vše"]] : []),
   ].map(([key, href, label]) => `<a class="${active === key ? "active" : ""}" href="${href}">${label}</a>`).join("");
   return `<!doctype html>
@@ -196,6 +197,8 @@ function adminDashboardPage() {
   const commentCount = commentStore.count();
   const nodeInfoCount = nodeInfoStore.count();
   const nodeInfoPending = nodeInfoStore.pendingCount();
+  const nodeInfoDeletions = nodeInfoStore.deletionRequestCount();
+  const nodeInfoActions = nodeInfoPending + nodeInfoDeletions;
   const uptime = Math.floor(process.uptime());
   const uptimeLabel = `${Math.floor(uptime / 3600)} h ${Math.floor((uptime % 3600) / 60)} min`;
   return adminLayout({
@@ -210,7 +213,7 @@ function adminDashboardPage() {
   <div class="card"><div class="label">Fotky celkem</div><a href="${adminPath("/photos?status=all")}"><div class="value">${formatAdminNumber(stats.total)}</div></a><small>${formatAdminNumber(stats.bytes)} B</small></div>
   <div class="card"><div class="label">Zpětná vazba</div><a href="${adminPath("/feedback")}"><div class="value">${formatAdminNumber(feedbackCount)}</div></a><small>uložených zpráv</small></div>
   <div class="card"><div class="label">Komentáře</div><a href="${adminPath("/comments")}"><div class="value">${formatAdminNumber(commentCount)}</div></a><small>u nodů</small></div>
-  <div class="card"><div class="label">Info nodů</div><a href="${adminPath("/node-info")}"><div class="value">${formatAdminNumber(nodeInfoCount)}</div></a><small>${nodeInfoPending ? `${formatAdminNumber(nodeInfoPending)} změn ke schválení` : "uživatelských popisů"}</small></div>
+  <div class="card"><div class="label">Info nodů</div><a href="${adminPath("/node-info")}"><div class="value">${formatAdminNumber(nodeInfoCount)}</div></a><small>${nodeInfoActions ? `${formatAdminNumber(nodeInfoActions)} změn / žádostí ke schválení` : "uživatelských popisů"}</small></div>
   <div class="card"><div class="label">Dnes návštěv</div><div class="value">${formatAdminNumber(visits.today.visits)}</div><small>${formatAdminNumber(visits.today.uniqueVisitors)} unikátních · peak ${formatAdminNumber(visits.today.peakViewers)}</small></div>
   <div class="card"><div class="label">MQTT</div><div class="value ${isMqttConnected() ? "online" : "offline"}">${isMqttConnected() ? "online" : "offline"}</div><small>${packetStreamCount()} připojených klientů</small></div>
 </div>
@@ -533,7 +536,26 @@ ${preview}`,
 function adminNodeInfoPage(imported = false, synced = false) {
   const entries = nodeInfoStore.list(500);
   const pending = nodeInfoStore.listPending(500);
+  const deletions = nodeInfoStore.listDeletionRequests(500);
   const names = photoNodeNames();
+  const deletionRows = deletions.map((request) => {
+    const node = names.get(request.nodeKey);
+    const nodeLabel = node ? `${node} · ${request.nodeKey.slice(0, 8)}` : request.nodeKey.slice(0, 16);
+    return `
+    <li>
+      <div class="meta">Žádost o smazání · ${escapeHtml(formatCsDate(request.createdAt))}</div>
+      <div class="node"><a href="${sitePath("/")}?node=${encodeURIComponent(request.nodeKey)}" target="_blank" rel="noreferrer">${escapeHtml(nodeLabel)}</a></div>
+      <div class="meta">Zveřejněný text</div>
+      <p>${escapeHtml(request.currentText || "—")}</p>
+      ${request.message ? `<p><strong>Zpráva:</strong> ${escapeHtml(request.message)}</p>` : ""}
+      ${request.contact ? `<div class="contact">Kontakt: ${escapeHtml(request.contact)}</div>` : ""}
+      <form class="actions" method="post" action="${adminPath("/node-info/delete-request")}">
+        <input type="hidden" name="key" value="${escapeHtml(request.nodeKey)}" />
+        <button class="delete" name="action" value="approve" type="submit">Schválit smazání</button>
+        <button class="approve" name="action" value="reject" type="submit">Zamítnout</button>
+      </form>
+    </li>`;
+  }).join("");
   const pendingRows = pending.map((info) => {
     const node = names.get(info.nodeKey);
     const nodeLabel = node ? `${node} · ${info.nodeKey.slice(0, 8)}` : info.nodeKey.slice(0, 16);
@@ -577,9 +599,10 @@ function adminNodeInfoPage(imported = false, synced = false) {
     title: "Info nodů",
     content: `
 <h1>Info nodů</h1>
-<p class="sub">${formatAdminNumber(entries.length)} zveřejněných popisů${pending.length ? ` · ${formatAdminNumber(pending.length)} změn ke schválení` : ""}.</p>
+<p class="sub">${formatAdminNumber(entries.length)} zveřejněných popisů${deletions.length ? ` · ${formatAdminNumber(deletions.length)} žádostí o smazání` : ""}${pending.length ? ` · ${formatAdminNumber(pending.length)} změn ke schválení` : ""}.</p>
 ${imported ? '<p class="sub imported">Import z meshcore.cz byl uložen.</p>' : ""}
 ${synced ? '<p class="sub imported">Sync z meshcore.cz byl uložen.</p>' : ""}
+${deletions.length ? `<h2>Žádosti o smazání</h2><ul class="list feedback">${deletionRows}</ul>` : ""}
 ${pending.length ? `<h2>Změny ke schválení</h2><ul class="list feedback">${pendingRows}</ul>` : ""}
 <h2>Zveřejněné info</h2>
 ${entries.length ? `<ul class="list feedback">${rows}</ul>` : '<p class="empty">Zatím žádné uživatelské info.</p>'}`,

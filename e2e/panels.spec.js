@@ -99,6 +99,74 @@ test("opening the editor retries uncached node info after the first read fails",
   await map.locator("#node-info-cancel").click();
 });
 
+test("node info deletion without password or token offers administrator approval", async ({ map }) => {
+  const nodeKey = "aa11".repeat(16);
+  const requests = [];
+  await map.route("**/api/node-info?*", route => route.fulfill({
+    json: { info: { text: "Chráněný popis nodu", protected: true, author: "Tester" } },
+  }));
+  await map.route("**/api/node-info/delete-request", route => {
+    requests.push(JSON.parse(route.request().postData() || "{}"));
+    return route.fulfill({ json: { ok: true, requested: true } });
+  });
+  await map.locator("#node-list-toggle").click();
+  await map.locator(".node-list-open").filter({ hasText: "Test Alfa" }).click();
+  await map.locator("#node-detail-page .node-user-info-edit").click();
+  const dialog = map.locator("#node-info-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#node-info-request")).toBeVisible();
+  map.once("dialog", prompt => prompt.accept());
+  await dialog.locator("#node-info-delete").click();
+  await expect(map.locator("#node-info-status")).toContainText("Žádost o smazání byla odeslána správci");
+  expect(requests).toHaveLength(1);
+  expect(requests[0].key).toBe(nodeKey);
+  expect(requests[0].message.length).toBeGreaterThan(5);
+  await expect(dialog.locator("#node-info-request")).toBeDisabled();
+});
+
+test("photo deletion without stored token offers administrator approval", async ({ map }) => {
+  const photoId = "11111111-1111-4111-8111-111111111111";
+  const reports = [];
+  await map.route("**/api/photos?key=*", route => route.fulfill({
+    json: {
+      photos: [{
+        author: "Tester",
+        caption: "Testovací fotka",
+        createdAt: Date.UTC(2026, 5, 15),
+        id: photoId,
+        likes: 0,
+        dislikes: 0,
+        myVote: 0,
+      }],
+    },
+  }));
+  await map.route(`**/api/photos/${photoId}/manage`, route => route.fulfill({
+    status: 403,
+    json: { error: "Nesprávný přístupový token nebo heslo." },
+  }));
+  await map.route("**/api/photos/report", route => {
+    reports.push(JSON.parse(route.request().postData() || "{}"));
+    return route.fulfill({ json: { ok: true } });
+  });
+  await map.locator("#node-list-toggle").click();
+  await map.locator(".node-list-open").filter({ hasText: "Test Alfa" }).click();
+  await map.locator('[data-node-detail-tab="photos"]').click();
+  await expect(map.locator(".node-photo")).toHaveCount(1);
+  await map.locator(".node-photo").click();
+  await expect(map.locator("#photo-lightbox")).toBeVisible();
+  await map.locator("#photo-manage-open").click();
+  const dialog = map.locator("#photo-manage-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#photo-manage-request")).toBeVisible();
+  map.once("dialog", prompt => prompt.accept());
+  await dialog.locator("#photo-manage-delete").click();
+  await expect(map.locator("#photo-manage-status")).toContainText("Žádost o smazání byla odeslána správci");
+  expect(reports).toHaveLength(1);
+  expect(reports[0]).toMatchObject({ photoId, reason: "owner" });
+  expect(reports[0].message.length).toBeGreaterThan(5);
+  await expect(dialog.locator("#photo-manage-request")).toBeDisabled();
+});
+
 test("late node info keeps the draft already typed in the editor", async ({ map }) => {
   let reads = 0;
   let release;

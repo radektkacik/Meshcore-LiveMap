@@ -1914,6 +1914,9 @@ function renderNodeInfoDialog() {
   elements.nodeInfoDelete.textContent = t("nodeInfo.delete");
   elements.nodeInfoDelete.hidden = !hasCurrent;
   const target = state.nodeInfoTarget;
+  const hasToken = Boolean(target && nodeInfoTokens.get(target.key));
+  elements.nodeInfoRequest.textContent = t("nodeInfo.requestAdmin");
+  elements.nodeInfoRequest.hidden = !hasCurrent || hasToken;
   elements.nodeInfoNode.textContent = target
     ? `${target.name || t("common.unknownNode")} · ${target.key.slice(0, 8).toUpperCase()}`
     : "";
@@ -1926,6 +1929,7 @@ async function openNodeInfoDialog(node) {
   state.nodeInfoTarget = target;
   const cached = state.nodeInfoCache.get(key);
   elements.nodeInfoForm.reset();
+  elements.nodeInfoRequest.disabled = false;
   setNodeInfoStatus("");
   elements.nodeInfoText.value = cached?.info?.text || "";
   elements.nodeInfoAuthor.value = cached?.info?.author || "";
@@ -2564,6 +2568,7 @@ const photoManage = createPhotoManageController({
     photoGallery.updatePhoto(photo);
     photoLightbox.updatePhoto(photo.id, photo);
   },
+  postJson,
   refreshNodePhotoList,
   t,
   tokenStore: photoTokenStore,
@@ -5301,20 +5306,55 @@ elements.nodeInfoDialog.addEventListener("close", () => {
   state.nodeInfoTarget = null;
   setNodeInfoStatus("");
 });
+async function requestNodeInfoDeletion(target) {
+  if (!target || state.nodeInfoSaving || elements.nodeInfoRequest.disabled) return;
+  if (!window.confirm(t("nodeInfo.requestAdminConfirm"))) return;
+  state.nodeInfoSaving = true;
+  elements.nodeInfoDelete.disabled = true;
+  elements.nodeInfoSubmit.disabled = true;
+  elements.nodeInfoRequest.disabled = true;
+  setNodeInfoStatus(t("nodeInfo.requestAdminSending"));
+  try {
+    await postJson("/api/node-info/delete-request", {
+      key: target.key,
+      message: t("nodeInfo.requestAdminMessage"),
+    });
+    elements.nodeInfoRequest.textContent = t("nodeInfo.requestAdminSentButton");
+    setNodeInfoStatus(t("nodeInfo.requestAdminSent"));
+  } catch (error) {
+    elements.nodeInfoRequest.disabled = false;
+    setNodeInfoStatus(error.message || t("nodeInfo.requestAdminFailed"), true);
+  } finally {
+    state.nodeInfoSaving = false;
+    elements.nodeInfoDelete.disabled = false;
+    elements.nodeInfoSubmit.disabled = false;
+  }
+}
+
+elements.nodeInfoRequest.addEventListener("click", () => {
+  void requestNodeInfoDeletion(state.nodeInfoTarget);
+});
 elements.nodeInfoDelete.addEventListener("click", async () => {
   if (state.nodeInfoSaving) return;
   const target = state.nodeInfoTarget;
   if (!target) return;
+  const token = nodeInfoTokens.get(target.key);
+  const password = elements.nodeInfoPassword.value;
+  if (!token && !password) {
+    await requestNodeInfoDeletion(target);
+    return;
+  }
   if (!window.confirm(t("nodeInfo.deleteConfirm"))) return;
   state.nodeInfoSaving = true;
   elements.nodeInfoDelete.disabled = true;
   elements.nodeInfoSubmit.disabled = true;
+  elements.nodeInfoRequest.disabled = true;
   setNodeInfoStatus(t("nodeInfo.deleting"));
   try {
     await postJson("/api/node-info/delete", {
       key: target.key,
-      password: elements.nodeInfoPassword.value,
-      token: nodeInfoTokens.get(target.key),
+      password,
+      token,
     });
     nodeInfoTokens.forget(target.key);
     state.nodeInfoCache.set(target.key, { at: Date.now(), info: null });
@@ -5327,11 +5367,18 @@ elements.nodeInfoDelete.addEventListener("click", async () => {
       if (elements.nodeInfoDialog.open) elements.nodeInfoDialog.close();
     }, 1_200);
   } catch (error) {
-    setNodeInfoStatus(error.message || t("nodeInfo.failed"), true);
+    if (error?.status === 403) {
+      nodeInfoTokens.forget(target.key);
+      elements.nodeInfoRequest.hidden = false;
+      setNodeInfoStatus(t("nodeInfo.deleteAuthFailed"), true);
+    } else {
+      setNodeInfoStatus(error.message || t("nodeInfo.failed"), true);
+    }
   } finally {
     state.nodeInfoSaving = false;
     elements.nodeInfoDelete.disabled = false;
     elements.nodeInfoSubmit.disabled = false;
+    elements.nodeInfoRequest.disabled = false;
   }
 });
 elements.nodeInfoForm.addEventListener("submit", async (event) => {

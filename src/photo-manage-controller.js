@@ -4,6 +4,7 @@ export function createPhotoManageController({
   getCurrentPhoto = () => null,
   onPhotoDeleted = () => {},
   onPhotoUpdated = () => {},
+  postJson,
   refreshNodePhotoList = () => {},
   t,
   tokenStore,
@@ -53,6 +54,9 @@ export function createPhotoManageController({
     elements.photoManageCaption.value = photo.caption || "";
     elements.photoManageSave.textContent = t("photos.manageSave");
     elements.photoManageDelete.textContent = t("photos.manageDelete");
+    elements.photoManageRequest.textContent = t("photos.requestAdmin");
+    elements.photoManageRequest.hidden = Boolean(token);
+    elements.photoManageRequest.disabled = false;
     elements.photoManageCancel.textContent = t("photos.cancel");
     elements.photoManageClose.setAttribute("aria-label", t("photos.cancel"));
     elements.photoManageNote.textContent = t(token ? "photos.manageNoteToken" : "photos.manageNotePassword");
@@ -60,6 +64,34 @@ export function createPhotoManageController({
     elements.photoManageSave.disabled = false;
     elements.photoManageDelete.disabled = false;
     if (!elements.photoManageDialog.open) elements.photoManageDialog.showModal();
+  }
+
+  async function requestAdminDeletion() {
+    const photo = target?.photo;
+    if (!photo?.id || saving || elements.photoManageRequest.disabled) return;
+    if (!window.confirm(t("photos.requestAdminConfirm"))) return;
+    saving = true;
+    elements.photoManageSave.disabled = true;
+    elements.photoManageDelete.disabled = true;
+    elements.photoManageRequest.disabled = true;
+    setStatus(t("photos.requestAdminSending"));
+    try {
+      await postJson("/api/photos/report", {
+        contact: "",
+        message: t("photos.requestAdminMessage"),
+        photoId: photo.id,
+        reason: "owner",
+      });
+      elements.photoManageRequest.textContent = t("photos.requestAdminSentButton");
+      setStatus(t("photos.requestAdminSent"));
+    } catch (error) {
+      elements.photoManageRequest.disabled = false;
+      setStatus(error?.message || t("photos.requestAdminFailed"), true);
+    } finally {
+      saving = false;
+      elements.photoManageSave.disabled = false;
+      elements.photoManageDelete.disabled = false;
+    }
   }
 
   async function manage(action) {
@@ -95,7 +127,12 @@ export function createPhotoManageController({
         if (response.status === 403 && token) {
           tokenStore.forget(photo.id);
           elements.photoManagePasswordWrap.hidden = false;
+          elements.photoManageRequest.hidden = false;
           elements.photoManageNote.textContent = t("photos.manageNotePassword");
+        }
+        if (response.status === 403) {
+          elements.photoManageRequest.hidden = false;
+          throw new Error(t("photos.manageAuthFailed"));
         }
         throw new Error(data.error || t("photos.manageFailed"));
       }
@@ -155,7 +192,18 @@ export function createPhotoManageController({
       void manage("edit");
     });
     elements.photoManageDelete.addEventListener("click", () => {
+      const photo = target?.photo;
+      if (!photo?.id) return;
+      const token = tokenStore.get(photo.id);
+      const password = elements.photoManagePasswordAuth.value;
+      if (!token && !password) {
+        void requestAdminDeletion();
+        return;
+      }
       if (window.confirm(t("photos.manageConfirmDelete"))) void manage("delete");
+    });
+    elements.photoManageRequest.addEventListener("click", () => {
+      void requestAdminDeletion();
     });
   }
 

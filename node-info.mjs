@@ -56,6 +56,17 @@ function mapPendingRow(row) {
   };
 }
 
+function mapDeleteRequestRow(row) {
+  if (!row) return null;
+  return {
+    contact: row.contact || "",
+    createdAt: row.created_at,
+    currentText: row.current_text || "",
+    message: row.message || "",
+    nodeKey: row.node_key,
+  };
+}
+
 export function createNodeInfoStore(dbPath) {
   const db = openSqliteStore(dbPath);
   db.exec(`
@@ -80,6 +91,14 @@ export function createNodeInfoStore(dbPath) {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS node_info_pending_created ON node_info_pending (created_at DESC);
+    CREATE TABLE IF NOT EXISTS node_info_delete_requests (
+      node_key TEXT PRIMARY KEY,
+      message TEXT,
+      contact TEXT,
+      ip_hash TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS node_info_delete_requests_created ON node_info_delete_requests (created_at DESC);
   `);
 
   try {
@@ -154,6 +173,24 @@ export function createNodeInfoStore(dbPath) {
       edit_password_hash = excluded.edit_password_hash,
       created_at = excluded.created_at
   `);
+  const selectDeletionAll = db.prepare(`
+    SELECT r.*, n.text AS current_text
+    FROM node_info_delete_requests r
+    LEFT JOIN node_info n ON n.node_key = r.node_key
+    ORDER BY r.created_at DESC
+    LIMIT ?
+  `);
+  const countDeletionRows = db.prepare("SELECT COUNT(*) AS total FROM node_info_delete_requests");
+  const upsertDeletion = db.prepare(`
+    INSERT INTO node_info_delete_requests (node_key, message, contact, ip_hash, created_at)
+    VALUES (@node_key, @message, @contact, @ip_hash, @created_at)
+    ON CONFLICT(node_key) DO UPDATE SET
+      message = excluded.message,
+      contact = excluded.contact,
+      ip_hash = excluded.ip_hash,
+      created_at = excluded.created_at
+  `);
+  const deleteDeletion = db.prepare("DELETE FROM node_info_delete_requests WHERE node_key = ?");
   const deletePending = db.prepare("DELETE FROM node_info_pending WHERE node_key = ?");
 
   function validEntry(entry) {
@@ -180,6 +217,7 @@ export function createNodeInfoStore(dbPath) {
       text: value.text,
       updated_at: now,
     });
+    deleteDeletion.run(value.nodeKey);
     return mapRow(selectOne.get(value.nodeKey));
   }
 
@@ -197,6 +235,7 @@ export function createNodeInfoStore(dbPath) {
           updated_at: now,
         });
         deletePending.run(value.nodeKey);
+        deleteDeletion.run(value.nodeKey);
         return mapRow(selectOne.get(value.nodeKey));
       })();
       return info;
@@ -218,6 +257,7 @@ export function createNodeInfoStore(dbPath) {
           updated_at: now,
         });
         deletePending.run(value.nodeKey);
+        deleteDeletion.run(value.nodeKey);
         return mapRow(selectOne.get(value.nodeKey));
       })();
       return info;
@@ -251,6 +291,7 @@ export function createNodeInfoStore(dbPath) {
       return db.transaction(() => {
         const removed = deleteRow.run(key).changes > 0;
         deletePending.run(key);
+        deleteDeletion.run(key);
         return removed;
       })();
     },
@@ -264,10 +305,41 @@ export function createNodeInfoStore(dbPath) {
       const removed = db.transaction(() => {
         const changes = deleteRow.run(key).changes > 0;
         deletePending.run(key);
+        deleteDeletion.run(key);
         return changes;
       })();
       return { removed };
     },
+    requestDeletion: (nodeKey, entry = {}, now = Date.now()) => {
+      const key = String(nodeKey || "").toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(key) || !selectOne.get(key)) return null;
+      const request = {
+        contact: String(entry?.contact || "").trim().slice(0, 200),
+        created_at: now,
+        ip_hash: String(entry?.ipHash || "").slice(0, 32),
+        message: String(entry?.message || "").trim().slice(0, 500),
+        node_key: key,
+      };
+      db.transaction(() => {
+        upsertDeletion.run(request);
+        deletePending.run(key);
+      })();
+      return mapDeleteRequestRow({ ...request, current_text: selectOne.get(key)?.text || "" });
+    },
+    listDeletionRequests: (limit = 300) => selectDeletionAll
+      .all(Math.min(Math.max(1, Number(limit) || 300), 1000))
+      .map(mapDeleteRequestRow),
+    deletionRequestCount: () => countDeletionRows.get().total,
+    approveDeletion: (nodeKey) => {
+      const key = String(nodeKey || "").toLowerCase();
+      return db.transaction(() => {
+        const removed = deleteRow.run(key).changes > 0;
+        deletePending.run(key);
+        deleteDeletion.run(key);
+        return removed;
+      })();
+    },
+    rejectDeletion: (nodeKey) => deleteDeletion.run(String(nodeKey || "").toLowerCase()).changes > 0,
     submit: (entry, now = Date.now()) => {
       const value = validEntry(entry);
       if (!value) return null;

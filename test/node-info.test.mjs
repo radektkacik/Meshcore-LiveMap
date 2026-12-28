@@ -185,6 +185,37 @@ test("node info owner token publishes and non-owner proposals wait for approval"
   }
 });
 
+test("node info deletion requests can be rejected or approved by an admin", () => {
+  const directory = mkdtempSync(join(tmpdir(), "meshcore-node-info-"));
+  const store = createNodeInfoStore(join(directory, "node-info.sqlite"));
+  const key = "6".repeat(64);
+  try {
+    store.submit({ nodeKey: key, password: "tajne123", text: "Původní text" }, 1000);
+    store.submit({ nodeKey: key, text: "Čekající změna" }, 2000);
+    const request = store.requestDeletion(key, {
+      contact: "owner@example.com",
+      ipHash: "ip",
+      message: "Nemám heslo ani token.",
+    }, 3000);
+    assert.equal(request.nodeKey, key);
+    assert.equal(request.message, "Nemám heslo ani token.");
+    assert.equal(store.pendingCount(), 0);
+    assert.equal(store.deletionRequestCount(), 1);
+    assert.equal(store.listDeletionRequests(10)[0].currentText, "Původní text");
+    assert.equal(store.rejectDeletion(key), true);
+    assert.equal(store.deletionRequestCount(), 0);
+    assert.equal(store.get(key).text, "Původní text");
+    assert.equal(store.requestDeletion("7".repeat(64), {}, 4000), null);
+    store.requestDeletion(key, { message: "Znovu žádám." }, 5000);
+    assert.equal(store.approveDeletion(key), true);
+    assert.equal(store.get(key), null);
+    assert.equal(store.deletionRequestCount(), 0);
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("node info owner can delete with token or password", () => {
   const directory = mkdtempSync(join(tmpdir(), "meshcore-node-info-"));
   const store = createNodeInfoStore(join(directory, "node-info.sqlite"));

@@ -13,7 +13,7 @@ test("Turnstile disabled preserves current writes; enabled requires complete con
 });
 
 test("Turnstile protects public writes without changing reads or authenticated administration", () => {
-  for (const path of ["/api/photos", "/api/photos/report", "/api/comments", "/api/feedback", "/api/node-info", `/api/photos/${"a".repeat(36)}/vote`]) {
+  for (const path of ["/api/photos", "/api/photos/report", "/api/comments", "/api/feedback", "/api/node-info", "/api/node-info/delete-request", `/api/photos/${"a".repeat(36)}/vote`]) {
     assert.equal(requiresTurnstile("POST", path), true);
     assert.equal(requiresTurnstile("GET", path), false);
   }

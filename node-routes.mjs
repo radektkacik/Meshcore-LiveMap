@@ -100,6 +100,41 @@ export function createNodeRoutes(runtime, enforceReadRate) {
       return;
     },
 
+    async "/api/node-info/delete-request"(request, response) {
+      if (request.method !== "POST") {
+        methodNotAllowed(response, "POST");
+        return;
+      }
+      const ip = clientIp(request);
+      const rate = checkNodeInfo(ip);
+      if (!rate.ok) {
+        sendJson(response, 429, { error: rate.message }, { "Retry-After": String(rate.retryAfter) });
+        return;
+      }
+      let payload;
+      try {
+        payload = JSON.parse(await readBody(request, 8192));
+      } catch {
+        sendJson(response, 400, { error: "Neplatný požadavek." });
+        return;
+      }
+      const key = String(payload?.key || "").trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(key)) {
+        sendJson(response, 400, { error: "Neplatný klíč nodu." });
+        return;
+      }
+      const requestResult = nodeInfoStore.requestDeletion(key, {
+        contact: payload?.contact,
+        ipHash: hashIp(ip),
+        message: payload?.message,
+      });
+      if (!requestResult) {
+        sendJson(response, 404, { error: "Info nodu nebylo nalezeno." });
+        return;
+      }
+      sendJson(response, 200, { ok: true, requested: true });
+    },
+
     async "/api/node-info/delete"(request, response, url) {
       if (request.method !== "POST") {
         methodNotAllowed(response, "POST");

@@ -115,6 +115,7 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
       NODE_DETAIL_RATE_LIMIT: "2",
       NODE_INFO_DB_PATH: join(directory, "node-info.sqlite"),
       NODE_INFO_COOLDOWN_MS: "0",
+      NODE_INFO_RATE_LIMIT: "100",
       COMMENTS_DB_PATH: join(directory, "comments.sqlite"),
       COMMENT_COOLDOWN_MS: "0",
       REPEATER_IMPORT: "1",
@@ -467,6 +468,59 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
     assert.equal(importedInfo.info.author, "meshcore.cz");
     assert.equal(importedInfo.info.sourceTitle, "test.meshcore.cz");
     assert.equal(importedInfo.info.sourceUrl, "https://meshcore.cz/doku.php?id=repeatery:test");
+    const deleteRequestKey = "8".repeat(64);
+    const deleteRequestInfo = await fetch(`http://127.0.0.1:${appPort}/api/node-info`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: deleteRequestKey, password: "tajne123", text: "Info k žádosti o smazání" }),
+    });
+    assert.equal((await deleteRequestInfo.json()).status, "published");
+    const requestDeletion = await fetch(`http://127.0.0.1:${appPort}/api/node-info/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: deleteRequestKey, message: "Ztratil jsem heslo i token." }),
+    });
+    assert.equal(requestDeletion.status, 200);
+    assert.deepEqual(await requestDeletion.json(), { ok: true, requested: true });
+    assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/node-info/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: "7".repeat(64), message: "Chybí info." }),
+    })).status, 404);
+    const adminDeletionRequests = await fetch(`http://127.0.0.1:${appPort}/admin/node-info`, { headers: { cookie: adminCookie } });
+    assert.equal(adminDeletionRequests.status, 200);
+    const adminDeletionHtml = await adminDeletionRequests.text();
+    assert.match(adminDeletionHtml, /Žádosti o smazání/);
+    assert.match(adminDeletionHtml, /Ztratil jsem heslo i token/);
+    assert.match(adminDeletionHtml, /Schválit smazání/);
+    const rejectDeletion = await fetch(`http://127.0.0.1:${appPort}/admin/node-info/delete-request`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        cookie: adminCookie,
+      },
+      body: `key=${deleteRequestKey}&action=reject`,
+      redirect: "manual",
+    });
+    assert.equal(rejectDeletion.status, 303);
+    assert.equal((await (await fetch(`http://127.0.0.1:${appPort}/api/node-info?key=${deleteRequestKey}`)).json()).info.text, "Info k žádosti o smazání");
+    const requestDeletionAgain = await fetch(`http://127.0.0.1:${appPort}/api/node-info/delete-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: deleteRequestKey, message: "Žádám znovu." }),
+    });
+    assert.equal(requestDeletionAgain.status, 200);
+    const approveDeletion = await fetch(`http://127.0.0.1:${appPort}/admin/node-info/delete-request`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        cookie: adminCookie,
+      },
+      body: `key=${deleteRequestKey}&action=approve`,
+      redirect: "manual",
+    });
+    assert.equal(approveDeletion.status, 303);
+    assert.equal((await (await fetch(`http://127.0.0.1:${appPort}/api/node-info?key=${deleteRequestKey}`)).json()).info, null);
     const deleteInfo = await fetch(`http://127.0.0.1:${appPort}/admin/node-info/delete`, {
       method: "POST",
       headers: {

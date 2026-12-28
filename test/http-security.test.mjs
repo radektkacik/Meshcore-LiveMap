@@ -157,6 +157,7 @@ test("public API dispatch preserves exact paths, method checks and response head
     for (const [path, method, status] of [
       ["/api/node-info", "GET", 400],
       ["/api/node-info/delete", "GET", 405],
+      ["/api/node-info/delete-request", "GET", 405],
       ["/api/comments/count", "POST", 405],
       ["/api/feedback/public", "POST", 405],
       ["/api/packet-history", "POST", 405],

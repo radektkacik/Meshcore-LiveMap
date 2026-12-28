@@ -1,6 +1,6 @@
 import { createRateLimiter } from "./http-utils.mjs";
 
-const WRITE_PATHS = new Set(["/api/photos", "/api/photos/report", "/api/comments", "/api/feedback", "/api/node-info"]);
+const WRITE_PATHS = new Set(["/api/photos", "/api/photos/report", "/api/comments", "/api/feedback", "/api/node-info", "/api/node-info/delete-request"]);
 
 export function requiresTurnstile(method, path) {
   return method === "POST" && (WRITE_PATHS.has(path) || /^\/api\/photos\/[0-9a-f-]{36}\/vote$/.test(path));
