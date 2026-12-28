@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-28 — Stavový štítek jen při problému
+- Prostředí: produkce i beta
+- Build: 20261228-0927-9e940c7
+
+- Zdravý stavový štítek **Živě** v horní liště Preview 2.0 je výchozě skrytý (desktop i mobil). Zobrazí se jen při výpadku spojení / MQTT (`Offline`) nebo starých datech (`Stará data`); na mobilu jako barevná tečka s celým stavem po klepnutí. Otevřený detail stavu se při obnovení spojení sám zavře.
+
 ## 2026-12-28 — Jedna řada horních tlačítek na mobilu
 - Prostředí: produkce i beta
 - Build: 20261228-0905-522c2bf
