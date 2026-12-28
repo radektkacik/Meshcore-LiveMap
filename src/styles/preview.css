@@ -751,8 +751,8 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
   html[data-preview="2"] .hud {
     inset: calc(var(--preview-gap) + var(--preview-mobile-tools-top)) var(--preview-gap) auto;
     width: auto;
-    height: var(--preview-sheet-height);
-    max-height: var(--preview-sheet-height);
+    height: min(var(--preview-sheet-height), calc(100dvh - var(--preview-mobile-tools-top) - var(--preview-gap) - 8px - var(--mobile-zoom-clearance, 116px)));
+    max-height: min(var(--preview-sheet-height), calc(100dvh - var(--preview-mobile-tools-top) - var(--preview-gap) - 8px - var(--mobile-zoom-clearance, 116px)));
   }
 
   .hud > .preview-quick-actions {

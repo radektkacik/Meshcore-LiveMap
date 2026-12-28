@@ -505,6 +505,15 @@ const map = L.map("map", {
 
 L.control.zoom({ position: "bottomleft" }).addTo(map);
 
+const mapCredits = document.querySelector("#map .leaflet-control-attribution");
+if (mapCredits) {
+  const syncMapCreditsHeight = () => {
+    document.documentElement.style.setProperty("--map-credits-height", `${mapCredits.offsetHeight}px`);
+  };
+  syncMapCreditsHeight();
+  if (typeof ResizeObserver === "function") new ResizeObserver(syncMapCreditsHeight).observe(mapCredits);
+}
+
 const initialLatValue = INITIAL_PARAMS.get("lat");
 const initialLonValue = INITIAL_PARAMS.get("lon");
 const initialLat = initialLatValue == null ? NaN : Number(initialLatValue);

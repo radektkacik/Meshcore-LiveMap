@@ -1,4 +1,10 @@
 @media (max-width: 700px) {
+  html {
+    --mobile-zoom-size: 44px;
+    --mobile-zoom-height: calc(2 * var(--mobile-zoom-size) + 2px);
+    --mobile-zoom-bottom: calc(10px + var(--map-credits-height, 16px));
+    --mobile-zoom-clearance: calc(var(--mobile-zoom-height) + var(--mobile-zoom-bottom));
+  }
   .node-detail-page { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
   .node-detail-shell { max-height: 100dvh; }
   .node-detail-header { flex-wrap: wrap; gap: 8px; padding: max(14px, env(safe-area-inset-top)) 14px 10px; }
@@ -8,12 +14,25 @@
   .node-contact-admin { order: 3; flex: 1 1 100%; min-height: 34px; }
   .node-compact-actions { grid-template-columns: 1fr 1fr; }
   .node-compact-actions .node-detail-open { grid-column: 1 / -1; }
-  .hud { top: 9px; left: 9px; width: min(330px, calc(100vw - 18px)); max-height: calc(100vh - 18px); max-height: calc(100dvh - 18px); }
+  .hud { top: 9px; left: 9px; width: min(330px, calc(100vw - 18px)); max-height: calc(100vh - 9px - 8px - var(--mobile-zoom-clearance)); max-height: calc(100dvh - 9px - 8px - var(--mobile-zoom-clearance)); }
   .hud-body { max-height: none; overflow-y: auto; }
   .activity-panel { right: 9px; bottom: 21px; width: min(300px, calc(100vw - 18px)); max-height: 260px; }
   .stats-panel { top: 9px; right: 9px; width: min(350px, calc(100vw - 18px)); max-height: calc(100dvh - 18px); }
   .route-feed { max-height: 220px; }
-  .leaflet-control-zoom { display: none; }
+  .leaflet-bottom.leaflet-left { z-index: 540; }
+  .leaflet-control-zoom {
+    margin-left: 10px !important;
+    margin-bottom: var(--mobile-zoom-bottom) !important;
+    border-radius: 10px !important;
+  }
+  .leaflet-control-zoom a {
+    width: var(--mobile-zoom-size) !important;
+    height: var(--mobile-zoom-size) !important;
+    line-height: var(--mobile-zoom-size) !important;
+    font-size: calc(24px * var(--font-scale)) !important;
+  }
+  .leaflet-control-zoom-in { border-radius: 9px 9px 0 0 !important; }
+  .leaflet-control-zoom-out { border-radius: 0 0 9px 9px !important; }
   .los-controls { flex-wrap: wrap; }
   .los-pickers { grid-template-columns: 1fr; }
   .los-budget-fields { grid-template-columns: repeat(2, 1fr); }

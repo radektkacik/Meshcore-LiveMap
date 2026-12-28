@@ -18,6 +18,51 @@ test("desktop zoom controls stay in the bottom-left corner below the panel", asy
   }
 });
 
+test("mobile zoom controls stay visible bottom-left in both interfaces", async ({ map }) => {
+  await map.setViewportSize({ width: 390, height: 844 });
+  const base = map.url().split("?")[0];
+  for (const preview of ["0", "2"]) {
+    await map.goto(base + "?anim=canvas&preview=" + preview);
+    await map.evaluate(() => localStorage.removeItem("meshcoreHudCollapsed"));
+    await map.reload();
+    const zoom = map.locator(".leaflet-control-zoom");
+    const credits = map.locator(".leaflet-control-attribution");
+    await expect(zoom).toBeVisible();
+    const [zoomBox, creditsBox] = await Promise.all([zoom.boundingBox(), credits.boundingBox()]);
+    expect(zoomBox.x).toBeLessThanOrEqual(12);
+    expect(zoomBox.y + zoomBox.height).toBeLessThanOrEqual(creditsBox.y - 6);
+    for (const button of await zoom.locator("a").all()) {
+      const box = await button.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await map.locator("#hud-toggle").click();
+    const hud = map.locator("#hud");
+    await expect(hud).toBeVisible();
+    const [hudBox, openZoomBox] = await Promise.all([hud.boundingBox(), zoom.boundingBox()]);
+    expect(openZoomBox.y).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1);
+    await expect(zoom).toBeVisible();
+  }
+});
+
+test("mobile zoom controls stay above wrapped map credits", async ({ map }) => {
+  await map.setViewportSize({ width: 320, height: 568 });
+  const base = map.url().split("?")[0];
+  for (const preview of ["0", "2"]) {
+    await map.goto(base + "?anim=canvas&preview=" + preview);
+    const credits = map.locator(".leaflet-control-attribution");
+    await credits.evaluate(el => el.append(" © OpenFreeMap © OpenMapTiles Data © OpenStreetMap contributors · Mapzen Terrain Tiles / AWS"));
+    await expect.poll(async () => (await credits.boundingBox())?.height ?? 0).toBeGreaterThan(24);
+    await expect.poll(async () => {
+      const [zoomBox, creditsBox] = await Promise.all([
+        map.locator(".leaflet-control-zoom").boundingBox(),
+        credits.boundingBox(),
+      ]);
+      return zoomBox.y + zoomBox.height - creditsBox.y;
+    }).toBeLessThanOrEqual(-6);
+  }
+});
+
 test("2.0 is the default interface and Settings switches to the original interface", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.evaluate(() => localStorage.removeItem("meshcorePreviewMode"));
