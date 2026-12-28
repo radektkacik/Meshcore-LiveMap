@@ -313,7 +313,7 @@ export function createNodeInfoStore(dbPath) {
     requestDeletion: (nodeKey, entry = {}, now = Date.now()) => {
       const key = String(nodeKey || "").toLowerCase();
       const message = String(entry?.message || "").trim().slice(0, 500);
-      if (!/^[0-9a-f]{64}$/.test(key) || message.length < 5 || !selectOne.get(key)) return null;
+      if (!/^[0-9a-f]{64}$/.test(key) || !message || !selectOne.get(key)) return null;
       const request = {
         contact: String(entry?.contact || "").trim().slice(0, 200),
         created_at: now,

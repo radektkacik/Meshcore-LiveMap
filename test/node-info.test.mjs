@@ -202,7 +202,8 @@ test("node info deletion requests can be rejected or approved by an admin", () =
     assert.equal(store.pendingCount(), 0);
     assert.equal(store.deletionRequestCount(), 1);
     assert.equal(store.listDeletionRequests(10)[0].currentText, "Původní text");
-    assert.equal(store.requestDeletion(key, { message: "x" }, 3500), null);
+    assert.equal(store.requestDeletion(key, { message: "   " }, 3500), null);
+    assert.equal(store.requestDeletion(key, { message: "test" }, 3600).message, "test");
     assert.equal(store.rejectDeletion(key), true);
     assert.equal(store.deletionRequestCount(), 0);
     assert.equal(store.get(key).text, "Původní text");

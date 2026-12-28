@@ -175,8 +175,8 @@ export function createPhotoHandler(runtime, enforceReadRate) {
         return;
       }
       const message = cleanPhotoText(payload?.message, 500);
-      if (message.length < 5) {
-        sendJson(response, 400, { error: "Napište prosím důvod žádosti (alespoň 5 znaků)." });
+      if (!message) {
+        sendJson(response, 400, { error: "Napište prosím důvod žádosti." });
         return;
       }
       const contact = cleanPhotoText(payload?.contact, 200);

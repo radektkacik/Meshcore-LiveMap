@@ -478,7 +478,7 @@ test("HTTP server handles malformed URLs, upstream timeout and SSE limits", asyn
     const requestWithoutReason = await fetch(`http://127.0.0.1:${appPort}/api/node-info/delete-request`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: deleteRequestKey, message: "x" }),
+      body: JSON.stringify({ key: deleteRequestKey, message: "   " }),
     });
     assert.equal(requestWithoutReason.status, 400);
     const requestDeletion = await fetch(`http://127.0.0.1:${appPort}/api/node-info/delete-request`, {

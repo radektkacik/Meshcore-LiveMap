@@ -648,7 +648,7 @@ export function createPhotoLightboxController({
       event.preventDefault();
       if (!reportPhoto) return;
       const message = elements.photoReportMessage.value.trim();
-      if (message.length < 5) {
+      if (!message) {
         setPhotoReportStatus(t("photos.reportTooShort"), true);
         return;
       }

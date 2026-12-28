@@ -119,13 +119,13 @@ test("node info deletion without password or token offers administrator approval
   const reason = dialog.locator("#node-info-request-reason");
   await expect(reason).toBeVisible();
   await expect(map.locator("#node-info-status")).toContainText("důvod smazání");
-  await reason.fill("Chci smazat zastaralé info nodu.");
+  await reason.fill("test");
   map.once("dialog", prompt => prompt.accept());
   await dialog.locator("#node-info-request").click();
   await expect(map.locator("#node-info-status")).toContainText("Žádost o smazání byla odeslána správci");
   expect(requests).toHaveLength(1);
   expect(requests[0].key).toBe(nodeKey);
-  expect(requests[0].message).toBe("Chci smazat zastaralé info nodu.");
+  expect(requests[0].message).toBe("test");
   await expect(dialog.locator("#node-info-request")).toBeDisabled();
 });
 
@@ -167,13 +167,13 @@ test("photo deletion without stored token offers administrator approval", async 
   const reason = dialog.locator("#photo-manage-request-reason");
   await expect(reason).toBeVisible();
   await expect(map.locator("#photo-manage-status")).toContainText("důvod smazání");
-  await reason.fill("Fotka už není aktuální.");
+  await reason.fill("test");
   map.once("dialog", prompt => prompt.accept());
   await dialog.locator("#photo-manage-request").click();
   await expect(map.locator("#photo-manage-status")).toContainText("Žádost o smazání byla odeslána správci");
   expect(reports).toHaveLength(1);
   expect(reports[0]).toMatchObject({ photoId, reason: "owner" });
-  expect(reports[0].message).toBe("Fotka už není aktuální.");
+  expect(reports[0].message).toBe("test");
   await expect(dialog.locator("#photo-manage-request")).toBeDisabled();
 });
 

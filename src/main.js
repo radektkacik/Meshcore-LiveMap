@@ -5314,7 +5314,7 @@ elements.nodeInfoDialog.addEventListener("close", () => {
 async function requestNodeInfoDeletion(target) {
   if (!target || state.nodeInfoSaving || elements.nodeInfoRequest.disabled) return;
   const reason = elements.nodeInfoRequestReason.value.trim();
-  if (reason.length < 5) {
+  if (!reason) {
     elements.nodeInfoRequestWrap.hidden = false;
     setNodeInfoStatus(t("nodeInfo.requestAdminReasonRequired"), true);
     elements.nodeInfoRequestReason.focus({ preventScroll: true });

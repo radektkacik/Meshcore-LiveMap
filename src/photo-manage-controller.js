@@ -74,7 +74,7 @@ export function createPhotoManageController({
     const photo = target?.photo;
     if (!photo?.id || saving || elements.photoManageRequest.disabled) return;
     const reason = elements.photoManageRequestReason.value.trim();
-    if (reason.length < 5) {
+    if (!reason) {
       elements.photoManageRequestWrap.hidden = false;
       setStatus(t("photos.requestAdminReasonRequired"), true);
       elements.photoManageRequestReason.focus({ preventScroll: true });

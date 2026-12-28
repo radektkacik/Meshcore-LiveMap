@@ -124,8 +124,8 @@ export function createNodeRoutes(runtime, enforceReadRate) {
         return;
       }
       const message = String(payload?.message || "").trim();
-      if (message.length < 5 || message.length > 500) {
-        sendJson(response, 400, { error: "Napište prosím důvod žádosti (alespoň 5 znaků)." });
+      if (!message || message.length > 500) {
+        sendJson(response, 400, { error: "Napište prosím důvod žádosti." });
         return;
       }
       const requestResult = nodeInfoStore.requestDeletion(key, {
