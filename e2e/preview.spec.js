@@ -1107,6 +1107,47 @@ test("mobile menu leaves room for wrapped map credits and pairs coverage with ex
   await expect(map.locator("#preview-collapse-dot")).toBeHidden();
 });
 
+test("mobile preview keeps all topbar controls on one row", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  for (const [width, height, size] of [[320, 720, 40], [390, 844, 44], [640, 360, 44]]) {
+    await map.setViewportSize({ width, height });
+    await map.goto(base + "?anim=canvas&preview=2");
+    await expect(map.locator("#packet-rate")).toHaveText("123");
+    const controls = [
+      map.locator("#hud-toggle"),
+      map.locator("#preview-search-toggle"),
+      map.locator("#preview-status-toggle"),
+      map.locator("#settings-toggle"),
+      ...await map.locator("#preview-quick-actions .external-link").all(),
+    ];
+    expect(controls).toHaveLength(7);
+    const topbarBox = await map.locator("#preview-topbar").boundingBox();
+    const boxes = [];
+    for (const control of controls) {
+      await expect(control).toBeVisible();
+      boxes.push(await control.boundingBox());
+    }
+    const top = boxes[0].y;
+    let right = topbarBox.x;
+    for (const box of boxes) {
+      expect(Math.abs(box.y - top)).toBeLessThanOrEqual(1);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(size);
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(box.x + box.width).toBeLessThanOrEqual(topbarBox.x + topbarBox.width + 0.5);
+      right = box.x + box.width;
+    }
+    if (width === 320) {
+      await map.locator("#preview-search-toggle").click();
+      await expect(map.locator("#preview-topbar input")).toBeVisible();
+      await expect(map.locator("#preview-quick-actions")).toBeVisible();
+      const searchBox = await map.locator("#preview-topbar input").boundingBox();
+      const quickBox = await map.locator("#preview-quick-actions").boundingBox();
+      expect(searchBox.y).toBeGreaterThanOrEqual(quickBox.y + quickBox.height);
+    }
+  }
+});
+
 test("mobile preview switches bottom panels and keeps tools reachable in dark mode", async ({ map, app }) => {
   await map.setViewportSize({ width: 320, height: 720 });
   const base = map.url().split("?")[0];
@@ -1137,12 +1178,14 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   expect(searchBox.x + searchBox.width).toBeLessThan(statusBox.x);
   expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(320);
   const shortcutsBox = await quickActions.boundingBox();
-  expect(shortcutsBox.y).toBeGreaterThan(settingsBox.y + settingsBox.height);
-  expect(shortcutsBox.x + shortcutsBox.width).toBe(settingsBox.x + settingsBox.width);
+  expect(shortcutsBox.y).toBe(searchBox.y);
+  expect(shortcutsBox.x).toBeGreaterThan(settingsBox.x + settingsBox.width);
+  expect(shortcutsBox.x + shortcutsBox.width).toBeLessThanOrEqual(320);
   for (const control of await quickActions.locator(".external-link").all()) {
     const box = await control.boundingBox();
+    expect(box.y).toBe(searchBox.y);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(40);
   }
   const stream = [...app.streams][0];
   stream.write('event: status\ndata: {"connected":false}\n\n');

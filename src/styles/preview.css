@@ -705,14 +705,22 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
   html[data-preview="2"] {
     --preview-gap: 8px;
     --preview-topbar-height: 44px;
+    --preview-mobile-control-width: var(--preview-topbar-height);
     --preview-mobile-tools-top: calc(var(--preview-topbar-height) + 6px);
-    --preview-mobile-content-top: calc(var(--preview-mobile-tools-top) + var(--preview-topbar-height) + 2 * var(--preview-gap));
+    --preview-mobile-content-top: calc(var(--preview-gap) + var(--preview-topbar-height) + 6px);
     --preview-mobile-bottom: calc(var(--preview-gap) + env(safe-area-inset-bottom) + var(--preview-credits-height, 0px));
     --preview-sheet-height: min(64dvh, calc(100dvh - var(--preview-mobile-content-top) - var(--preview-mobile-bottom)));
   }
 
-  .preview-topbar-start { max-width: none; }
-  .preview-topbar-search { position: static; flex: 0 0 auto; }
+  .preview-topbar { gap: 4px; }
+  .preview-topbar-start { --preview-brand-gap: 4px; max-width: none; }
+  .preview-topbar-start .logo-button { width: var(--preview-mobile-control-width); }
+  .preview-topbar-actions { gap: 4px; }
+  .preview-topbar-search { position: static; flex: 0 0 auto; gap: 4px; min-width: var(--preview-mobile-control-width); }
+  #preview-search-toggle { width: var(--preview-mobile-control-width); }
+  html[data-preview="2"] .preview-topbar #settings-toggle { width: var(--preview-mobile-control-width); }
+  html[data-preview="2"] #preview-status-toggle { min-width: var(--preview-mobile-control-width); }
+  .preview-quick-actions .external-link { width: var(--preview-mobile-control-width); }
   .preview-topbar-search .node-search {
     position: absolute;
     inset: var(--preview-mobile-tools-top) 0 auto;
@@ -722,16 +730,17 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
     transition: none;
   }
   #preview-search-toggle[aria-expanded="false"] ~ .node-search { display: none; }
-  .preview-topbar:has(#preview-search-toggle[aria-expanded="true"]) > .preview-topbar-actions > .preview-quick-actions { visibility: hidden; }
-  .preview-quick-actions { position: absolute; inset: var(--preview-mobile-tools-top) 0 auto auto; }
 
-  .preview-status-live {
+  .preview-status-live,
+  .preview-status-offline,
+  .preview-status-stale {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: -1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   html[data-preview="2"] :is(.preview-topbar-search input, .node-list-search input, .history-filters input) {
@@ -823,4 +832,8 @@ html[data-preview="2"] :is(.activity-pause, .activity-new, .node-detail-tabs but
   html[data-preview="2"] .stats-panel { max-height: var(--preview-sheet-height); }
   html[data-preview="2"] .leaflet-bottom { bottom: env(safe-area-inset-bottom); }
   html[data-preview="2"] :is(.coverage-dialog, .los-dialog)[open] { bottom: var(--preview-mobile-bottom); max-height: var(--preview-sheet-height); }
+}
+
+@media (max-width: 350px) {
+  html[data-preview="2"] { --preview-mobile-control-width: 40px; }
 }
