@@ -3,7 +3,7 @@ import { sendPacket, test } from "./fixtures.js";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
-test("desktop zoom controls stay beside the left panel on the open map", async ({ map }) => {
+test("desktop zoom controls stay in the bottom-left corner below the panel", async ({ map }) => {
   const base = map.url().split("?")[0];
   for (const preview of ["0", "2"]) {
     await map.goto(base + "?anim=canvas&preview=" + preview);
@@ -12,7 +12,8 @@ test("desktop zoom controls stay beside the left panel on the open map", async (
     await expect(zoom).toBeVisible();
     await expect(hud).toBeVisible();
     const [zoomBox, hudBox] = await Promise.all([zoom.boundingBox(), hud.boundingBox()]);
-    expect(zoomBox.x).toBeGreaterThanOrEqual(hudBox.x + hudBox.width - 1);
+    expect(Math.abs(zoomBox.x - hudBox.x)).toBeLessThanOrEqual(1);
+    expect(zoomBox.y).toBeGreaterThanOrEqual(hudBox.y + hudBox.height - 1);
     expect(zoomBox.y + zoomBox.height).toBeLessThanOrEqual(900);
   }
 });

@@ -269,12 +269,12 @@ html[data-preview="2"] .hud {
   top: calc(var(--preview-gap) + var(--preview-topbar-height) + 12px);
   left: var(--preview-gap);
   width: var(--preview-side-width);
-  max-height: calc(100vh - var(--preview-gap) - var(--preview-topbar-height) - 12px - 78px);
+  max-height: calc(100vh - var(--preview-gap) - var(--preview-topbar-height) - 12px - 92px);
 }
 
 @supports (height: 100dvh) {
   html[data-preview="2"] .hud {
-    max-height: calc(100dvh - var(--preview-gap) - var(--preview-topbar-height) - 12px - 78px);
+    max-height: calc(100dvh - var(--preview-gap) - var(--preview-topbar-height) - 12px - 92px);
   }
 }
 
