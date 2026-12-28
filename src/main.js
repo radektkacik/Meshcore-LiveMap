@@ -1917,6 +1917,9 @@ function renderNodeInfoDialog() {
   const hasToken = Boolean(target && nodeInfoTokens.get(target.key));
   elements.nodeInfoRequest.textContent = t("nodeInfo.requestAdmin");
   elements.nodeInfoRequest.hidden = !hasCurrent || hasToken;
+  elements.nodeInfoRequestLabel.textContent = t("nodeInfo.requestAdminReasonLabel");
+  elements.nodeInfoRequestReason.placeholder = t("nodeInfo.requestAdminReasonPlaceholder");
+  if (!hasCurrent) elements.nodeInfoRequestWrap.hidden = true;
   elements.nodeInfoNode.textContent = target
     ? `${target.name || t("common.unknownNode")} · ${target.key.slice(0, 8).toUpperCase()}`
     : "";
@@ -1930,6 +1933,8 @@ async function openNodeInfoDialog(node) {
   const cached = state.nodeInfoCache.get(key);
   elements.nodeInfoForm.reset();
   elements.nodeInfoRequest.disabled = false;
+  elements.nodeInfoRequestReason.value = "";
+  elements.nodeInfoRequestWrap.hidden = true;
   setNodeInfoStatus("");
   elements.nodeInfoText.value = cached?.info?.text || "";
   elements.nodeInfoAuthor.value = cached?.info?.author || "";
@@ -5308,6 +5313,13 @@ elements.nodeInfoDialog.addEventListener("close", () => {
 });
 async function requestNodeInfoDeletion(target) {
   if (!target || state.nodeInfoSaving || elements.nodeInfoRequest.disabled) return;
+  const reason = elements.nodeInfoRequestReason.value.trim();
+  if (reason.length < 5) {
+    elements.nodeInfoRequestWrap.hidden = false;
+    setNodeInfoStatus(t("nodeInfo.requestAdminReasonRequired"), true);
+    elements.nodeInfoRequestReason.focus({ preventScroll: true });
+    return;
+  }
   if (!window.confirm(t("nodeInfo.requestAdminConfirm"))) return;
   state.nodeInfoSaving = true;
   elements.nodeInfoDelete.disabled = true;
@@ -5317,7 +5329,7 @@ async function requestNodeInfoDeletion(target) {
   try {
     await postJson("/api/node-info/delete-request", {
       key: target.key,
-      message: t("nodeInfo.requestAdminMessage"),
+      message: reason,
     });
     elements.nodeInfoRequest.textContent = t("nodeInfo.requestAdminSentButton");
     setNodeInfoStatus(t("nodeInfo.requestAdminSent"));

@@ -57,6 +57,10 @@ export function createPhotoManageController({
     elements.photoManageRequest.textContent = t("photos.requestAdmin");
     elements.photoManageRequest.hidden = Boolean(token);
     elements.photoManageRequest.disabled = false;
+    elements.photoManageRequestLabel.textContent = t("photos.requestAdminReasonLabel");
+    elements.photoManageRequestReason.placeholder = t("photos.requestAdminReasonPlaceholder");
+    elements.photoManageRequestReason.value = "";
+    elements.photoManageRequestWrap.hidden = true;
     elements.photoManageCancel.textContent = t("photos.cancel");
     elements.photoManageClose.setAttribute("aria-label", t("photos.cancel"));
     elements.photoManageNote.textContent = t(token ? "photos.manageNoteToken" : "photos.manageNotePassword");
@@ -69,6 +73,13 @@ export function createPhotoManageController({
   async function requestAdminDeletion() {
     const photo = target?.photo;
     if (!photo?.id || saving || elements.photoManageRequest.disabled) return;
+    const reason = elements.photoManageRequestReason.value.trim();
+    if (reason.length < 5) {
+      elements.photoManageRequestWrap.hidden = false;
+      setStatus(t("photos.requestAdminReasonRequired"), true);
+      elements.photoManageRequestReason.focus({ preventScroll: true });
+      return;
+    }
     if (!window.confirm(t("photos.requestAdminConfirm"))) return;
     saving = true;
     elements.photoManageSave.disabled = true;
@@ -78,7 +89,7 @@ export function createPhotoManageController({
     try {
       await postJson("/api/photos/report", {
         contact: "",
-        message: t("photos.requestAdminMessage"),
+        message: reason,
         photoId: photo.id,
         reason: "owner",
       });

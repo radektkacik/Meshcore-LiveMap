@@ -312,12 +312,13 @@ export function createNodeInfoStore(dbPath) {
     },
     requestDeletion: (nodeKey, entry = {}, now = Date.now()) => {
       const key = String(nodeKey || "").toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(key) || !selectOne.get(key)) return null;
+      const message = String(entry?.message || "").trim().slice(0, 500);
+      if (!/^[0-9a-f]{64}$/.test(key) || message.length < 5 || !selectOne.get(key)) return null;
       const request = {
         contact: String(entry?.contact || "").trim().slice(0, 200),
         created_at: now,
         ip_hash: String(entry?.ipHash || "").slice(0, 32),
-        message: String(entry?.message || "").trim().slice(0, 500),
+        message,
         node_key: key,
       };
       db.transaction(() => {

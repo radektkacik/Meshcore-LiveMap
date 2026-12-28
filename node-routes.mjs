@@ -123,10 +123,15 @@ export function createNodeRoutes(runtime, enforceReadRate) {
         sendJson(response, 400, { error: "Neplatný klíč nodu." });
         return;
       }
+      const message = String(payload?.message || "").trim();
+      if (message.length < 5 || message.length > 500) {
+        sendJson(response, 400, { error: "Napište prosím důvod žádosti (alespoň 5 znaků)." });
+        return;
+      }
       const requestResult = nodeInfoStore.requestDeletion(key, {
         contact: payload?.contact,
         ipHash: hashIp(ip),
-        message: payload?.message,
+        message,
       });
       if (!requestResult) {
         sendJson(response, 404, { error: "Info nodu nebylo nalezeno." });

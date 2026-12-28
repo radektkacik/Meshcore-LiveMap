@@ -115,12 +115,17 @@ test("node info deletion without password or token offers administrator approval
   const dialog = map.locator("#node-info-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("#node-info-request")).toBeVisible();
-  map.once("dialog", prompt => prompt.accept());
   await dialog.locator("#node-info-delete").click();
+  const reason = dialog.locator("#node-info-request-reason");
+  await expect(reason).toBeVisible();
+  await expect(map.locator("#node-info-status")).toContainText("důvod smazání");
+  await reason.fill("Chci smazat zastaralé info nodu.");
+  map.once("dialog", prompt => prompt.accept());
+  await dialog.locator("#node-info-request").click();
   await expect(map.locator("#node-info-status")).toContainText("Žádost o smazání byla odeslána správci");
   expect(requests).toHaveLength(1);
   expect(requests[0].key).toBe(nodeKey);
-  expect(requests[0].message.length).toBeGreaterThan(5);
+  expect(requests[0].message).toBe("Chci smazat zastaralé info nodu.");
   await expect(dialog.locator("#node-info-request")).toBeDisabled();
 });
 
@@ -158,12 +163,17 @@ test("photo deletion without stored token offers administrator approval", async 
   const dialog = map.locator("#photo-manage-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("#photo-manage-request")).toBeVisible();
-  map.once("dialog", prompt => prompt.accept());
   await dialog.locator("#photo-manage-delete").click();
+  const reason = dialog.locator("#photo-manage-request-reason");
+  await expect(reason).toBeVisible();
+  await expect(map.locator("#photo-manage-status")).toContainText("důvod smazání");
+  await reason.fill("Fotka už není aktuální.");
+  map.once("dialog", prompt => prompt.accept());
+  await dialog.locator("#photo-manage-request").click();
   await expect(map.locator("#photo-manage-status")).toContainText("Žádost o smazání byla odeslána správci");
   expect(reports).toHaveLength(1);
   expect(reports[0]).toMatchObject({ photoId, reason: "owner" });
-  expect(reports[0].message.length).toBeGreaterThan(5);
+  expect(reports[0].message).toBe("Fotka už není aktuální.");
   await expect(dialog.locator("#photo-manage-request")).toBeDisabled();
 });
 
