@@ -48,6 +48,7 @@ export const settings = createSettings(browserStorage());
 export const keys = {
   activitySize: "meshcoreActivitySize",
   animateRoutes: "meshcoreAnimateRoutes",
+  attentionAcknowledged: "meshcoreNodeAttentionAcknowledged",
   baseLayer: "meshcoreBaseLayer",
   baseLayerExplicit: "meshcoreBaseLayerExplicit",
   eraseRoutes: "meshcoreEraseLiveRoutes",

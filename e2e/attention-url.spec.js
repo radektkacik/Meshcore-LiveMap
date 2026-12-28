@@ -54,7 +54,8 @@ const attentionNodes = [
 ];
 
 test("watched nodes, attention overview and watched filters survive reload", async ({ map, app }) => {
-  await map.route("**/beta/api/nodes*", route => route.fulfill({ json: { nodes: attentionNodes } }));
+  let nodesPayload = attentionNodes;
+  await map.route("**/beta/api/nodes*", route => route.fulfill({ json: { nodes: nodesPayload } }));
   await map.goto(app.origin + "/beta/?preview=2&anim=canvas");
   await expect(map.locator("#packet-rate")).toHaveText("123");
 
@@ -102,6 +103,8 @@ test("watched nodes, attention overview and watched filters survive reload", asy
   await expect(watchedSection).toContainText("Watch Me");
   await expect(attentionSection).not.toContainText("Watch Me");
   await expect(attentionSection).toContainText("Quiet Node");
+  await expect(attentionCount).toBeHidden();
+  expect(await map.evaluate(() => JSON.parse(localStorage.getItem("meshcoreNodeAttentionAcknowledged") || "[]").length)).toBeGreaterThan(0);
   await dialog.locator("#attention-close").click();
   await expect(dialog).toBeHidden();
 
@@ -117,10 +120,27 @@ test("watched nodes, attention overview and watched filters survive reload", asy
 
   await map.reload();
   await expect(map.locator("#packet-rate")).toHaveText("123");
+  await map.waitForTimeout(500);
   await expect(map.locator("#watched-only-toggle")).toBeChecked();
-  await expect(map.locator("#attention-count")).toHaveText("1");
+  await expect(attentionCount).toBeHidden();
   expect(await map.evaluate(key => JSON.parse(localStorage.getItem("meshcoreWatchedNodes") || "[]").includes(key), A)).toBe(true);
   expect(await map.evaluate(() => localStorage.getItem("meshcoreNodeWatchSeen"))).toBe("1");
+
+  nodesPayload = attentionNodes.map(node => node.public_key === A
+    ? { ...node, health: { ...node.health, stale: true } }
+    : node);
+  await map.reload();
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  await expect(attentionCount).toBeVisible();
+  await expect(attentionCount).toHaveText("1");
+  await map.locator("#attention-toggle").click();
+  await expect(dialog.locator(".attention-row").filter({ hasText: "Watch Me" })).toContainText("Stará telemetrie");
+  await expect(attentionCount).toBeHidden();
+  await dialog.locator("#attention-close").click();
+  await map.reload();
+  await expect(map.locator("#packet-rate")).toHaveText("123");
+  await map.waitForTimeout(500);
+  await expect(attentionCount).toBeHidden();
 });
 
 test("firmware changes appear in the attention overview", async ({ map, app }) => {

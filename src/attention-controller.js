@@ -1,5 +1,8 @@
 import { escapeHtml } from "../html.mjs";
-import { buildAttentionOverview } from "./node-attention.js";
+import {
+  attentionReasonSignature,
+  buildAttentionOverview,
+} from "./node-attention.js";
 import { formatDecimal, formatNumber, roleLabel, t } from "./i18n.js";
 
 const MAX_ATTENTION_ROWS = 100;
@@ -82,8 +85,11 @@ export function createAttentionController({
   activityAt = undefined,
   onOpenNode = () => {},
   onOpen = () => {},
+  acknowledged: initialAcknowledged = new Set(),
+  onAcknowledgedChange = () => {},
 }) {
   let overview = buildAttentionOverview([], { now: now() });
+  let acknowledged = new Set(initialAcknowledged);
 
   function computeOverview() {
     return buildAttentionOverview([...state.nodeByKey.values()], {
@@ -94,11 +100,37 @@ export function createAttentionController({
     });
   }
 
+  function currentWatchedSignatures() {
+    const signatures = new Set();
+    for (const entry of overview.watchedEntries) {
+      for (const reason of entry.reasons) signatures.add(attentionReasonSignature(entry.key, reason));
+    }
+    return signatures;
+  }
+
+  function persistAcknowledgements(next) {
+    if (acknowledged.size === next.size && [...next].every(value => acknowledged.has(value))) return;
+    acknowledged = next;
+    onAcknowledgedChange(next);
+  }
+
+  function pruneAcknowledgements() {
+    if (!state.nodeByKey?.size) return;
+    const current = currentWatchedSignatures();
+    persistAcknowledgements(new Set([...acknowledged].filter(value => current.has(value))));
+  }
+
+  function acknowledgeCurrent() {
+    persistAcknowledgements(currentWatchedSignatures());
+  }
+
   function updateButton() {
     if (!elements.attentionToggle) return;
-    // The persistent badge is only for nodes the user explicitly watches.
-    // The full overview remains available after opening the dialog.
-    const count = overview.watchedEntries.filter((entry) => entry.reasons.length).length;
+    // The persistent badge is only for watched nodes with a finding the user
+    // has not acknowledged in the overview yet.
+    const count = overview.watchedEntries.filter((entry) => (
+      entry.reasons.some((reason) => !acknowledged.has(attentionReasonSignature(entry.key, reason)))
+    )).length;
     if (elements.attentionToggleLabel) elements.attentionToggleLabel.textContent = t("attention.button");
     if (elements.attentionCount) {
       elements.attentionCount.hidden = count === 0;
@@ -158,6 +190,7 @@ export function createAttentionController({
 
   function render() {
     overview = computeOverview();
+    pruneAcknowledgements();
     updateButton();
     renderDialog();
   }
@@ -168,6 +201,8 @@ export function createAttentionController({
     elements.attentionDialog.showModal();
     elements.attentionToggle.setAttribute("aria-expanded", "true");
     render();
+    acknowledgeCurrent();
+    updateButton();
     elements.attentionClose?.focus({ preventScroll: true });
   }
 

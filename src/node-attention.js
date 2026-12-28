@@ -98,6 +98,39 @@ export function serializeFirmwareChanges(changes) {
   return JSON.stringify(output);
 }
 
+export function attentionReasonSignature(keyValue, reason) {
+  const key = normalizeNodeKey(keyValue) || String(keyValue || "").trim().toUpperCase();
+  const parts = [key, String(reason?.code || ""), String(reason?.severity || "")];
+  if (reason?.code === "power_loss" || reason?.code === "unexpected_restart") {
+    parts.push(String(reason.reason || ""));
+  } else if (reason?.code === "firmware_changed") {
+    parts.push(String(reason.from || ""), String(reason.to || ""), Number(reason.at) || 0);
+  } else if (reason?.code === "inactivity") {
+    parts.push(Number(reason.lastActivity) || 0);
+  }
+  return JSON.stringify(parts);
+}
+
+export function parseAttentionAcknowledgements(raw) {
+  const acknowledged = new Set();
+  if (!raw) return acknowledged;
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return acknowledged;
+    for (const value of parsed) {
+      if (typeof value === "string" && value) acknowledged.add(value);
+    }
+  } catch {
+    // Ignore damaged stored acknowledgements.
+  }
+  return acknowledged;
+}
+
+export function serializeAttentionAcknowledgements(values) {
+  const set = values instanceof Set ? values : Array.isArray(values) ? new Set(values) : new Set();
+  return JSON.stringify([...set].filter(value => typeof value === "string" && value).sort());
+}
+
 export function recordFirmwareChanges(nodes, baseline = new Map(), changes = new Map(), now = Date.now(), ttlMs = ATTENTION_FIRMWARE_TTL_MS) {
   const nextBaseline = new Map(baseline || []);
   const nextChanges = new Map();

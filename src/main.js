@@ -76,10 +76,12 @@ import { ACTIVITY_MAP_MODES } from "./activity-map-layer.js";
 import { createAttentionController } from "./attention-controller.js";
 import {
   normalizeNodeKey,
+  parseAttentionAcknowledgements,
   parseFirmwareBaseline,
   parseFirmwareChanges,
   parseWatchedNodes,
   recordFirmwareChanges,
+  serializeAttentionAcknowledgements,
   serializeFirmwareBaseline,
   serializeFirmwareChanges,
   serializeWatchedNodes,
@@ -375,6 +377,7 @@ const state = createState({
   allowedRoles: ALL_NODE_ROLES,
 });
 state.watchedNodes = parseWatchedNodes(settings.get(settingKeys.watchedNodes));
+state.attentionAcknowledged = parseAttentionAcknowledgements(settings.get(settingKeys.attentionAcknowledged));
 state.firmwareBaseline = parseFirmwareBaseline(settings.get(settingKeys.firmwareBaseline));
 state.firmwareChanges = parseFirmwareChanges(settings.get(settingKeys.firmwareChanges));
 const markNodeWatchSeen = registerFeatureNotice(
@@ -5142,6 +5145,11 @@ attentionController = createAttentionController({
   activityAt: nodeActivityAt,
   onOpen: markAttentionSeen,
   onOpenNode: (node) => openNodeDetail(node),
+  acknowledged: state.attentionAcknowledged,
+  onAcknowledgedChange: (acknowledged) => {
+    state.attentionAcknowledged = acknowledged;
+    settings.set(settingKeys.attentionAcknowledged, serializeAttentionAcknowledgements(acknowledged));
+  },
 });
 attentionController.bind();
 

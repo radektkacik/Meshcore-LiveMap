@@ -3,12 +3,15 @@ import test from "node:test";
 import {
   ACTIVITY_DROP_MIN_BASELINE,
   analyzeNodeAttention,
+  attentionReasonSignature,
   buildAttentionOverview,
   normalizeNodeKey,
+  parseAttentionAcknowledgements,
   parseFirmwareBaseline,
   parseFirmwareChanges,
   parseWatchedNodes,
   recordFirmwareChanges,
+  serializeAttentionAcknowledgements,
   serializeFirmwareBaseline,
   serializeFirmwareChanges,
   serializeWatchedNodes,
@@ -17,6 +20,31 @@ import {
 const now = Date.UTC(2026, 11, 19, 12);
 const hour = 60 * 60 * 1000;
 const key = suffix => suffix.repeat(64).slice(0, 64).toUpperCase();
+
+test("attention acknowledgements round-trip and keep distinct findings apart", () => {
+  const nodeKey = key("a");
+  const warn = { code: "battery_warn", severity: "warning" };
+  assert.equal(
+    attentionReasonSignature(nodeKey.toLowerCase(), warn),
+    attentionReasonSignature(nodeKey, warn),
+  );
+  assert.notEqual(
+    attentionReasonSignature(nodeKey, warn),
+    attentionReasonSignature(nodeKey, { code: "battery_critical", severity: "critical" }),
+  );
+  assert.notEqual(
+    attentionReasonSignature(nodeKey, { code: "inactivity", severity: "info", lastActivity: 1 }),
+    attentionReasonSignature(nodeKey, { code: "inactivity", severity: "info", lastActivity: 2 }),
+  );
+  const acknowledged = new Set([
+    attentionReasonSignature(nodeKey, warn),
+    attentionReasonSignature(nodeKey, { code: "firmware_changed", severity: "info", from: "v1", to: "v2", at: 5 }),
+  ]);
+  const restored = parseAttentionAcknowledgements(serializeAttentionAcknowledgements(acknowledged));
+  assert.deepEqual([...restored].sort(), [...acknowledged].sort());
+  assert.equal(parseAttentionAcknowledgements("{bad").size, 0);
+  assert.deepEqual([...parseAttentionAcknowledgements('["", 4, "ok"]')], ["ok"]);
+});
 
 test("watchlist storage accepts valid keys and ignores damaged values", () => {
   const first = key("a");

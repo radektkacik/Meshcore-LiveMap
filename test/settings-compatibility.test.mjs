@@ -14,6 +14,7 @@ test("persisted keys remain stable for shared beta and production storage", () =
   assert.deepEqual(keys, {
     activitySize: "meshcoreActivitySize",
     animateRoutes: "meshcoreAnimateRoutes",
+    attentionAcknowledged: "meshcoreNodeAttentionAcknowledged",
     baseLayer: "meshcoreBaseLayer",
     baseLayerExplicit: "meshcoreBaseLayerExplicit",
     eraseRoutes: "meshcoreEraseLiveRoutes",
