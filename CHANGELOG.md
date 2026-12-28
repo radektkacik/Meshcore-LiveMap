@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-28 — Odznak Upozornění po otevření zmizí
+- Prostředí: produkce i beta
+- Build: 20261228-1148-a0a91d1
+
+- Červené číslo u tlačítka **Upozornění** se po otevření přehledu označí jako viděné a zmizí. Potvrzení se pamatuje v prohlížeči, takže odznak zůstane skrytý i po obnovení stránky; znovu se objeví až při novém nebo změněném nálezu u hlídaného nodu. Přehled Upozornění dál zobrazuje aktuální stav.
+
 ## 2026-12-28 — Stavový štítek jen při problému
 - Prostředí: produkce i beta
 - Build: 20261228-0927-9e940c7
