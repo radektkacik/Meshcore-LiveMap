@@ -2,6 +2,12 @@
 .leaflet-control-zoom a { color: #3f584e !important; background: rgba(255, 255, 251, 0.96) !important; border-color: var(--line) !important; }
 .leaflet-control-zoom-in { border-radius: 7px 7px 0 0 !important; }
 .leaflet-control-zoom-out { border-radius: 0 0 7px 7px !important; }
+@media (min-width: 701px) {
+  html:not([data-preview="2"]):has(.hud:not(.collapsed)) .leaflet-bottom.leaflet-left { left: 360px; }
+  html[data-preview="2"]:has(.hud:not(.collapsed), .node-list-dialog[data-docked="true"][open]) .leaflet-bottom.leaflet-left {
+    left: calc(var(--preview-gap) + var(--preview-side-width));
+  }
+}
 .leaflet-control-attribution { color: #6e8179 !important; background: rgba(255, 255, 251, 0.82) !important; font-size: calc(12px * var(--font-scale)) !important; }
 .leaflet-control-attribution a { color: #49665b !important; }
 .node-tooltip, .route-tooltip { color: #263b33 !important; background: #fffef9 !important; border: 1px solid var(--line) !important; box-shadow: 0 5px 18px rgba(28, 55, 45, 0.12) !important; font: calc(12px * var(--font-scale)) "DM Mono", monospace !important; }

@@ -3,6 +3,20 @@ import { sendPacket, test } from "./fixtures.js";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("desktop zoom controls stay beside the left panel on the open map", async ({ map }) => {
+  const base = map.url().split("?")[0];
+  for (const preview of ["0", "2"]) {
+    await map.goto(base + "?anim=canvas&preview=" + preview);
+    const zoom = map.locator(".leaflet-control-zoom");
+    const hud = map.locator("#hud");
+    await expect(zoom).toBeVisible();
+    await expect(hud).toBeVisible();
+    const [zoomBox, hudBox] = await Promise.all([zoom.boundingBox(), hud.boundingBox()]);
+    expect(zoomBox.x).toBeGreaterThanOrEqual(hudBox.x + hudBox.width - 1);
+    expect(zoomBox.y + zoomBox.height).toBeLessThanOrEqual(900);
+  }
+});
+
 test("2.0 is the default interface and Settings switches to the original interface", async ({ map }) => {
   const base = map.url().split("?")[0];
   await map.evaluate(() => localStorage.removeItem("meshcorePreviewMode"));
