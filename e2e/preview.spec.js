@@ -813,7 +813,6 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   const searchToggle = map.locator("#preview-search-toggle");
   const status = map.locator("#preview-status-toggle");
   const settings = map.locator("#settings-toggle");
-  const details = map.locator("#preview-status-slot");
   const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
   const quickActions = map.locator("#preview-quick-actions");
   await expect(search).toBeHidden();
@@ -821,10 +820,10 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
   await expect(logo.locator(".brand-logo")).toBeVisible();
   await expect(logo.locator(".brand-flag")).toBeVisible();
-  await expect(status).toHaveAccessibleName("Živě");
-  await expect(details).toBeHidden();
-  const [logoBox, toggleBox, statusBox, settingsBox] = await Promise.all([
-    logo.boundingBox(), searchToggle.boundingBox(), status.boundingBox(), settings.boundingBox(),
+  await expect(status).toBeHidden();
+  await expect(map.locator("#preview-status-slot")).toBeHidden();
+  const [logoBox, toggleBox, settingsBox] = await Promise.all([
+    logo.boundingBox(), searchToggle.boundingBox(), settings.boundingBox(),
   ]);
   expect(toggleBox.x).toBeGreaterThan(logoBox.x + logoBox.width);
   expect(toggleBox.y).toBe(settingsBox.y);
@@ -837,21 +836,13 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   const searchBox = await search.boundingBox();
   expect(searchBox.width).toBe(380);
   expect(searchBox.x).toBeGreaterThan(toggleBox.x + toggleBox.width);
-  expect(statusBox.x - searchBox.x - searchBox.width).toBeGreaterThan(300);
+  expect(settingsBox.x - searchBox.x - searchBox.width).toBeGreaterThan(250);
   expect(searchBox.y).toBe(settingsBox.y);
   expect((await quickActions.boundingBox()).y).toBe(settingsBox.y);
   await expect(quickActions.locator("#theme-toggle")).toBeVisible();
   await expect(quickActions.locator("#lang-toggle")).toHaveText("EN");
   await expect(quickActions.locator("#meshcore-site-link")).toHaveAttribute("href", "https://meshcore.cz/");
-  await expect(map.locator("#preview-status-new-dot")).toBeVisible();
-  await status.click();
-  await expect(details).toBeVisible();
-  await expect(details).toContainText("MQTT online");
-  await expect(map.locator("#preview-status-new-dot")).toBeHidden();
-  expect(await map.evaluate(() => localStorage.getItem("meshcorePreviewStatusSeen"))).toBe("1");
   await map.keyboard.press("Escape");
-  await expect(details).toBeHidden();
-  await expect(status).toBeFocused();
   await expect(search).toBeHidden();
   await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
   await searchToggle.click();
@@ -915,6 +906,30 @@ test("preview opt-in mounts the 2.0 shell and updates the time window", async ({
   expect(detailBox.x).toBeGreaterThan(panelBox.x + panelBox.width);
   await map.locator(".node-detail-close").click();
   await expect(map.locator("#node-list-dialog")).toBeVisible();
+});
+
+test("preview shows connection status only on errors or stale data", async ({ map, app }) => {
+  await map.goto(app.origin + "/beta/?anim=canvas&preview=2");
+  await expect(map.locator("#connection-dot")).toHaveClass(/online/);
+  const status = map.locator("#preview-status-toggle");
+  await expect(status).toBeHidden();
+  const stream = [...app.streams].at(-1);
+  stream.write('event: status\ndata: {"connected":false}\n\n');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveAccessibleName("Offline");
+  await status.click();
+  await expect(map.locator("#preview-status-slot")).toContainText("MQTT nedostupné");
+  stream.write('event: status\ndata: {"connected":true}\n\n');
+  await expect(status).toBeHidden();
+  await expect(map.locator("#preview-status-slot")).toBeHidden();
+  await map.route("**/beta/api/nodes?*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "X-Data-Stale": "1" } });
+  });
+  await map.goto(app.origin + "/beta/?anim=canvas&preview=2");
+  await expect(map.locator("#connection-dot")).toHaveClass(/online/);
+  await expect(status).toBeVisible();
+  await expect(status).toHaveAccessibleName("Stará data");
 });
 
 test("preview search keeps the query and selection when remote results arrive", async ({ map }) => {
@@ -1113,14 +1128,14 @@ test("mobile preview keeps all topbar controls on one row", async ({ map }) => {
     await map.setViewportSize({ width, height });
     await map.goto(base + "?anim=canvas&preview=2");
     await expect(map.locator("#packet-rate")).toHaveText("123");
+    await expect(map.locator("#preview-status-toggle")).toBeHidden();
     const controls = [
       map.locator("#hud-toggle"),
       map.locator("#preview-search-toggle"),
-      map.locator("#preview-status-toggle"),
       map.locator("#settings-toggle"),
       ...await map.locator("#preview-quick-actions .external-link").all(),
     ];
-    expect(controls).toHaveLength(7);
+    expect(controls).toHaveLength(6);
     const topbarBox = await map.locator("#preview-topbar").boundingBox();
     const boxes = [];
     for (const control of controls) {
@@ -1169,13 +1184,14 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   const settings = map.locator("#settings-toggle");
   const logo = map.getByRole("button", { name: "MeshCore CZ · Ovládání mapy" });
   const quickActions = map.locator("#preview-quick-actions");
-  const [logoBox, searchBox, statusBox, settingsBox] = await Promise.all([
-    logo.boundingBox(), searchToggle.boundingBox(), status.boundingBox(), settings.boundingBox(),
+  await expect(status).toBeHidden();
+  const [logoBox, searchBox, settingsBox] = await Promise.all([
+    logo.boundingBox(), searchToggle.boundingBox(), settings.boundingBox(),
   ]);
-  expect([logoBox.y, searchBox.y, statusBox.y, settingsBox.y]).toEqual(Array(4).fill(searchBox.y));
-  expect([logoBox.height, searchBox.height, statusBox.height, settingsBox.height]).toEqual([44, 44, 44, 44]);
+  expect([logoBox.y, searchBox.y, settingsBox.y]).toEqual(Array(3).fill(searchBox.y));
+  expect([logoBox.height, searchBox.height, settingsBox.height]).toEqual([44, 44, 44]);
   expect(logoBox.x + logoBox.width).toBeLessThan(searchBox.x);
-  expect(searchBox.x + searchBox.width).toBeLessThan(statusBox.x);
+  expect(searchBox.x + searchBox.width).toBeLessThan(settingsBox.x);
   expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(320);
   const shortcutsBox = await quickActions.boundingBox();
   expect(shortcutsBox.y).toBe(searchBox.y);
@@ -1189,12 +1205,17 @@ test("mobile preview switches bottom panels and keeps tools reachable in dark mo
   }
   const stream = [...app.streams][0];
   stream.write('event: status\ndata: {"connected":false}\n\n');
+  await expect(status).toBeVisible();
   await expect(status).toHaveAccessibleName("Offline");
+  const statusOpenBox = await status.boundingBox();
+  expect(statusOpenBox.y).toBe(searchBox.y);
+  expect(statusOpenBox.height).toBe(44);
+  expect(statusOpenBox.x + statusOpenBox.width).toBeLessThan(settingsBox.x);
   await status.click();
   await expect(map.locator("#preview-status-slot")).toContainText("MQTT nedostupné");
   await map.keyboard.press("Escape");
   stream.write('event: status\ndata: {"connected":true}\n\n');
-  await expect(status).toHaveAccessibleName("Živě");
+  await expect(status).toBeHidden();
   await expect(map.locator("#hud")).toBeHidden();
   await logo.click();
   expect((await activityToggle.boundingBox()).height).toBeGreaterThanOrEqual(44);

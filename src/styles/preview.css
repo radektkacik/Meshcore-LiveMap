@@ -198,6 +198,7 @@ html[data-preview="2"] #preview-status-toggle {
 
 .preview-topbar-status:has(.connection-dot.online):not(:has(#data-stale:not([hidden]))) .preview-status-live,
 .preview-topbar-status:has(#data-stale:not([hidden])) .preview-status-stale { display: inline; }
+.preview-topbar-status:has(.connection-dot.online):not(:has(#data-stale:not([hidden]))) #preview-status-toggle { display: none; }
 .preview-topbar-status:has(.connection-dot.online) .preview-status-indicator { background: var(--green); }
 .preview-topbar-status:has(#data-stale:not([hidden])) .preview-status-indicator { background: #d99229; }
 

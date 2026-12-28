@@ -270,11 +270,16 @@ export function createPreviewShell({
     if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot, hudDot);
     const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
     if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot, hudDot);
-    const statusDot = doc.querySelector("#preview-status-new-dot");
-    const markStatusSeen = registerFeatureNotice("meshcorePreviewStatusSeen", statusDot);
-    statusSlot.addEventListener("toggle", (event) => {
-      if (event.newState === "open") markStatusSeen();
-    });
+    const connectionDot = status?.querySelector(".connection-dot");
+    const dataStale = status?.querySelector("#data-stale");
+    const closeHealthyStatusPopover = () => {
+      if (!statusSlot.matches(":popover-open")) return;
+      const healthy = connectionDot?.classList.contains("online") && dataStale?.hidden !== false;
+      if (healthy && typeof statusSlot.hidePopover === "function") statusSlot.hidePopover();
+    };
+    const statusObserver = new MutationObserver(closeHealthyStatusPopover);
+    if (connectionDot) statusObserver.observe(connectionDot, { attributes: true, attributeFilter: ["class"] });
+    if (dataStale) statusObserver.observe(dataStale, { attributes: true, attributeFilter: ["hidden"] });
     // Tile credits can wrap after a base layer, font or viewport change.
     const credits = doc.querySelector("#map .leaflet-control-attribution");
     if (credits) {

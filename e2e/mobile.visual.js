@@ -25,8 +25,9 @@ test("mobile map and touch controls", async ({ map }, info) => {
   }
 
   await capture("map");
+  await expect(map.locator("#preview-status-toggle")).toBeHidden();
   let right = 0;
-  for (const selector of ["#hud-toggle", "#preview-search-toggle", "#preview-status-toggle", "#settings-toggle"]) {
+  for (const selector of ["#hud-toggle", "#preview-search-toggle", "#settings-toggle"]) {
     const control = map.locator(selector);
     await expect(control).toBeInViewport({ ratio: 1 });
     const box = await control.boundingBox();
