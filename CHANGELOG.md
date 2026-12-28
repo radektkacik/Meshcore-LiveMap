@@ -5,8 +5,8 @@ nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
 ## 2026-12-28 — Smazání fotky nebo info nodu se schválením správce
 - Prostředí: produkce i beta
-- Build: 20261228-1206-07fe0c1
-- Beta build: 20261228-1204-07fe0c1
+- Build: 20261228-1214-cf67398
+- Beta build: 20261228-1212-cf67398
 
 - Když uživatel nemá původní heslo ani token, může v dialogu správy fotky nebo uživatelského info nodu požádat správce o schválení smazání. Před odesláním musí vyplnit důvod smazání. Obsah se smaže až po schválení v administraci; správce může žádost i zamítnout. Přímé smazání vlastníkem pomocí tokenu nebo hesla funguje dál.
 
