@@ -6,6 +6,7 @@ import {
   observerClusterPopupHtml,
   observerHealth,
   observerHealthColor,
+  observerLayerVisible,
   observerPopupHtml,
   observerPosition,
 } from "../src/observer-map-layer.js";
@@ -20,6 +21,16 @@ const approximate = {
   id: "B".repeat(64), name: "Airport Observer", iata: "PED",
   last_seen: "2026-06-15T00:00:00Z", packet_count: 2, packetsLastHour: 0, uptime_secs: 172800,
 };
+
+test("observer layer follows the observer toggle and active node filters", () => {
+  assert.equal(observerLayerVisible({ showObservers: true }), true);
+  assert.equal(observerLayerVisible({ showObservers: false }), false);
+  assert.equal(observerLayerVisible({ showObservers: true, healthOnly: true }), false);
+  assert.equal(observerLayerVisible({ showObservers: true, photosOnly: true }), false);
+  assert.equal(observerLayerVisible({ showObservers: true, inactiveOnly: true }), false);
+  assert.equal(observerLayerVisible({ showObservers: true, watchedOnly: true }), false);
+  assert.equal(observerLayerVisible({ showObservers: true, healthOnly: false, photosOnly: false }), true);
+});
 
 test("observer positions, health and grouping come from the shared model", () => {
   assert.deepEqual(observerPosition(exact, nodeByKey), { lat: 50.08, lon: 14.43, approx: false });

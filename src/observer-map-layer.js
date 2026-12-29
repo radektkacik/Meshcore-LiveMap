@@ -4,6 +4,14 @@ import { validCoords } from "./node-model.js";
 import { OBSERVER_FILL_COLOR, OBSERVER_STROKE_COLOR } from "./observer-colors.js";
 import { observerAnchor } from "./observer-locations.js";
 
+export function observerLayerVisible(state) {
+  return Boolean(state?.showObservers)
+    && !state?.healthOnly
+    && !state?.photosOnly
+    && !state?.inactiveOnly
+    && !state?.watchedOnly;
+}
+
 export function observerPosition(observer, nodeByKey) {
   const node = nodeByKey?.get(String(observer.id || "").toUpperCase());
   if (node && validCoords(node.lat, node.lon)) {
@@ -118,7 +126,7 @@ export function createObserverMapLayer({ L, map, state, layer, scheduleMarkers =
 
   function nearestMarker(event) {
     if (!map || !singleMarkers.length) return null;
-    if (!state.showObservers) return null;
+    if (!observerLayerVisible(state)) return null;
     if (typeof map.hasLayer === "function" && !map.hasLayer(layer)) return null;
     const point = event.containerPoint || (event.latlng ? map.latLngToContainerPoint(event.latlng) : null);
     if (!point) return null;

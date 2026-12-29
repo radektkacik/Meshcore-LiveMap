@@ -8,6 +8,7 @@ import {
   createObserverMapLayer,
   observerHealth,
   observerHealthColor,
+  observerLayerVisible,
   observerPopupHtml,
   observerPosition as resolveObserverPosition,
 } from "./observer-map-layer.js";
@@ -600,8 +601,12 @@ const {
   setObserverLayerVisible,
   setNeighborLayerVisible,
 } = createMapLayers({ L, map, perf });
+function syncObserverLayerVisibility() {
+  setObserverLayerVisible(observerLayerVisible(state));
+  scheduleWebGLMarkers();
+}
 elements.observersToggle.checked = state.showObservers;
-if (state.showObservers) setObserverLayerVisible(true);
+syncObserverLayerVisibility();
 const activityMapLayer = createActivityMapController({
   L, map, state, observerPosition, observerHealth, nowMs, getJson,
   onModeChange: () => scheduleLiveUrlSync(),
@@ -1079,13 +1084,12 @@ async function setObserversVisible(on) {
   elements.observersToggle.checked = state.showObservers;
   scheduleLiveUrlSync();
   if (!state.showObservers) {
-    setObserverLayerVisible(false);
-    scheduleWebGLMarkers();
+    syncObserverLayerVisibility();
     return;
   }
-  setObserverLayerVisible(true);
   await loadObservers();
   renderObservers();
+  syncObserverLayerVisibility();
 }
 
 function buildNodeMarkerFeatures() {
@@ -1113,7 +1117,7 @@ function buildNodeMarkerFeatures() {
 
 function buildObserverMarkerFeatures(groups) {
   const features = [];
-  if (!state.showObservers) return { type: "FeatureCollection", features };
+  if (!observerLayerVisible(state)) return { type: "FeatureCollection", features };
   for (const { observers, position } of groups) {
     if (observers.length !== 1) continue;
     const health = observerHealth(observers[0]);
@@ -3076,6 +3080,7 @@ function refreshNodeState() {
   applyNodeTiers();
   updateHealthLegend();
   refreshOpenNodeDetailStatus();
+  setObserverLayerVisible(observerLayerVisible(state));
   applyNodeMembership();
   syncHealthBadges();
   activityMapLayer?.refresh();

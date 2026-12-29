@@ -392,6 +392,11 @@ test("observers are visible on the map by default and can still be hidden", asyn
   await map.goto(base + "?preview=2&anim=canvas&observers=0");
   await expect(map.locator("#observers-toggle")).not.toBeChecked();
   await expect(map.locator("#map")).not.toHaveClass(/observers-visible/);
+  await map.goto(base + "?preview=2&anim=canvas&health=1");
+  await expect(map.locator("#observers-toggle")).toBeChecked();
+  await expect(map.locator("#map")).not.toHaveClass(/observers-visible/);
+  await map.locator("#health-only-toggle").uncheck();
+  await expect(map.locator("#map")).toHaveClass(/observers-visible/);
 });
 
 test("network health shows documented continuity, outages and unusual changes", async ({ map }) => {
