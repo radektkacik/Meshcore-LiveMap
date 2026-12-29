@@ -3,6 +3,13 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-29 — Kolečka s odhadem nabití u nodů s telemetrií
+- Prostředí: beta
+- Build: 20261229-1839-7168cab
+
+- V režimu **Jen nody s telemetrií** obklopí každý nod kruh s odhadem nabití baterie v procentech; procento je vycentrované místo původního bodu nodu. Odhad se počítá z napětí na článek podle chemie (Li-ion/`auto`, LiFePO4, LTO, Pb), barva kruhu odpovídá skutečnému stavu baterie. Bez známé chemie, počtu článků nebo napětí se zobrazí neutrální kruh s `–`.
+- Přepínač nové funkce nese zelenou tečku, která po prvním zapnutí zmizí a její skrytí se pamatuje v prohlížeči.
+
 ## 2026-12-28 — Smazání fotky nebo info nodu se schválením správce
 - Prostředí: produkce i beta
 - Build: 20261228-1222-e3a549d
