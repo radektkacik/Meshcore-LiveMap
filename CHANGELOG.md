@@ -3,6 +3,12 @@
 Výběr významných funkčních změn MeshCore CZ live mapy. Technický seznam všech
 nasazení a rollbacků zůstává v [`deploy/RELEASES.md`](deploy/RELEASES.md).
 
+## 2026-12-29 — Kolečka observerů se skrývají s filtry nodů
+- Prostředí: produkce i beta
+- Build: 20261229-2032-c8df48c
+
+- Když filtr omezuje zobrazené nody (**Jen nody s telemetrií**, **Jen nody s fotkou**, **Jen neaktivní nody** nebo **Jen hlídané nody**), skryjí se i zelená poloprůhledná kolečka observerů. Po vypnutí filtru se observer kruhy znovu zobrazí; přepínač Observer zůstává zachovaný. Platí i pro WebGL náhled markerů.
+
 ## 2026-12-29 — Kolečka s odhadem nabití u nodů s telemetrií
 - Prostředí: produkce i beta
 - Build: 20261229-1853-7b97d29
