@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCzHealthHubStore } from "../czhealth-hub-store.mjs";
 import { createCzHealthHubSync, retryAfterMs } from "../czhealth-hub-sync.mjs";
-import { healthChartReferences, nearestHealthPoint, smoothHealthDips } from "../src/health-chart-utils.js";
+import { batteryPercent, healthChartReferences, nearestHealthPoint, smoothHealthDips } from "../src/health-chart-utils.js";
 
 test("chart references use pack voltage and omit unknown chemistry", () => {
   assert.deepEqual(healthChartReferences("battery", { batteryType: "lifepo4", batteryCells: 4 }), [
@@ -15,6 +15,38 @@ test("chart references use pack voltage and omit unknown chemistry", () => {
   assert.deepEqual(healthChartReferences("battery", { batteryType: "liion", batteryCells: 1, voltageSource: "none" }), []);
   assert.deepEqual(healthChartReferences("current"), [{ kind: "zero", value: 0 }]);
   assert.deepEqual(healthChartReferences("temperature"), [{ kind: "zero", value: 0 }]);
+});
+
+test("battery estimate follows chemistry curves and stays within 0-100 percent", () => {
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 3000 }), 0);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 2500 }), 0);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 3600 }), 40);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 3700 }), 55);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 4050 }), 100);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 4200 }), 100);
+  assert.equal(batteryPercent({ batteryType: "auto", batteryCells: 2, batteryMv: 7400 }), 55);
+  assert.equal(batteryPercent({ batteryType: "lifepo4", batteryCells: 1, batteryMv: 3350 }), 100);
+  assert.equal(batteryPercent({ batteryType: "lifepo4", batteryCells: 1, batteryMv: 3250 }), 65);
+  assert.equal(batteryPercent({ batteryType: "lifepo4", batteryCells: 4, batteryMv: 12800 }), 50);
+  assert.equal(batteryPercent({ batteryType: "lifepo4", batteryCells: 1, batteryMv: 3000 }), 15);
+  assert.equal(batteryPercent({ batteryType: "lto", batteryCells: 1, batteryMv: 2400 }), 55);
+  assert.equal(batteryPercent({ batteryType: "lto-vlastik", batteryCells: 1, batteryMv: 2400, voltageSource: "bms" }), 55);
+  assert.equal(batteryPercent({ batteryType: "lead", batteryCells: 1, batteryMv: 2050 }), 65);
+  assert.equal(batteryPercent({ batteryType: "lead", batteryCells: 1, batteryMv: 2200 }), 100);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 3350 }), 13);
+});
+
+test("battery estimate omits unknown chemistry, cells, voltage or unmeasured source", () => {
+  assert.equal(batteryPercent(null), null);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 4000, voltageSource: "none" }), null);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: null, batteryMv: 4000 }), null);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 0, batteryMv: 4000 }), null);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: null }), null);
+  assert.equal(batteryPercent({ batteryType: "liion", batteryCells: 1, batteryMv: 0 }), null);
+  assert.equal(batteryPercent({ batteryType: "lto-vlastik", batteryCells: 1, batteryMv: 2400, voltageSource: "adc" }), null);
+  assert.equal(batteryPercent({ batteryType: "naion", batteryCells: 1, batteryMv: 3500 }), null);
+  assert.equal(batteryPercent({ batteryType: "other", batteryCells: 1, batteryMv: 3500 }), null);
+  assert.equal(batteryPercent({ batteryCells: 1, batteryMv: 3500 }), null);
 });
 
 test("health chart cursor finds the nearest stored sample", () => {

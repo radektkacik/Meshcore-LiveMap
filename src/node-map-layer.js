@@ -1,4 +1,5 @@
 import { escapeHtml } from "../html.mjs";
+import { batteryPercent } from "./health-chart-utils.js";
 import { formatDecimal, t } from "./i18n.js";
 import { isNewNode, validCoords } from "./node-model.js";
 
@@ -57,7 +58,6 @@ export function createNodeMapLayer({
   healthSnapshot,
   healthStatus,
   healthSampleText,
-  healthIcon,
   cullPad = NODE_CULL_PAD,
   locale = () => "cs-CZ",
 }) {
@@ -67,16 +67,37 @@ export function createNodeMapLayer({
     return `${node.role || "unknown"}:${tier || "none"}:${isNewNode(node, now()) ? "new" : "old"}`;
   }
 
-  function healthMapTitle(node) {
+  function healthMapTitle(node, percent = batteryPercent(node?.health)) {
     const { health, battery, temperature } = healthSnapshot(node);
     if (!health) return "";
     const status = healthStatus(node);
     return [
       battery == null ? null : `${t("node.battery")}: ${formatDecimal(battery / 1000, 2)} V`,
       status === "unknown" ? t("common.unknown") : t(`node.healthBattery.${status}`),
+      percent == null ? null : `${t("node.healthEstimate")}: ${percent} %`,
       temperature == null ? null : `${t("node.temperature")}: ${formatDecimal(temperature, 1)} °C`,
       healthSampleText(node),
     ].filter(Boolean).join(" · ");
+  }
+
+  function healthRingIcon(status, percent, title) {
+    const value = percent == null ? "–" : `${percent}%`;
+    const progress = percent > 0
+      ? `<circle class="node-health-ring-progress" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 18 18)"></circle>`
+      : "";
+    return L.divIcon({
+      className: "node-health-map-icon",
+      html: `<span class="node-health-ring ${status}${percent == null ? " no-value" : ""}" title="${escapeHtml(title)}">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="node-health-ring-center" cx="18" cy="18" r="12.5"></circle>
+          <circle class="node-health-ring-track" cx="18" cy="18" r="15"></circle>
+          ${progress}
+        </svg>
+        <span class="node-health-ring-text">${value}</span>
+      </span>`,
+      iconAnchor: [18, 18],
+      iconSize: [36, 36],
+    });
   }
 
   function syncHealthBadge(entry) {
@@ -90,35 +111,38 @@ export function createNodeMapLayer({
       if (entry?.healthMarker) {
         healthLayer.removeLayer(entry.healthMarker);
         entry.healthMarker = null;
+        entry.healthIconKey = null;
       }
       return;
     }
     const status = healthStatus(node);
-    const title = healthMapTitle(node);
-    const icon = L.divIcon({
-      className: "node-health-map-icon",
-      html: `<span class="node-health-map-badge ${status}" title="${escapeHtml(title)}">${healthIcon(status)}</span>`,
-      iconAnchor: [-4, 4],
-      iconSize: [20, 20],
-    });
+    const percent = batteryPercent(node.health);
+    const title = healthMapTitle(node, percent);
+    const iconKey = `${status}|${percent ?? ""}|${title}`;
     const latlng = [node.lat, node.lon];
     if (entry.healthMarker) {
       entry.healthMarker.setLatLng(latlng);
-      entry.healthMarker.setIcon(icon);
+      if (entry.healthIconKey === iconKey) return;
+      entry.healthMarker.setIcon(healthRingIcon(status, percent, title));
+      entry.healthIconKey = iconKey;
       return;
     }
     entry.healthMarker = L.marker(latlng, {
-      icon,
+      icon: healthRingIcon(status, percent, title),
       interactive: false,
       keyboard: false,
       zIndexOffset: 1000,
     }).addTo(healthLayer);
+    entry.healthIconKey = iconKey;
   }
 
   function syncHealthBadges() {
     if (!state.healthOnly) {
       healthLayer.clearLayers();
-      for (const entry of state.nodeMarkers) entry.healthMarker = null;
+      for (const entry of state.nodeMarkers) {
+        entry.healthMarker = null;
+        entry.healthIconKey = null;
+      }
       return;
     }
     for (const entry of state.nodeMarkers) syncHealthBadge(entry);
@@ -169,6 +193,7 @@ export function createNodeMapLayer({
     const active = isActive(node, now());
     const entry = {
       active,
+      healthIconKey: null,
       healthMarker: null,
       marker: null,
       node,
@@ -227,6 +252,7 @@ export function createNodeMapLayer({
     if (!entry) return;
     layer.removeLayer(entry.marker);
     if (entry.healthMarker) healthLayer.removeLayer(entry.healthMarker);
+    entry.healthIconKey = null;
     const key = entry.node.public_key?.toUpperCase();
     if (key) state.nodeMarkerByKey.delete(key);
     state.nodeMarkers = state.nodeMarkers.filter((candidate) => candidate !== entry);

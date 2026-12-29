@@ -458,6 +458,11 @@ token nepatří do repozitáře, logů ani do prohlížeče.
   `< Baterie OK` zobrazí pouze nody s nízkou nebo kritickou baterií.
 - Volba „Hodnota na mapě“ zobrazí u každého nodu teplotu nebo napětí (tučně,
   bez jména a pozadí); překrývající se popisky se skládají do kompaktní mřížky.
+- V režimu „Jen nody s telemetrií“ obklopí každý nod kruh s odhadem nabití
+  baterie v procentech. Odhad se počítá z napětí na článek podle křivky chemie
+  (Li-ion/`auto`, LiFePO4, LTO, Pb); barva kruhu odpovídá skutečnému stavu
+  baterie. Bez známé chemie, počtu článků nebo napětí se zobrazí neutrální kruh
+  s `–`. Procenta jsou orientační, protože napětí závisí na zátěži a teplotě.
 - Zdravotní data se považují za čerstvá 48 hodin, konfigurace 8 dní; po
   překročení se stav zobrazí jako „Stará data“.
 

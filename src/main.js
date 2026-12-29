@@ -385,6 +385,11 @@ const markNodeWatchSeen = registerFeatureNotice(
   elements.watchedOnlyNewDot,
   document.querySelector("#hud-feature-dot"),
 );
+const markHealthRingsSeen = registerFeatureNotice(
+  "meshcoreHealthRingsSeen",
+  elements.healthOnlyNewDot,
+  document.querySelector("#hud-feature-dot"),
+);
 const markAttentionSeen = registerFeatureNotice(
   "meshcoreNodeAttentionSeen",
   document.querySelector("#attention-new-dot"),
@@ -631,7 +636,6 @@ const nodeMapLayer = createNodeMapLayer({
   healthSnapshot: nodeHealthSnapshot,
   healthStatus: nodeHealthStatusCode,
   healthSampleText: nodeHealthSampleText,
-  healthIcon: batteryStatusIcon,
   locale: getLocale,
 });
 const {
@@ -4894,6 +4898,7 @@ elements.photosOnlyToggle.addEventListener("change", () => {
 });
 elements.healthOnlyToggle.addEventListener("change", () => {
   state.healthOnly = elements.healthOnlyToggle.checked;
+  if (state.healthOnly) markHealthRingsSeen();
   elements.healthStatusBlock.hidden = !state.healthOnly;
   applyNodeFilterRouteVisibility();
   refreshNodeState();

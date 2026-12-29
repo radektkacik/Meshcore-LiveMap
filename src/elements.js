@@ -295,6 +295,7 @@ export const elements = {
   commentsTitle: document.querySelector("#comments-title"),
   healthOnlyToggle: document.querySelector("#health-only-toggle"),
   healthOnlyCount: document.querySelector("#health-only-count"),
+  healthOnlyNewDot: document.querySelector("#health-only-new-dot"),
   healthStatusBlock: document.querySelector("#health-status-block"),
   healthStatusSelect: document.querySelector("#health-status-select"),
   healthValuesToggle: document.querySelector("#health-values-toggle"),

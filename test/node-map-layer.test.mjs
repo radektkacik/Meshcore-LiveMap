@@ -80,7 +80,9 @@ function createFakeL() {
     },
     marker(latlng, options) {
       const marker = chainable({ kind: "marker", latlng, options, icon: options.icon });
+      marker.iconCalls = 0;
       marker.setIcon = (icon) => {
+        marker.iconCalls += 1;
         marker.icon = icon;
       };
       return marker;
@@ -129,7 +131,14 @@ test("node map layer owns markers, updates, stacking, membership and health badg
     lat: 50.08,
     lon: 14.43,
     name: "Alfa",
-    health: { batteryStatus: "ok", batteryMv: 4120, temperatureC: 21.5 },
+    health: {
+      batteryStatus: "ok",
+      batteryMv: 4120,
+      batteryType: "liion",
+      batteryCells: 1,
+      voltageSource: "ina",
+      temperatureC: 21.5,
+    },
   };
   const controller = createNodeMapLayer({
     L,
@@ -152,7 +161,6 @@ test("node map layer owns markers, updates, stacking, membership and health badg
     }),
     healthStatus: candidate => candidate.health?.batteryStatus || "none",
     healthSampleText: () => "",
-    healthIcon: status => `<i>${status}</i>`,
     locale: () => "cs-CZ",
   });
 
@@ -173,18 +181,28 @@ test("node map layer owns markers, updates, stacking, membership and health badg
 
   assert.equal(healthLayer.items.size, 1);
   assert.equal(entry.healthMarker.icon.className, "node-health-map-icon");
-  assert.match(entry.healthMarker.icon.html, /node-health-map-badge ok/);
+  assert.match(entry.healthMarker.icon.html, /node-health-ring ok/);
+  assert.match(entry.healthMarker.icon.html, /100%/);
+  assert.match(entry.healthMarker.icon.html, /Odhad nabití: 100 %/);
   assert.match(entry.healthMarker.icon.html, /4,12 V/);
+  assert.deepEqual(entry.healthMarker.icon.iconAnchor, [18, 18]);
+  assert.deepEqual(entry.healthMarker.icon.iconSize, [36, 36]);
+  assert.equal(entry.healthMarker.iconCalls, 0);
 
   node.lat = 50.1;
   node.name = "Alfa 2";
   node.health.batteryStatus = "warn";
+  node.health.batteryMv = 3500;
   controller.refreshPresentation(entry);
   assert.deepEqual(entry.marker.latlng, [50.1, 14.43]);
   assert.equal(entry.marker.tooltipContent(), "tip:Alfa 2");
   assert.deepEqual(entry.healthMarker.latlng, [50.1, 14.43]);
-  assert.match(entry.healthMarker.icon.html, /badge warn/);
-  assert.equal(refreshed, 1);
+  assert.match(entry.healthMarker.icon.html, /node-health-ring warn/);
+  assert.match(entry.healthMarker.icon.html, /28%/);
+  assert.equal(entry.healthMarker.iconCalls, 1);
+  controller.refreshPresentation(entry);
+  assert.equal(entry.healthMarker.iconCalls, 1);
+  assert.equal(refreshed, 2);
 
   const styleCalls = entry.marker.styleCalls || 0;
   controller.applyStyle(entry, "top");

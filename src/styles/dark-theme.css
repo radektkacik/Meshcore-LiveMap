@@ -143,6 +143,11 @@ html[data-theme="dark"] .node-compact-actions .node-detail-open { color: #5fd0a5
 html[data-theme="dark"] .node-compact-info-text { color: #cfd9dd; }
 html[data-theme="dark"] .node-popup-card header { background: #1b232b; border-color: var(--line); }
 html[data-theme="dark"] .node-health-badge { color: #e6ecef; }
+html[data-theme="dark"] .node-health-ring-center { fill: #161d24; }
+html[data-theme="dark"] .node-health-ring-track { stroke: rgba(255, 255, 255, 0.24); }
+html[data-theme="dark"] .node-health-ring-text { color: #e6ecef; }
+html[data-theme="dark"] .node-health-ring.stale .node-health-ring-text,
+html[data-theme="dark"] .node-health-ring.no-value .node-health-ring-text { color: #9fb0b8; }
 html[data-theme="dark"] .node-popup-card dl div, html[data-theme="dark"] .node-detail-shell dl div { border-color: rgba(255, 255, 255, 0.08); }
 html[data-theme="dark"] .node-popup-card dd, html[data-theme="dark"] .node-detail-shell dd { color: #e6ecef; }
 html[data-theme="dark"] .node-last-route { background: #1b232b; border-color: var(--line); }
