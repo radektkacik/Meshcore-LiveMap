@@ -4,6 +4,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
+### Produkce 2026-12-29
+
+- `20261229T185330Z` – frontend `20261229-1853-7b97d29` (commit `7b97d29`) bez restartu (MainPID beze změny, `ActiveState=active`). Stejná změna jako na betě: v režimu **Jen nody s telemetrií** kolem nodů kruhy s odhadem nabití v procentech podle chemie a skutečného stavu baterie, bez známé chemie/článků/napětí neutrální `–`. Ověřeno `/api/version` = `20261229-1853-7b97d29`, `/api/health` `200`, a živý test v prohlížeči: 144 kruhů, texty procent viditelné nad SVG (`z-index`), barvy podle stavu. Záloha frontendu `frontend-backups/20261229T185330Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261229T185330Z`.
+
 ### Produkce 2026-12-28
 
 - `20261228T122244Z` – plné nasazení `20261228-1222-e3a549d` (commit `e3a549d`): žádost o smazání fotky nebo info nodu vyžaduje jen neprázdný důvod (bez minimální délky 5 znaků), potvrzovací text už nezmiňuje token. Server `/api/photos/report` i `/api/node-info/delete-request` přijímají libovolný neprázdný důvod do 500 znaků. Záloha `backups/20261228T122244Z.tar.gz` (184 515 629 B, práva 600). Stop to successful probe 8,87 s; po zahřátí `/api/health` `ok`, MQTT připojeno, MainPID `237536`, `NRestarts=0`, `ActiveState=active`. Ověřeno `npm run check` (`408` testů, `405` pass, `3` přeskočené; `7/7` deploy; build) a `e2e/panels.spec.js` (`8/8`, včetně žádosti s důvodem `test`), po nasazení `/api/version` = `20261228-1222-e3a549d`, doručený JS `/assets/index-D1URTULk.js` obsahuje `Vyplňte prosím důvod smazání.` a nový potvrzovací text, `POST /api/node-info/delete-request` s důvodem `test` pro neexistující klíč vrací `404 Info nodu nebylo nalezeno.` (validace důvodu tedy prošla). Návrat přes `/root/rollback-meshcore.sh 20261228T122244Z` podle VPS.md.
