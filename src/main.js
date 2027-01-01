@@ -384,17 +384,14 @@ state.firmwareChanges = parseFirmwareChanges(settings.get(settingKeys.firmwareCh
 const markNodeWatchSeen = registerFeatureNotice(
   "meshcoreNodeWatchSeen",
   elements.watchedOnlyNewDot,
-  document.querySelector("#hud-feature-dot"),
 );
 const markHealthRingsSeen = registerFeatureNotice(
   "meshcoreHealthRingsSeen",
   elements.healthOnlyNewDot,
-  document.querySelector("#hud-feature-dot"),
 );
 const markAttentionSeen = registerFeatureNotice(
   "meshcoreNodeAttentionSeen",
   document.querySelector("#attention-new-dot"),
-  document.querySelector("#hud-feature-dot"),
 );
 
 function applyInitialFilters() {
@@ -4785,10 +4782,7 @@ const winterButton = document.querySelector('[data-layer="winter"]');
 let markWinterSeen;
 if (winterButton) {
   winterButton.hidden = false;
-  const winterDots = [
-    winterButton.querySelector(".settings-new-dot"),
-    document.querySelector("#hud-feature-dot"),
-  ];
+  const winterDots = [winterButton.querySelector(".settings-new-dot")];
   markWinterSeen = registerFeatureNotice("meshcoreWinterBaseSeen", ...winterDots);
   markWinterLayersSeen = registerFeatureNotice("meshcoreWinterLayersSeen",
     document.querySelector("#winter-layers-new-dot"), ...winterDots);
@@ -5288,7 +5282,7 @@ async function loadExportArchiveRangeRoutes(range, filter) {
   }
 }
 
-const markExportSeen = registerFeatureNotice("meshcorePreviewExportSeen", document.querySelector("#export-new-dot"), document.querySelector("#hud-feature-dot"));
+const markExportSeen = registerFeatureNotice("meshcorePreviewExportSeen", document.querySelector("#export-new-dot"));
 
 const exportController = createExportController({
   state,

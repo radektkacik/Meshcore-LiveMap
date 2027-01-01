@@ -47,7 +47,7 @@ export function createHistoryPlaybackController({
   const note = root.querySelector("#preview-playback-note");
   const comparePanel = root.querySelector("#preview-playback-compare-panel");
   const dot = root.querySelector("#preview-playback-dot");
-  const markPlaybackSeen = registerFeatureNotice("meshcorePreviewPlaybackSeen", dot, document.querySelector("#hud-feature-dot"));
+  const markPlaybackSeen = registerFeatureNotice("meshcorePreviewPlaybackSeen", dot);
 
   let range = null;
   let chunks = [];

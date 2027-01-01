@@ -139,9 +139,6 @@ html[data-preview="2"] .preview-topbar-search input {
 }
 
 #preview-collapse { display: none; }
-@media (width > 700px) {
-  #hud-collapse-dot { display: none; }
-}
 
 .preview-quick-actions {
   display: flex;

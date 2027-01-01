@@ -1115,13 +1115,11 @@ test("mobile menu leaves room for wrapped map credits and pairs coverage with ex
   await expect(map.locator("#preview-collapse")).toBeHidden();
   await map.locator("#hud-toggle").click();
   await expect(map.locator("#preview-collapse-dot")).toBeVisible();
-  await expect(map.locator("#hud-collapse-dot")).toBeVisible();
   await map.getByRole("button", { name: "Sbalit panel" }).click();
   await expect(hud).toBeHidden();
   await expect(map.locator("#hud-toggle")).toBeFocused();
   await expect(map.locator("#hud-toggle")).toHaveAttribute("aria-expanded", "false");
   await map.reload();
-  await expect(map.locator("#hud-collapse-dot")).toBeHidden();
   await map.locator("#hud-toggle").click();
   await expect(map.locator("#preview-collapse")).toBeVisible();
   await expect(map.locator("#preview-collapse-dot")).toBeHidden();

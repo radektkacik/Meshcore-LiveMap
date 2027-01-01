@@ -212,7 +212,7 @@ export function createPreviewShell({
     collapse.title = t("preview.collapse");
     collapse.setAttribute("aria-label", collapse.title);
     const markCollapseSeen = registerFeatureNotice("meshcorePreviewCollapseSeen",
-      doc.querySelector("#preview-collapse-dot"), doc.querySelector("#hud-collapse-dot"));
+      doc.querySelector("#preview-collapse-dot"));
     collapse.addEventListener("click", () => {
       markCollapseSeen();
       toggleHud();
@@ -266,10 +266,9 @@ export function createPreviewShell({
       activityModes.hidden = false;
     }
     const activityDot = doc.querySelector("#preview-activity-dot");
-    const hudDot = doc.querySelector("#hud-feature-dot");
-    if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot, hudDot);
+    if (activityDot) markActivitySeen ??= registerFeatureNotice("meshcorePreviewActivitySeen", activityDot);
     const nodePanelDot = doc.querySelector("#preview-node-panel-dot");
-    if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot, hudDot);
+    if (nodePanelDot) markNodePanelSeen ??= registerFeatureNotice("meshcorePreviewNodePanelSeen", nodePanelDot);
     const connectionDot = status?.querySelector(".connection-dot");
     const dataStale = status?.querySelector("#data-stale");
     const closeHealthyStatusPopover = () => {

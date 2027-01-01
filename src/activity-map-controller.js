@@ -77,7 +77,7 @@ export function createActivityMapController({ L, map, state, observerPosition, o
   dot.className = "settings-new-dot settings-new-dot-corner";
   dot.setAttribute("aria-hidden", "true");
   analyticsMapBlock.querySelector('[data-analytics-mode="links"]').append(dot);
-  const markLinksSeen = registerFeatureNotice("meshcoreActivityLinks21Seen", dot, document.querySelector("#hud-feature-dot"));
+  const markLinksSeen = registerFeatureNotice("meshcoreActivityLinks21Seen", dot);
   function selectMode(nextMode, { notify = false } = {}) {
     const mode = ACTIVITY_MAP_MODES.includes(nextMode) ? nextMode : "";
     state.activityMode = mode;
