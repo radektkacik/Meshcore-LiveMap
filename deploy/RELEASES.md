@@ -4,6 +4,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 
 ## Přehled změn
 
+### Produkce 2027-01-01
+
+- `20270101T173549Z` – frontend `20270101-1735-56f83cb` (commit `56f83cb`) bez restartu. Zelená tečka novinky se už nezobrazuje na hlavním logu/ikoně panelu (`hud-feature-dot` i `hud-collapse-dot` odstraněny), tečky u jednotlivých ovládacích prvků zůstávají. Ověřeno `npm run check` (`411` testů, `408` pass, `3` přeskočené; `7/7` deploy; build), `/api/version` = `20270101-1735-56f83cb`, `/api/health` `200`, živě v prohlížeči `#hud-toggle` obsahuje 0 teček. Záloha frontendu `frontend-backups/20270101T173549Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20270101T173549Z`.
+
 ### Produkce 2026-12-29
 
 - `20261229T203250Z` – frontend `20261229-2032-c8df48c` (commit `c8df48c`) bez restartu. Observer kruhy se skrývají při aktivním filtru nodů (telemetrie, fotky, neaktivní, hlídané) včetně WebGL náhledu; po vypnutí filtru se vracejí. Ověřeno `npm run check` (`411` testů, `408` pass, `3` přeskočené; `7/7` deploy; build), `/api/version` = `20261229-2032-c8df48c`, `/api/health` `200` a živě v prohlížeči s `health=1`: přepínač Observer checked, `observers-visible` chybí, 0 observer markerů. Záloha frontendu `frontend-backups/20261229T203250Z`; návrat přes `./deploy/update-vps.sh --rollback-frontend 20261229T203250Z`.
@@ -93,6 +97,10 @@ Postup nasazení, kontroly a obnovy ze zálohy jsou v [VPS.md](VPS.md).
 - `20261217T161759Z` – frontend `20261217-1617-0c1ebe2` (commit `0c1ebe2`): tečky novinek u Nody a Statistiky se skryjí ihned po otevření panelu a stav se uloží (`meshcoreNodeListRegionSeen`, `meshcore.usefulnessChangeSeen`), včetně vnitřních teček panelu. Bez restartu. Ověřeno verzí, health `ok`, MQTT připojeno; v prohlížeči na produkci ověřeno skrytí obou teček po otevření Nody i Statistik. Návrat na `20261217-1430-ecfc1aa` přes `./deploy/update-vps.sh --rollback-frontend 20261217T161759Z`.
 - `20261217T143054Z` – frontend `20261217-1430-ecfc1aa` (commit `ecfc1aa`): výchozí Zimní mapa včetně migrace staršího automaticky uloženého OSM na Zimní mapu (`meshcoreBaseLayerExplicit`); po plném nasazení 2.0 (`20261217T142848Z`). Bez restartu (MainPID `79518`). Ověřeno verzí, health `ok`, MQTT připojeno, živé pakety, `max="200"` u Pokrytí terénu a zachováním dat (15 komentářů, 80 popisů, 28 vzkazů, 164 souborů fotek). Návrat na `20261217-1428-3076aa1` přes `./deploy/update-vps.sh --rollback-frontend 20261217T143054Z`.
 - `20261217T142848Z` – plné nasazení `20261217-1428-3076aa1` (commit `3076aa1`, hlavní kód 2.0): MeshCore LiveMap 2.0 do produkce – 2.0 výchozí rozhraní s volbou Původního rozhraní v Nastavení, Mapa aktivity a Zimní mapa i v produkci, analytika a exporty, observery, tmavý motiv, Pokrytí terénu 200 km, oprava scrollování detailu nodu a povolení terénních dlaždic v CSP. Od zastavení po úspěšný probe 8,25 s; po zahřátí health `ok`, MQTT připojeno, nodes/stats čerstvé, živé pakety proudí. Zachována data: komentáře 15, uživatelské popisy 80, kniha návštěv 28, uploady 164 souborů (stejné názvy), archiv tras rostl živým provozem 500 204 → 500 553. Ruční záloha před vydáním včetně uploadů: `/opt/meshcore-live-map/backups/20261217T142618Z-pre-2.0-manual.tar.gz` (205 MB, quick_check všech SQLite `ok`); plná záloha deploy: `/opt/meshcore-live-map/backups/20261217T142848Z.tar.gz` (176 862 841 B). Podrobnosti: [RELEASE-2.0.md](../RELEASE-2.0.md).
+
+### Beta 2027-01-01
+
+- `20270101T173540Z` – frontend `20270101-1735-56f83cb` (commit `56f83cb`) bez restartu. Stejná změna jako v produkci: bez zelené tečky na hlavním logu/ikoně panelu. Ověřeno `npm run check` (`411` testů, `408` pass, `3` přeskočené; `7/7` deploy; build), `/beta/api/version` = `20270101-1735-56f83cb` a `/beta/` `200`. Záloha frontendu `frontend-backups/20270101T173540Z`; návrat přes `./deploy/update-vps-staging.sh --rollback-frontend 20270101T173540Z`.
 
 ### Beta 2026-12-29
 
